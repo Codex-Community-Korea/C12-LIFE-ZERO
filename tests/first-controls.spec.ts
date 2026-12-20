@@ -95,6 +95,18 @@ test('HUD isolates pointer events, DNA and inventory pause play, mouse attack an
   await page.goto('/?seed=297')
   await start(page)
   const before=await position(page)
+  const banner=page.locator('.action-location')
+  const label=await banner.boundingBox()
+  if(!label)throw Error('Missing location')
+  for(const button of ['left','right'] as const){
+    await page.mouse.click(label.x+20,label.y+20,{button})
+  }
+  await elapse(page,.14)
+  expect.soft(await position(page)).toEqual(before)
+  expect.soft(await state(page).getAttribute('data-combo')).toBe('0')
+  await page.keyboard.press('Control+i')
+  await page.keyboard.press('Meta+m')
+  await expect(page.getByRole('dialog')).toHaveCount(0,{timeout:800})
   const status=await page.locator('.action-vitals').boundingBox()
   if(!status)throw Error('Missing vitals')
   await page.mouse.click(status.x+20,status.y+20,{button:'right'})

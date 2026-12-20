@@ -5,6 +5,7 @@ import { melody } from '../src/journey.ts'
 
 const click=(p:Page,id:string)=>p.locator(`[data-act="${id}"]`).click()
 const key='life-zero:first:v1:?seed=12'
+const saleSlots=(mask:number)=>[0,1,2].filter(i=>mask&(1<<i))
 const read=(p:Page)=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)!),key)
 const coords=(point:Point)=>[640+1.04*(point.x-480),360+1.04*(point.y-473)] as const
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -89,7 +90,7 @@ async function playField(page:Page,mask:number){
   }
   await expect(page.locator('.eve-screen')).toBeVisible()
   const ready=World.restore(await read(page))
-  expect(ready.sold.length).toBe(mask===7?3:mask===1?1:0)
+  expect(ready.beings.flatMap((b,i)=>b.sold?[i]:[])).toEqual(saleSlots(mask))
   expect(ready.discoveries).toEqual([1,2,3,4,5,6])
   expect(ready.bonded).toBe(mask===0)
   await click(page,'forge')
@@ -178,7 +179,7 @@ async function judgment(page:Page,sold:number){
   await page.clock.resume()
 }
 
-for(const mask of [0,1,7])test('New Game to final choice · sale mask '+mask,async({page})=>{
+for(const mask of [0,1,2,3,4,5,6,7])test('New Game to final choice · sale mask '+mask,async({page})=>{
   test.setTimeout(360000)
   const errors:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))
@@ -187,9 +188,9 @@ for(const mask of [0,1,7])test('New Game to final choice · sale mask '+mask,asy
   await page.clock.pauseAt(new Date(Date.now()+250))
   await page.keyboard.press('f')
   await page.clock.runFor(100)
-  await judgment(page,mask===7?3:mask===1?1:0)
+  await judgment(page,saleSlots(mask).length)
   await click(page,mask===1?'control':'free')
-  await expect(page.locator('.cinema')).toHaveAttribute('data-ending',mask===7?'freedom':mask===1?'control':'rescue')
+  await expect(page.locator('.cinema')).toHaveAttribute('data-ending',mask===0?'rescue':mask===1?'control':'freedom')
   expect((await read(page)).state.core).toBe(0)
   await page.keyboard.press('Escape')
   await click(page,'signal')
@@ -214,8 +215,12 @@ test('All eight merchant portfolios physically appear, restore and cannot bypass
       }
     }
     w.enterBattle()
-    await page.reload()
+    // Leave the previous fight before seeding the next save. Reload the title
+    // after writing, so Continue reads the fixture even if Phaser booted early.
+    if(mask!==0)await page.reload()
+    await expect(page.locator('.origin-logo')).toBeVisible()
     await page.evaluate(({k,v})=>localStorage.setItem(k,v),{k:key,v:JSON.stringify(w.snapshot())})
+    await page.reload()
     await click(page,'continue')
     await expect(page.locator('.map-sold')).toHaveCount(w.sold.length)
     await expect(page.locator('.actor-card')).toHaveCount(w.party.length)

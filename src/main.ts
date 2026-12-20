@@ -437,7 +437,7 @@ root.addEventListener('input',e=>{
 })
 const movementKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'])
 document.addEventListener('keydown',e=>{
-  if(e.isComposing||closeCinema)return
+  if(e.isComposing||closeCinema||e.ctrlKey||e.metaKey||e.altKey)return
   if(adventure&&ui.modal&&e.code==='Space'&&actionRun){
     e.preventDefault()
     return
@@ -561,15 +561,18 @@ const trackPointer=(event:PointerEvent)=>{
   const rect=game.getBoundingClientRect()
   pointer={x:(event.clientX-rect.left)*1600/rect.width,y:(event.clientY-rect.top)*900/rect.height}
 }
+const overHud=(event:PointerEvent)=>(event.target as Element).closest(
+  'button,.tools,.action-location,.action-party,.action-vitals,.action-skills,.action-objective,.action-keys,.action-sold'
+)
 game.addEventListener('pointermove',event=>{
   if(adventure){
-    if(!actionRun||ui.modal||(event.target as Element).closest('button,.tools,.action-party,.action-vitals,.action-skills,.action-objective,.action-keys,.action-sold'))return
+    if(!actionRun||ui.modal||overHud(event))return
     keepInput=true
   }
   trackPointer(event)
 })
 game.addEventListener('pointerdown',event=>{
-  if(!actionRun||ui.modal||actionRun.finished||(event.target as Element).closest('button,.tools,.action-party,.action-vitals,.action-skills,.action-objective,.action-keys,.action-sold'))return
+  if(!actionRun||ui.modal||actionRun.finished||overHud(event))return
   trackPointer(event)
   hideIntro()
   keepInput=true

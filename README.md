@@ -70,6 +70,8 @@ LIFE_ZERO_PREVIEW=1 npm run test:e2e
 
 단위 테스트는 Node의 TypeScript 지원을 사용합니다. 브라우저 테스트에는 Playwright Chromium이 필요합니다. 기존 로컬 서버를 재사용하며 없으면 테스트 중 Vite를 실행합니다. 캡처는 `test-results/`에 생성됩니다. 마지막 명령은 4173번 포트에서 빌드 결과를 검증합니다. 이미 같은 프로젝트의 프로덕션 미리보기를 실행 중이면 해당 포트를 `LIFE_ZERO_PORT`로 지정해 재사용할 수 있습니다.
 
+조작과 엔딩 경로만 재검사하려면 빌드 후 `LIFE_ZERO_PREVIEW=1 npm run test:e2e -- first-controls.spec.ts journey.spec.ts`를 실행합니다. `journey.spec.ts`는 시드 12에서 세 자리의 판매 여부를 조합한 8가지 여정을 새 게임부터 진행합니다. 각 판매 자리와 사슬전 참여, 세 형태의 공략, 엔딩 종류와 별의 고갈을 확인합니다. 전투는 브라우저의 가상 시계를 사용합니다.
+
 ## 삽화와 음원 교체
 
 현재 팀 C12가 공급한 [LIFE ZERO Art Pack 01](art-pack-01/LIFE_ZERO_Art_Pack_01/ASSET_NOTES.txt)의 필드와 세 계열의 성장 원화를 사용합니다. 원본 PNG는 대회 중 OpenAI ImageGen으로 제작한 팀 자산이며, 별도의 제3자 이용허락은 명시되어 있지 않습니다. `src/art/growth.ts`가 로드 시 투명 영역을 검사해 12개의 Phaser 프레임을 만듭니다. 발밑 중앙이 기준점이며 직업과 외형은 독립입니다. 기존 원정과 턴제는 성장 시트를 사용합니다. 기본 모드의 창조주와 6종의 소환수는 이번 개발 중 작성한 관절 애니메이션과 DNA별 Canvas 원화로 표현합니다. 전투·초상·판매 후 재회에 같은 외형을 적용합니다. 추가 레이어는 Codex로 작성한 Canvas 렌더러가 실행 중에 합성합니다. 원본 파일을 보존합니다.

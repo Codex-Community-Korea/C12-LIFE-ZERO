@@ -31,7 +31,7 @@
 .adventure .tools {gap:11px}
 .adventure .tools button {height:45px;width:45px}
 .adventure .tools .icon {width:22px}
-.adventure .action-location {left:46px;top:33px}
+.adventure .action-location {left:46px;top:33px;pointer-events:auto}
 .adventure .action-location h2 {font-size:34px}
 .adventure .action-objective {top:24px;padding:9px 18px;width:716px}
 .adventure .action-objective small {font-size:21px}
