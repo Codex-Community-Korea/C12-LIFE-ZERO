@@ -1,0 +1,1159 @@
+{
+  "seed": 58,
+  "viewport": {
+    "width": 1600,
+    "height": 900
+  },
+  "mode": "default",
+  "chromium": "161.0.8219.4",
+  "method": [
+    "새 게임과 탄생, 상인의 거래, 결전 입장 및 복원, 최종 선택과 시네마틱은 Chromium의 게임 화면에서 조작했다.",
+    "세 동료 탄생 직후 저장본에서 World.work 및 advance로 야영을 진행해 3일차 상인과 6일차 결전 준비 저장본을 만들었다. 필드 탐험은 생략했다.",
+    "각 경로의 결전 시작 저장본을 복제해 Node에서 ActionRun에 60 Hz로 이동·공격·패리·회피를 입력했다. 보스 생명력을 변경하거나 승리 처리를 호출하지 않았다.",
+    "보스와 엔딩 캡처는 이 전투의 중간 저장본과 승리로 도달한 선택 저장본을 Chromium에서 이어하기로 열었다. 별도의 전체 여정 검사는 tests/journey.spec.ts를 참조한다.",
+    "판매 직전과 직후에는 원래 기억을 보존하면서 배신을 기록하고 신뢰를 차감한다. 직후와 결전 사이에는 판매한 동료의 전체 기록을 비교한다. 슬롯은 0부터 센다."
+  ],
+  "captures": [
+    "title.jpg",
+    "creator.jpg",
+    "opening.jpg",
+    "arin-day3.jpg",
+    "boss-1.jpg",
+    "boss-2.jpg",
+    "boss-3.jpg",
+    "family-reunion.jpg",
+    "ending-rescue.jpg",
+    "ending-control.jpg",
+    "merchant-before.jpg",
+    "merchant-after.jpg",
+    "reunion.jpg",
+    "arin-day7.jpg",
+    "ending-freedom.jpg"
+  ],
+  "routes": [
+    {
+      "mask": 0,
+      "slots": [],
+      "sales": [],
+      "restoredActors": [],
+      "simulationSkills": {},
+      "forms": [
+        1,
+        2,
+        3
+      ],
+      "ending": {
+        "route": "rescue",
+        "title": "THE FIRST FAMILY",
+        "message": "당신은 생명을 만들었다.\n생명은 당신에게 가족이 무엇인지 가르쳐 주었다."
+      }
+    },
+    {
+      "mask": 1,
+      "slots": [
+        0
+      ],
+      "sales": [
+        {
+          "slot": 0,
+          "genome": "0000003a-0",
+          "before": {
+            "trust": 60,
+            "bond": 30,
+            "sold": false,
+            "memories": [
+              {
+                "day": 1,
+                "event": "work",
+                "companion": 1
+              },
+              {
+                "day": 2,
+                "event": "rest"
+              },
+              {
+                "day": 3,
+                "event": "work",
+                "companion": 2
+              }
+            ]
+          },
+          "after": {
+            "trust": 40,
+            "bond": 30,
+            "sold": true,
+            "memories": [
+              {
+                "day": 1,
+                "event": "work",
+                "companion": 1
+              },
+              {
+                "day": 2,
+                "event": "rest"
+              },
+              {
+                "day": 3,
+                "event": "work",
+                "companion": 2
+              },
+              {
+                "day": 3,
+                "event": "sold",
+                "companion": 0
+              }
+            ]
+          }
+        }
+      ],
+      "restoredActors": [
+        {
+          "slot": 0,
+          "name": "루아",
+          "state": "bound"
+        }
+      ],
+      "simulationSkills": {
+        "0": "대지 · 빼앗긴 칼날"
+      },
+      "forms": [
+        1,
+        2,
+        3
+      ],
+      "ending": {
+        "route": "control",
+        "title": "THE GOD",
+        "message": "You created life.\nThen took its freedom away."
+      }
+    },
+    {
+      "mask": 2,
+      "slots": [
+        1
+      ],
+      "sales": [
+        {
+          "slot": 1,
+          "genome": "0000003a-1",
+          "before": {
+            "trust": 60,
+            "bond": 30,
+            "sold": false,
+            "memories": [
+              {
+                "day": 1,
+                "event": "work",
+                "companion": 0
+              },
+              {
+                "day": 2,
+                "event": "work",
+                "companion": 2
+              },
+              {
+                "day": 3,
+                "event": "rest"
+              }
+            ]
+          },
+          "after": {
+            "trust": 40,
+            "bond": 30,
+            "sold": true,
+            "memories": [
+              {
+                "day": 1,
+                "event": "work",
+                "companion": 0
+              },
+              {
+                "day": 2,
+                "event": "work",
+                "companion": 2
+              },
+              {
+                "day": 3,
+                "event": "rest"
+              },
+              {
+                "day": 3,
+                "event": "sold",
+                "companion": 1
+              }
+            ]
+          }
+        }
+      ],
+      "restoredActors": [
+        {
+          "slot": 1,
+          "name": "아린",
+          "state": "bound"
+        }
+      ],
+      "simulationSkills": {
+        "1": "바람 · 묶인 별씨"
+      },
+      "forms": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "mask": 3,
+      "slots": [
+        0,
+        1
+      ],
+      "sales": [
+        {
+          "slot": 0,
+          "genome": "0000003a-0",
+          "before": {
+            "trust": 60,
+            "bond": 30,
+            "sold": false,
+            "memories": [
+              {
+                "day": 1,
+                "event": "work",
+                "companion": 1
+              },
+              {
+                "day": 2,
+                "event": "rest"
+              },
+              {
+                "day": 3,
+                "event": "work",
+                "companion": 2
+              }
+            ]
+          },
+          "after": {
+            "trust": 40,
+            "bond": 30,
+            "sold": true,
+            "memories": [
+              {
+                "day": 1,
+                "event": "work",
+                "companion": 1
+              },
+              {
+                "day": 2,
+                "event": "rest"
+              },
+              {
+                "day": 3,
+                "event": "work",
+                "companion": 2
+              },
+              {
+                "day": 3,
+                "event": "sold",
+                "companion": 0
+              }
+            ]
+          }
+        },
+        {
+          "slot": 1,
+          "genome": "0000003a-1",
+          "before": {
+            "trust": 50,
+            "bond": 30,
+            "sold": false,
+            "memories": [
+              {
+                "day": 1,
+                "event": "work",
+                "companion": 0
+              },
+              {
+                "day": 2,
+                "event": "work",
+                "companion": 2
+              },
+              {
+                "day": 3,
+                "event": "rest"
+              },
+              {
+                "day": 3,
+                "event": "loss",
+                "companion": 0
+              }
+            ]
+          },
+          "after": {
+            "trust": 30,
+            "bond": 30,
+            "sold": true,
+            "memories": [
+              {
+                "day": 1,
+                "event": "work",
+                "companion": 0
+              },
+              {
+                "day": 2,
+                "event": "work",
+                "companion": 2
+              },
+              {
+                "day": 3,
+                "event": "rest"
+              },
+              {
+                "day": 3,
+                "event": "loss",
+                "companion": 0
+              },
+              {
+                "day": 3,
+                "event": "sold",
+                "companion": 1
+              }
+            ]
+          }
+        }
+      ],
+      "restoredActors": [
+        {
+          "slot": 0,
+          "name": "루아",
+          "state": "bound"
+        },
+        {
+          "slot": 1,
+          "name": "아린",
+          "state": "bound"
+        }
+      ],
+      "simulationSkills": {
+        "0": "대지 · 빼앗긴 칼날",
+        "1": "바람 · 묶인 별씨"
+      },
+      "forms": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "mask": 4,
+      "slots": [
+        2
+      ],
+      "sales": [
+        {
+          "slot": 2,
+          "genome": "0000003a-2",
+          "before": {
+            "trust": 60,
+            "bond": 30,
+            "sold": false,
+            "memories": [
+              {
+                "day": 1,
+                "event": "rest"
+              },
+              {
+                "day": 2,
+                "event": "work",
+                "companion": 1
+              },
+              {
+                "day": 3,
+                "event": "work",
+                "companion": 0
+              }
+            ]
+          },
+          "after": {
+            "trust": 40,
+            "bond": 30,
+            "sold": true,
+            "memories": [
+              {
+                "day": 1,
+                "event": "rest"
+              },
+              {
+                "day": 2,
+                "event": "work",
+                "companion": 1
+              },
+              {
+                "day": 3,
+                "event": "work",
+                "companion": 0
+              },
+              {
+                "day": 3,
+                "event": "sold",
+                "companion": 2
+              }
+            ]
+          }
+        }
+      ],
+      "restoredActors": [
+        {
+          "slot": 2,
+          "name": "노을",
+          "state": "bound"
+        }
+      ],
+      "simulationSkills": {
+        "2": "불 · 사슬 결정"
+      },
+      "forms": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "mask": 5,
+      "slots": [
+        0,
+        2
+      ],
+      "sales": [
+        {
+          "slot": 0,
+          "genome": "0000003a-0",
+          "before": {
+            "trust": 60,
+            "bond": 30,
+            "sold": false,
+            "memories": [
+              {
+                "day": 1,
+                "event": "work",
+                "companion": 1
+              },
+              {
+                "day": 2,
+                "event": "rest"
+              },
+              {
+                "day": 3,
+                "event": "work",
+                "companion": 2
+              }
+            ]
+          },
+          "after": {
+            "trust": 40,
+            "bond": 30,
+            "sold": true,
+            "memories": [
+              {
+                "day": 1,
+                "event": "work",
+                "companion": 1
+              },
+              {
+                "day": 2,
+                "event": "rest"
+              },
+              {
+                "day": 3,
+                "event": "work",
+                "companion": 2
+              },
+              {
+                "day": 3,
+                "event": "sold",
+                "companion": 0
+              }
+            ]
+          }
+        },
+        {
+          "slot": 2,
+          "genome": "0000003a-2",
+          "before": {
+            "trust": 50,
+            "bond": 30,
+            "sold": false,
+            "memories": [
+              {
+                "day": 1,
+                "event": "rest"
+              },
+              {
+                "day": 2,
+                "event": "work",
+                "companion": 1
+              },
+              {
+                "day": 3,
+                "event": "work",
+                "companion": 0
+              },
+              {
+                "day": 3,
+                "event": "loss",
+                "companion": 0
+              }
+            ]
+          },
+          "after": {
+            "trust": 30,
+            "bond": 30,
+            "sold": true,
+            "memories": [
+              {
+                "day": 1,
+                "event": "rest"
+              },
+              {
+                "day": 2,
+                "event": "work",
+                "companion": 1
+              },
+              {
+                "day": 3,
+                "event": "work",
+                "companion": 0
+              },
+              {
+                "day": 3,
+                "event": "loss",
+                "companion": 0
+              },
+              {
+                "day": 3,
+                "event": "sold",
+                "companion": 2
+              }
+            ]
+          }
+        }
+      ],
+      "restoredActors": [
+        {
+          "slot": 0,
+          "name": "루아",
+          "state": "bound"
+        },
+        {
+          "slot": 2,
+          "name": "노을",
+          "state": "revenge"
+        }
+      ],
+      "simulationSkills": {
+        "0": "대지 · 빼앗긴 칼날",
+        "2": "불 · 사슬 결정"
+      },
+      "forms": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "mask": 6,
+      "slots": [
+        1,
+        2
+      ],
+      "sales": [
+        {
+          "slot": 1,
+          "genome": "0000003a-1",
+          "before": {
+            "trust": 60,
+            "bond": 30,
+            "sold": false,
+            "memories": [
+              {
+                "day": 1,
+                "event": "work",
+                "companion": 0
+              },
+              {
+                "day": 2,
+                "event": "work",
+                "companion": 2
+              },
+              {
+                "day": 3,
+                "event": "rest"
+              }
+            ]
+          },
+          "after": {
+            "trust": 40,
+            "bond": 30,
+            "sold": true,
+            "memories": [
+              {
+                "day": 1,
+                "event": "work",
+                "companion": 0
+              },
+              {
+                "day": 2,
+                "event": "work",
+                "companion": 2
+              },
+              {
+                "day": 3,
+                "event": "rest"
+              },
+              {
+                "day": 3,
+                "event": "sold",
+                "companion": 1
+              }
+            ]
+          }
+        },
+        {
+          "slot": 2,
+          "genome": "0000003a-2",
+          "before": {
+            "trust": 50,
+            "bond": 30,
+            "sold": false,
+            "memories": [
+              {
+                "day": 1,
+                "event": "rest"
+              },
+              {
+                "day": 2,
+                "event": "work",
+                "companion": 1
+              },
+              {
+                "day": 3,
+                "event": "work",
+                "companion": 0
+              },
+              {
+                "day": 3,
+                "event": "loss",
+                "companion": 1
+              }
+            ]
+          },
+          "after": {
+            "trust": 30,
+            "bond": 30,
+            "sold": true,
+            "memories": [
+              {
+                "day": 1,
+                "event": "rest"
+              },
+              {
+                "day": 2,
+                "event": "work",
+                "companion": 1
+              },
+              {
+                "day": 3,
+                "event": "work",
+                "companion": 0
+              },
+              {
+                "day": 3,
+                "event": "loss",
+                "companion": 1
+              },
+              {
+                "day": 3,
+                "event": "sold",
+                "companion": 2
+              }
+            ]
+          }
+        }
+      ],
+      "restoredActors": [
+        {
+          "slot": 1,
+          "name": "아린",
+          "state": "bound"
+        },
+        {
+          "slot": 2,
+          "name": "노을",
+          "state": "revenge"
+        }
+      ],
+      "simulationSkills": {
+        "1": "바람 · 묶인 별씨",
+        "2": "불 · 사슬 결정"
+      },
+      "forms": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "mask": 7,
+      "slots": [
+        0,
+        1,
+        2
+      ],
+      "sales": [
+        {
+          "slot": 0,
+          "genome": "0000003a-0",
+          "before": {
+            "trust": 60,
+            "bond": 30,
+            "sold": false,
+            "memories": [
+              {
+                "day": 1,
+                "event": "work",
+                "companion": 1
+              },
+              {
+                "day": 2,
+                "event": "rest"
+              },
+              {
+                "day": 3,
+                "event": "work",
+                "companion": 2
+              }
+            ]
+          },
+          "after": {
+            "trust": 40,
+            "bond": 30,
+            "sold": true,
+            "memories": [
+              {
+                "day": 1,
+                "event": "work",
+                "companion": 1
+              },
+              {
+                "day": 2,
+                "event": "rest"
+              },
+              {
+                "day": 3,
+                "event": "work",
+                "companion": 2
+              },
+              {
+                "day": 3,
+                "event": "sold",
+                "companion": 0
+              }
+            ]
+          }
+        },
+        {
+          "slot": 1,
+          "genome": "0000003a-1",
+          "before": {
+            "trust": 50,
+            "bond": 30,
+            "sold": false,
+            "memories": [
+              {
+                "day": 1,
+                "event": "work",
+                "companion": 0
+              },
+              {
+                "day": 2,
+                "event": "work",
+                "companion": 2
+              },
+              {
+                "day": 3,
+                "event": "rest"
+              },
+              {
+                "day": 3,
+                "event": "loss",
+                "companion": 0
+              }
+            ]
+          },
+          "after": {
+            "trust": 30,
+            "bond": 30,
+            "sold": true,
+            "memories": [
+              {
+                "day": 1,
+                "event": "work",
+                "companion": 0
+              },
+              {
+                "day": 2,
+                "event": "work",
+                "companion": 2
+              },
+              {
+                "day": 3,
+                "event": "rest"
+              },
+              {
+                "day": 3,
+                "event": "loss",
+                "companion": 0
+              },
+              {
+                "day": 3,
+                "event": "sold",
+                "companion": 1
+              }
+            ]
+          }
+        },
+        {
+          "slot": 2,
+          "genome": "0000003a-2",
+          "before": {
+            "trust": 40,
+            "bond": 30,
+            "sold": false,
+            "memories": [
+              {
+                "day": 1,
+                "event": "rest"
+              },
+              {
+                "day": 2,
+                "event": "work",
+                "companion": 1
+              },
+              {
+                "day": 3,
+                "event": "work",
+                "companion": 0
+              },
+              {
+                "day": 3,
+                "event": "loss",
+                "companion": 0
+              },
+              {
+                "day": 3,
+                "event": "loss",
+                "companion": 1
+              }
+            ]
+          },
+          "after": {
+            "trust": 20,
+            "bond": 30,
+            "sold": true,
+            "memories": [
+              {
+                "day": 1,
+                "event": "rest"
+              },
+              {
+                "day": 2,
+                "event": "work",
+                "companion": 1
+              },
+              {
+                "day": 3,
+                "event": "work",
+                "companion": 0
+              },
+              {
+                "day": 3,
+                "event": "loss",
+                "companion": 0
+              },
+              {
+                "day": 3,
+                "event": "loss",
+                "companion": 1
+              },
+              {
+                "day": 3,
+                "event": "sold",
+                "companion": 2
+              }
+            ]
+          }
+        }
+      ],
+      "restoredActors": [
+        {
+          "slot": 0,
+          "name": "루아",
+          "state": "bound"
+        },
+        {
+          "slot": 1,
+          "name": "아린",
+          "state": "bound"
+        },
+        {
+          "slot": 2,
+          "name": "노을",
+          "state": "revenge"
+        }
+      ],
+      "simulationSkills": {
+        "0": "대지 · 빼앗긴 칼날",
+        "1": "바람 · 묶인 별씨",
+        "2": "불 · 사슬 결정"
+      },
+      "forms": [
+        1,
+        2,
+        3
+      ],
+      "ending": {
+        "route": "freedom",
+        "title": "THE FREEDOM",
+        "message": "To love life is sometimes to let it go."
+      }
+    }
+  ],
+  "entry": "/assets/index-CmgxdCHe.js",
+  "beforeMerchant": [
+    {
+      "name": "루아",
+      "dna": {
+        "id": "1m-0",
+        "affinity": 1,
+        "personality": 2,
+        "trait": 2,
+        "attack": 4,
+        "life": 13,
+        "defense": 2,
+        "genes": {
+          "id": "0000003a-0",
+          "family": "violet",
+          "trait": "loyal",
+          "talent": "warrior",
+          "hue": 14,
+          "growth": 108,
+          "attack": 5,
+          "guard": 3,
+          "vitality": 14,
+          "gift": false
+        }
+      },
+      "appearance": {
+        "species": "stag",
+        "race": "human",
+        "skin": "#8d553f",
+        "skinShade": "#42283c",
+        "hair": "#ac704a",
+        "hairAccent": "#e7b279",
+        "outfitColor": "#363b57",
+        "outfitAccent": "#62718e",
+        "outfitTrim": "#baccdf",
+        "element": "stone",
+        "hairShape": "braid",
+        "eyes": "#acd7fc",
+        "outfit": "scout",
+        "silhouette": "balanced",
+        "aura": "spark",
+        "auraHue": 55,
+        "auraColor": "#e9bb81"
+      },
+      "job": "warrior",
+      "xp": 2,
+      "stage": 2,
+      "stats": {
+        "attack": 12,
+        "life": 19,
+        "defense": 4,
+        "recovery": 0
+      },
+      "trust": 60,
+      "bond": 30,
+      "sold": false,
+      "memories": [
+        {
+          "day": 1,
+          "event": "work",
+          "companion": 1
+        },
+        {
+          "day": 2,
+          "event": "rest"
+        },
+        {
+          "day": 3,
+          "event": "work",
+          "companion": 2
+        }
+      ]
+    },
+    {
+      "name": "아린",
+      "dna": {
+        "id": "1m-1",
+        "affinity": 0,
+        "personality": 1,
+        "trait": 1,
+        "attack": 6,
+        "life": 11,
+        "defense": 1,
+        "genes": {
+          "id": "0000003a-1",
+          "family": "amber",
+          "trait": "loyal",
+          "talent": "miner",
+          "hue": -3,
+          "growth": 103,
+          "attack": 6,
+          "guard": 4,
+          "vitality": 16,
+          "gift": true
+        }
+      },
+      "appearance": {
+        "species": "spirit",
+        "race": "spirit",
+        "skin": "#b5d3c5",
+        "skinShade": "#64837e",
+        "hair": "#241e36",
+        "hairAccent": "#68547c",
+        "outfitColor": "#503846",
+        "outfitAccent": "#8c6870",
+        "outfitTrim": "#e9bbb4",
+        "element": "gale",
+        "hairShape": "ponytail",
+        "eyes": "#acd7fc",
+        "outfit": "robed",
+        "silhouette": "towering",
+        "aura": "mist",
+        "auraHue": 161,
+        "auraColor": "#a5e2d7"
+      },
+      "job": "farmer",
+      "xp": 2,
+      "stage": 2,
+      "stats": {
+        "attack": 8,
+        "life": 23,
+        "defense": 1,
+        "recovery": 12
+      },
+      "trust": 60,
+      "bond": 30,
+      "sold": false,
+      "memories": [
+        {
+          "day": 1,
+          "event": "work",
+          "companion": 0
+        },
+        {
+          "day": 2,
+          "event": "work",
+          "companion": 2
+        },
+        {
+          "day": 3,
+          "event": "rest"
+        }
+      ]
+    },
+    {
+      "name": "노을",
+      "dna": {
+        "id": "1m-2",
+        "affinity": 2,
+        "personality": 4,
+        "trait": 0,
+        "attack": 4,
+        "life": 16,
+        "defense": 1,
+        "genes": {
+          "id": "0000003a-2",
+          "family": "cyan",
+          "trait": "fierce",
+          "talent": "farmer",
+          "hue": 10,
+          "growth": 115,
+          "attack": 5,
+          "guard": 3,
+          "vitality": 12,
+          "gift": false
+        }
+      },
+      "appearance": {
+        "species": "celestial",
+        "race": "elf",
+        "skin": "#c6ae9b",
+        "skinShade": "#775b62",
+        "hair": "#241e36",
+        "hairAccent": "#68547c",
+        "outfitColor": "#363b57",
+        "outfitAccent": "#62718e",
+        "outfitTrim": "#baccdf",
+        "element": "ember",
+        "hairShape": "crest",
+        "eyes": "#acd7fc",
+        "outfit": "woven",
+        "silhouette": "stout",
+        "aura": "sigil",
+        "auraHue": 29,
+        "auraColor": "#ff986e"
+      },
+      "job": "miner",
+      "xp": 2,
+      "stage": 2,
+      "stats": {
+        "attack": 8,
+        "life": 22,
+        "defense": 3,
+        "recovery": 0
+      },
+      "trust": 60,
+      "bond": 30,
+      "sold": false,
+      "memories": [
+        {
+          "day": 1,
+          "event": "rest"
+        },
+        {
+          "day": 2,
+          "event": "work",
+          "companion": 1
+        },
+        {
+          "day": 3,
+          "event": "work",
+          "companion": 0
+        }
+      ]
+    }
+  ],
+  "portraitComparison": {
+    "slot": 1,
+    "name": "아린",
+    "genome": "0000003a-1",
+    "files": [
+      "arin-day3.jpg",
+      "arin-day7.jpg"
+    ],
+    "width": 400,
+    "height": 384,
+    "nonTransparentPixels": 87700,
+    "identicalPNG": true
+  }
+}

@@ -1,0 +1,599 @@
+{
+  "method": "Chromium default adventure. Continue unedited day 4 snapshots from dna-proof. Both open shadow and sun by hand, rest without training. Day 5 timed with Playwright clock. One right click at (320,465), no player attacks. Team damage, not isolated damage.",
+  "paired": {
+    "seed": 14,
+    "name": "루아",
+    "dna": {
+      "id": "e-0",
+      "affinity": 1,
+      "personality": 2,
+      "trait": 1,
+      "attack": 5,
+      "life": 10,
+      "defense": 2,
+      "genes": {
+        "id": "0000000e-0",
+        "family": "violet",
+        "trait": "loyal",
+        "talent": "warrior",
+        "hue": 10,
+        "growth": 114,
+        "attack": 4,
+        "guard": 3,
+        "vitality": 15,
+        "gift": false
+      }
+    },
+    "stage": 3,
+    "mind": {
+      "id": "0000000e-0",
+      "trait": "충직함",
+      "talent": "warrior",
+      "growth": 114,
+      "trust": 80,
+      "bond": 45,
+      "history": [
+        {
+          "day": 4,
+          "event": "rest"
+        },
+        {
+          "day": 4,
+          "event": "talk",
+          "line": "태양 문에는 상인이 창조주였던 시절의 얼굴이 새겨져 있었다."
+        },
+        {
+          "day": 4,
+          "event": "talk",
+          "line": "그림자 문 뒤에서 상인의 첫 이름을 들었다."
+        }
+      ],
+      "mood": "확신"
+    },
+    "tactics": {
+      "grief": false,
+      "protective": true,
+      "attuned": true,
+      "leash": 243
+    },
+    "trace": [
+      {
+        "time": 0.22,
+        "creator": [
+          146,
+          509
+        ],
+        "companion": [
+          84,
+          423
+        ],
+        "behavior": "동행 · 성년기",
+        "health": "170 / 170"
+      },
+      {
+        "time": 0.3,
+        "creator": [
+          165,
+          504
+        ],
+        "companion": [
+          104,
+          417
+        ],
+        "behavior": "동행 · 성년기",
+        "health": "170 / 170"
+      },
+      {
+        "time": 0.46,
+        "creator": [
+          204,
+          495
+        ],
+        "companion": [
+          141,
+          407
+        ],
+        "behavior": "동행 · 성년기",
+        "health": "170 / 170"
+      },
+      {
+        "time": 0.62,
+        "creator": [
+          242,
+          485
+        ],
+        "companion": [
+          173,
+          405
+        ],
+        "behavior": "협공 · 성년기",
+        "health": "170 / 170"
+      },
+      {
+        "time": 0.78,
+        "creator": [
+          280,
+          475
+        ],
+        "companion": [
+          198,
+          408
+        ],
+        "behavior": "협공 · 성년기",
+        "health": "170 / 170"
+      },
+      {
+        "time": 0.94,
+        "creator": [
+          318,
+          466
+        ],
+        "companion": [
+          230,
+          414
+        ],
+        "behavior": "엄호 · 성년기",
+        "health": "170 / 170"
+      },
+      {
+        "time": 0.97,
+        "creator": [
+          320,
+          465
+        ],
+        "companion": [
+          239,
+          416
+        ],
+        "behavior": "엄호 · 성년기",
+        "health": "170 / 170"
+      },
+      {
+        "time": 1.13,
+        "creator": [
+          320,
+          465
+        ],
+        "companion": [
+          285,
+          427
+        ],
+        "behavior": "엄호 · 성년기",
+        "health": "170 / 170"
+      },
+      {
+        "time": 1.29,
+        "creator": [
+          320,
+          465
+        ],
+        "companion": [
+          315,
+          415
+        ],
+        "behavior": "엄호 · 성년기",
+        "health": "170 / 170"
+      },
+      {
+        "time": 1.45,
+        "creator": [
+          320,
+          465
+        ],
+        "companion": [
+          356,
+          426
+        ],
+        "behavior": "엄호 · 성년기",
+        "health": "170 / 170"
+      },
+      {
+        "time": 1.56,
+        "creator": [
+          316,
+          466
+        ],
+        "companion": [
+          374,
+          441
+        ],
+        "behavior": "협공 · 성년기",
+        "health": "165 / 170"
+      },
+      {
+        "time": 1.64,
+        "creator": [
+          305,
+          468
+        ],
+        "companion": [
+          374,
+          441
+        ],
+        "behavior": "협공 · 성년기",
+        "health": "165 / 170"
+      },
+      {
+        "time": 1.8,
+        "creator": [
+          299,
+          470
+        ],
+        "companion": [
+          374,
+          441
+        ],
+        "behavior": "협공 · 성년기",
+        "health": "165 / 170"
+      },
+      {
+        "time": 1.96,
+        "creator": [
+          298,
+          470
+        ],
+        "companion": [
+          374,
+          441
+        ],
+        "behavior": "협공 · 성년기",
+        "health": "165 / 170"
+      },
+      {
+        "time": 2.12,
+        "creator": [
+          298,
+          470
+        ],
+        "companion": [
+          374,
+          441
+        ],
+        "behavior": "협공 · 성년기",
+        "health": "165 / 170"
+      },
+      {
+        "time": 2.28,
+        "creator": [
+          298,
+          470
+        ],
+        "companion": [
+          374,
+          441
+        ],
+        "behavior": "협공 · 성년기",
+        "health": "165 / 170"
+      },
+      {
+        "time": 2.36,
+        "creator": [
+          298,
+          470
+        ],
+        "companion": [
+          374,
+          441
+        ],
+        "behavior": "협공 · 성년기",
+        "health": "165 / 170"
+      },
+      {
+        "time": 2.52,
+        "creator": [
+          298,
+          470
+        ],
+        "companion": [
+          374,
+          441
+        ],
+        "behavior": "협공 · 성년기",
+        "health": "165 / 170"
+      }
+    ],
+    "remainingEnemyHP": [
+      40,
+      58
+    ],
+    "attackCooldown": 0.865999999999999
+  },
+  "alone": {
+    "seed": 14,
+    "name": "루아",
+    "dna": {
+      "id": "e-0",
+      "affinity": 1,
+      "personality": 2,
+      "trait": 1,
+      "attack": 5,
+      "life": 10,
+      "defense": 2,
+      "genes": {
+        "id": "0000000e-0",
+        "family": "violet",
+        "trait": "loyal",
+        "talent": "warrior",
+        "hue": 10,
+        "growth": 114,
+        "attack": 4,
+        "guard": 3,
+        "vitality": 15,
+        "gift": false
+      }
+    },
+    "stage": 0,
+    "mind": {
+      "id": "0000000e-0",
+      "trait": "충직함",
+      "talent": "warrior",
+      "growth": 114,
+      "trust": 30,
+      "bond": 0,
+      "history": [
+        {
+          "day": 4,
+          "event": "rest"
+        },
+        {
+          "day": 4,
+          "event": "talk",
+          "line": "태양 문에는 상인이 창조주였던 시절의 얼굴이 새겨져 있었다."
+        },
+        {
+          "day": 4,
+          "event": "talk",
+          "line": "그림자 문 뒤에서 상인의 첫 이름을 들었다."
+        }
+      ],
+      "mood": "호기심"
+    },
+    "tactics": {
+      "grief": false,
+      "protective": true,
+      "attuned": false,
+      "leash": 198
+    },
+    "trace": [
+      {
+        "time": 0.16,
+        "creator": [
+          131,
+          513
+        ],
+        "companion": [
+          69,
+          431
+        ],
+        "behavior": "동행 · 빛",
+        "health": "152 / 152"
+      },
+      {
+        "time": 0.32,
+        "creator": [
+          169,
+          503
+        ],
+        "companion": [
+          106,
+          416
+        ],
+        "behavior": "동행 · 빛",
+        "health": "152 / 152"
+      },
+      {
+        "time": 0.48,
+        "creator": [
+          207,
+          494
+        ],
+        "companion": [
+          145,
+          406
+        ],
+        "behavior": "동행 · 빛",
+        "health": "152 / 152"
+      },
+      {
+        "time": 0.64,
+        "creator": [
+          245,
+          484
+        ],
+        "companion": [
+          180,
+          397
+        ],
+        "behavior": "동행 · 빛",
+        "health": "152 / 152"
+      },
+      {
+        "time": 0.8,
+        "creator": [
+          284,
+          474
+        ],
+        "companion": [
+          207,
+          400
+        ],
+        "behavior": "협공 · 빛",
+        "health": "152 / 152"
+      },
+      {
+        "time": 0.88,
+        "creator": [
+          303,
+          469
+        ],
+        "companion": [
+          219,
+          403
+        ],
+        "behavior": "협공 · 빛",
+        "health": "152 / 152"
+      },
+      {
+        "time": 1.04,
+        "creator": [
+          320,
+          465
+        ],
+        "companion": [
+          244,
+          408
+        ],
+        "behavior": "협공 · 빛",
+        "health": "152 / 152"
+      },
+      {
+        "time": 1.2,
+        "creator": [
+          320,
+          465
+        ],
+        "companion": [
+          269,
+          413
+        ],
+        "behavior": "협공 · 빛",
+        "health": "152 / 152"
+      },
+      {
+        "time": 1.36,
+        "creator": [
+          320,
+          465
+        ],
+        "companion": [
+          291,
+          411
+        ],
+        "behavior": "협공 · 빛",
+        "health": "152 / 152"
+      },
+      {
+        "time": 1.52,
+        "creator": [
+          320,
+          465
+        ],
+        "companion": [
+          292,
+          405
+        ],
+        "behavior": "회피 · 빛",
+        "health": "152 / 152"
+      },
+      {
+        "time": 1.55,
+        "creator": [
+          320,
+          465
+        ],
+        "companion": [
+          297,
+          405
+        ],
+        "behavior": "협공 · 빛",
+        "health": "146 / 152"
+      },
+      {
+        "time": 1.66,
+        "creator": [
+          304,
+          469
+        ],
+        "companion": [
+          309,
+          409
+        ],
+        "behavior": "협공 · 빛",
+        "health": "146 / 152"
+      },
+      {
+        "time": 1.82,
+        "creator": [
+          299,
+          470
+        ],
+        "companion": [
+          309,
+          409
+        ],
+        "behavior": "협공 · 빛",
+        "health": "146 / 152"
+      },
+      {
+        "time": 1.98,
+        "creator": [
+          299,
+          470
+        ],
+        "companion": [
+          309,
+          409
+        ],
+        "behavior": "협공 · 빛",
+        "health": "146 / 152"
+      },
+      {
+        "time": 2.14,
+        "creator": [
+          298,
+          470
+        ],
+        "companion": [
+          309,
+          409
+        ],
+        "behavior": "협공 · 빛",
+        "health": "146 / 152"
+      },
+      {
+        "time": 2.22,
+        "creator": [
+          298,
+          470
+        ],
+        "companion": [
+          309,
+          409
+        ],
+        "behavior": "협공 · 빛",
+        "health": "146 / 152"
+      },
+      {
+        "time": 2.38,
+        "creator": [
+          298,
+          470
+        ],
+        "companion": [
+          309,
+          409
+        ],
+        "behavior": "협공 · 빛",
+        "health": "146 / 152"
+      },
+      {
+        "time": 2.54,
+        "creator": [
+          298,
+          470
+        ],
+        "companion": [
+          309,
+          409
+        ],
+        "behavior": "협공 · 빛",
+        "health": "146 / 152"
+      }
+    ],
+    "remainingEnemyHP": [
+      48,
+      58
+    ],
+    "attackCooldown": 0.9459999999999991
+  }
+}

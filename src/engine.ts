@@ -214,11 +214,12 @@ export class World {
       .filter(other => bond(b, this.beings.indexOf(other)) >= 30)
       .map(other => [b, other] as const))
   }
-  get power() {
+  get power() { return this.powerWith(this.gear) }
+  powerWith(gear:World['gear']) {
     const total = {
-      attack: this.gear.blade * 6 + this.gear.blood * 10,
-      life: (this.adventure?120:46) + this.gear.mail * 6 - this.gear.blood * 9,
-      defense: this.gear.mail * 4 + 2 * this.links.length,
+      attack: gear.blade * 6 + gear.blood * 10,
+      life: (this.adventure?120:46) + gear.mail * 6 - gear.blood * 9,
+      defense: gear.mail * 4 + 2 * this.links.length,
       recovery: 28,
     }
     for (const b of this.allies) {
@@ -309,17 +310,21 @@ export class World {
     this.tomorrow()
   }
   get funds() { return this.ore + this.gold }
+  get forgeCost(){
+    const ore=Math.min(this.ore,terms.gearCost)
+    return {ore,gold:terms.gearCost-ore,core:this.adventure?3:0}
+  }
   canForge(item: Gear) {
-    return (!this.adventure||this.core>=3) && (this.phase === 'field' || this.phase === 'eve') && this.funds >= terms.gearCost &&
+    return (!this.adventure||this.core>=this.forgeCost.core) && (this.phase === 'field' || this.phase === 'eve') && this.funds >= terms.gearCost &&
       (item !== 'blood' || this.power.life > 40)
   }
   forge(item: Gear) {
     if (!this.canForge(item)) return
-    const used = Math.min(this.ore, terms.gearCost)
-    this.ore -= used
-    this.gold -= terms.gearCost - used
+    const cost=this.forgeCost
+    this.ore-=cost.ore
+    this.gold-=cost.gold
     this.gear[item]++
-    if(this.adventure)this.core-=3
+    this.core-=cost.core
   }
   enterBattle() {
     if (this.phase !== 'eve') return

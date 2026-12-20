@@ -1,3 +1,4 @@
+import { subject, withName } from './korean.ts'
 import { bond, type World, type Being } from './engine.ts'
 import type { SceneChoice } from './journey.ts'
 
@@ -28,11 +29,11 @@ export function echoChoice(w:World,who?:Being):SceneChoice{
     action('별의 품으로 돌려보낸다',who?'신뢰 +8 · 결전 에너지 +4':'결전 에너지 +4',name+'의 손에 오래도록 온기가 남았다.',()=>{trust(8);w.resolve+=4}),
     {...action('빛을 압축해 광석으로 만든다','LIFE CORE −3% · 광석 +4','거센 맥동을 붙잡아 무기를 벼릴 돌로 바꿨다.',()=>{w.core-=3;w.ore+=4}),blocked:w.core<3},
   ]
-  if(together)options.unshift(action(name+'와 기억을 포갠다','유대 공명 · 결전 에너지 +12',name+'와 같은 꿈을 보았다.',()=>{trust(5);w.resolve+=12}))
-  else if(careful)options.unshift(action(name+'가 찾은 틈으로 돌아간다','신중함 · 광석 +2 · 식량 +2','균열 아래 작은 길이 있었다.',()=>{w.ore+=2;w.food+=2}))
-  else if(clever)options.unshift(action(name+'에게 문양 해독을 맡긴다','해독 · 광석 +3 · 신뢰 +5',name+'가 박자를 거꾸로 짚어 문양을 풀었다.',()=>{w.ore+=3;trust(5)}))
-  else if(brave)options.unshift(action(name+'와 맥동의 한가운데로','용기 · 결전 에너지 +9 · 광석 +1',name+'가 처음으로 내 손을 잡고 앞장섰다.',()=>{w.resolve+=9;w.ore++}))
-  else if(caring)options.unshift(action(name+'와 함께 감싸 안는다','보호 · 식량 +3 · 모두 신뢰 +5','작은 몸으로 모두의 바람을 막아 냈다.',()=>{w.food+=3;for(const b of w.party)b.trust=Math.min(100,b.trust+5)}))
+  if(together)options.unshift(action(withName(name)+' 기억을 포갠다','유대 공명 · 결전 에너지 +12',withName(name)+' 같은 꿈을 보았다.',()=>{trust(5);w.resolve+=12}))
+  else if(careful)options.unshift(action(subject(name)+' 찾은 틈으로 돌아간다','신중함 · 광석 +2 · 식량 +2','균열 아래 작은 길이 있었다.',()=>{w.ore+=2;w.food+=2}))
+  else if(clever)options.unshift(action(name+'에게 문양 해독을 맡긴다','해독 · 광석 +3 · 신뢰 +5',subject(name)+' 박자를 거꾸로 짚어 문양을 풀었다.',()=>{w.ore+=3;trust(5)}))
+  else if(brave)options.unshift(action(withName(name)+' 맥동의 한가운데로','용기 · 결전 에너지 +9 · 광석 +1',subject(name)+' 처음으로 내 손을 잡고 앞장섰다.',()=>{w.resolve+=9;w.ore++}))
+  else if(caring)options.unshift(action(withName(name)+' 함께 감싸 안는다','보호 · 식량 +3 · 모두 신뢰 +5','작은 몸으로 모두의 바람을 막아 냈다.',()=>{w.food+=3;for(const b of w.party)b.trust=Math.min(100,b.trust+5)}))
   return {title:site.label,line:site.line,who,options}
 }
 export function collectEcho(w:World,who:Being|undefined,index:number){

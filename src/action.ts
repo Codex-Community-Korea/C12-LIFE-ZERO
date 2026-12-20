@@ -1,4 +1,6 @@
-import { bond, genomes, stage, stats, terms, type Being, type World } from './engine.ts'
+import { subject } from './korean.ts'
+import { attackDamage, creatorBeing, openingEnergy } from './combat-values.ts'
+import { bond, stage, stats, terms, type Being, type World } from './engine.ts'
 import { appearance } from './dna-appearance.ts'
 import { bossNames, bossPattern, bossTitles } from './boss-patterns.ts'
 import { createConfrontation, createSoldCompanion, type SoldCompanion } from './sold-companion.ts'
@@ -61,10 +63,7 @@ function member(being:Being,slot:number):Companion {
 }
 
 function creator(world:World) {
-  // A combat actor, deliberately outside the immutable three-life genome and party.
-  const base=genomes(world.seed^0x12746)[0]
-  const dna={...base,id:world.seed.toString(36)+'-creator',attack:6,trait:0}
-  const hero=member({name:'창조주',job:'warrior',dna,xp:3,trust:100,memories:[],sold:false},-1)
+  const hero=member(creatorBeing(world),-1)
   hero.behavior='조작 중'
   return hero
 }
@@ -152,7 +151,7 @@ export class ActionRun {
     this.roomIndex = this.lastBattle ? 0 : Math.min(world.expeditionRoom,this.chapter.rooms.length-1)
     this.maxLife = world.power.life
     if(this.lastBattle)world.beginActionBattle()
-    if(this.lastBattle&&world.adventure)this.charge=Math.min(100,25+world.resolve)
+    if(this.lastBattle&&world.adventure)this.charge=openingEnergy(world)
     this.hp = this.lastBattle ? world.hp : world.expeditionLife ?? this.maxLife
     if(this.lastBattle)this.bossPhase=this.form(world.enemy)
     this.shield = this.lastBattle ? world.shield : world.allies.some(b=>b.dna.genes.trait==='protective'&&bond(b)>=30)
@@ -385,7 +384,7 @@ export class ActionRun {
           this.release(sold)
           return
         }
-        this.roomMessage=change==='rescued'?sold.being.name+'이(가) 자신의 뜻으로 곁에 섭니다.':sold.being.name+'이(가) 지배자의 명령에 저항합니다.'
+        this.roomMessage=change==='rescued'?subject(sold.being.name)+' 자신의 뜻으로 곁에 섭니다.':subject(sold.being.name)+' 지배자의 명령에 저항합니다.'
         this.messageTime=3.5
         this.event({...sold,kind:change==='rescued'?'heal':'node',text:sold.label})
         this.checkpoint()
@@ -639,9 +638,7 @@ export class ActionRun {
     for(const e of this.enemies){
       if(e.hp<=0||distance(e,b)>reach+e.radius||angularDistance(b.angle,heading(b,e))>arc)continue
       if(this.solids.some(s=>this.rayHit(s,b,heading(b,e),distance(b,e),s.r*.71)))continue
-      const gear=this.world.gear.blade*4+this.world.gear.blood*6
-      const penalty=this.soldActor?.warding?5:0
-      const amount=Math.max(3,Math.round((12+stats(b.being).attack*.86+gear-penalty)*mult))
+      const amount=attackDamage(b.being,this.world.gear,mult,this.soldActor?.warding)
       if(mark)e.marked=3.1
       this.damage(e,amount,b,critical)
       if(this.finished)break

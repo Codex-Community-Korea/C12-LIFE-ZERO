@@ -14,6 +14,8 @@ import { canCamp, conversation, resolveChoice, growthParty, fireside, shareFire 
 import { dialogue, firelight } from './journey-view.ts'
 import './journey.css'
 import './rituals.css'
+import './dna-panel.css'
+import { receipt } from './workshop.ts'
 import { echoChoice, collectEcho } from './echoes.ts'
 
 const root=document.querySelector<HTMLElement>('#interface')!
@@ -228,6 +230,7 @@ function refresh(redraw=true){
   closeCinema?.()
   closeCinema=undefined
   prepareAction()
+  ui.energy=actionRun?.charge
   if(actionRun){
     scene.showAction(actionRun)
   }else if(redraw){
@@ -306,6 +309,7 @@ function fieldInteract(run:ActionRun){
 }
 function activate(action:string){
   const [key,arg]=action.split(':')
+  ui.receipt=undefined
   let cue:Cue='select'
   let redraw=false
   switch(key){
@@ -421,6 +425,8 @@ function activate(action:string){
     case 'offer':ui.offer=+arg;ui.modal='sale';break
     case 'refuse':case 'sell':w.bargain(key==='sell'?ui.offer:null);ui.modal=null;cue=key==='sell'?'deal':'work';redraw=true;break
     case 'gear':
+      if(!w.canForge(arg as Gear))return
+      if(adventure)ui.receipt=receipt(w,arg as Gear)
       w.forge(arg as Gear);actionRun?.syncGear();cue='forge';break
     case 'battle':case 'retry':
       if(key==='retry')w.retryBattle()
@@ -505,6 +511,18 @@ document.addEventListener('keydown',e=>{
     return
   }
   if(adventure&&ui.modal&&!e.repeat){
+    if(ui.modal==='memory'){
+      if(e.code==='KeyV'){
+        e.preventDefault()
+        root.querySelector<HTMLElement>('[data-dna-detail]')?.click()
+        return
+      }
+      if(/^Digit[123]$/.test(e.code)){
+        e.preventDefault()
+        activate('gene:'+(Number(e.code.at(-1))-1))
+        return
+      }
+    }
     if((ui.modal==='map'&&e.code==='KeyM')||(ui.modal==='forge'&&e.code==='KeyI')||(ui.modal==='memory'&&e.code==='Tab')){
       e.preventDefault();activate('close');return
     }
@@ -575,6 +593,7 @@ document.addEventListener('keydown',e=>{
     else if(!classic&&w.phase!=='title')activate('pause')
     return
   }
+  if(adventure&&w.phase==='eve'&&!ui.modal&&e.code==='KeyI'){activate('forge');return}
   if(!classic&&!ui.modal&&(e.target as Element).id!=='name'){
     if(e.code==='Tab'&&actionRun){
       e.preventDefault()

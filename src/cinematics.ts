@@ -1,3 +1,4 @@
+import { subject } from './korean.ts'
 import { affinities, randomStream, stage, type Being, type World } from './engine.ts'
 import { epilogues, memories, role, whispers } from './story.ts'
 import { creatorPortrait } from './art/creator.ts'
@@ -47,7 +48,7 @@ function beats(world: World): Beat[] {
     opening,
     { seconds: 7, tone: 'night', line: '권능과 함께 내가 흩어지던 순간, 누군가 내 손을 붙잡았다.' },
     recall,
-    { seconds: 7, tone: 'dawn', cast: companions, line: `세 손이 나를 붙잡았다. 가장 먼저 태어난 ${first.name}이 내게 이름을 주었다.` },
+    { seconds: 7, tone: 'dawn', cast: companions, line: `세 손이 나를 붙잡았다. 가장 먼저 태어난 ${subject(first.name)} 내게 이름을 주었다.` },
     { seconds: 8, tone: 'dawn', cast: [first], speaker: first.name, line: '“이제 당신도 우리와 같은 생명이에요.”' },
     { seconds: 7, tone: 'dawn', cast: companions, line: '가슴 한가운데서 낯선 것이 뛰었다. 우리는 손을 잡고 처음 맞는 아침을 걸었다.' },
     signal,

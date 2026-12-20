@@ -28,7 +28,7 @@ export function actionHud(run:ActionRun, introductory:boolean){
   if(run.world.adventure)return `<div class="action-layout">
     <div class="action-location"><span>DAY 0${run.lastBattle?7:run.world.day}　·　LIFE CORE ${run.world.core}%</span><h2>${run.chapter.name}</h2></div>
     <div id="action-live">${actionLive(run)}</div>
-    ${!run.lastBattle&&(run.region!==5||run.world.visiting)?`<div class="action-keys"><kbd>F</kbd>조사　<kbd>Tab</kbd>DNA　<kbd>M</kbd>여행　<kbd>N</kbd>미니맵　<kbd>I</kbd>소지품</div>`:''}
+    ${!run.lastBattle&&(run.region!==5||run.world.visiting)?`<div class="action-keys"><kbd>Tab</kbd>동료　<kbd>M</kbd>지도　<kbd>I</kbd>소지품</div>`:''}
     </div>`
   return `<div class="action-layout">
     <div class="action-location"><span>${run.lastBattle?'결전':run.world.day+'일차 / 6'}</span><h2>${run.chapter.name}</h2></div>
@@ -94,7 +94,7 @@ export function actionLive(run:ActionRun){
         ${boss.tell.name} · ${boss.tell.parryable===false?(boss.tell.shape==='ring'?'중앙 안전 · Space 회피':'Space 회피'):guard+' 패리'}</small>`:
         `<small>${boss.exposed>0?(adventure?'갑주 개방 · 좌클릭 또는 Q로 반격하세요':'갑주 개방 · J / K로 반격하세요'):(adventure?(run.bossPhase>1?'두 번 연속 ':'')+guard+' 패리 또는 근접 회피 · 붉은 공격은 Space':'갑주 보호 · 패리하거나 가까이에서 피하세요')}</small>`}</div>`:
       adventure?`<strong>${seal?(seal.keeper?escapeText(seal.keeper.being.name)+(seal.scout?' · 지름길 발견':' · 첫 별을 지키는 중'):'분신이 첫 별을 지킵니다'):''}${seal?'':!run.world.visiting&&day===5&&run.objectiveOpen&&!run.nodes.size?'무너진 둥지에서 작은 울음이 들려옵니다':guide(run.world,run.nodes)??'밤을 준비하세요'}</strong>
-      <small>${seal?'빛을 따라 두 번째 별에서 F　·　'+(wasd?'C':'A')+' 해제':near&&hazard?(hazard.warning?'곧 맥동합니다':'붉은 맥동')+' · '+guard+' 방어로 흡수 · F 조사':fighting?'좌클릭 연격 · '+guard+' 패리 · Space 회피':(wasd?'WASD 이동':'우클릭 이동 · 길게 눌러 따라가기')+'　·　가까이에서 F'}</small>`:
+      <small>${seal?'빛을 따라 두 번째 별에서 F　·　'+(wasd?'C':'A')+' 해제':near&&hazard?(hazard.warning?'곧 맥동합니다':'붉은 맥동')+' · '+guard+' 방어로 흡수 · F 조사':fighting?'좌클릭 연격 · '+guard+' 패리 · Space 회피':run.world.day===1&&!run.world.visiting&&!run.nodes.size?(wasd?'WASD 이동':'우클릭 이동 · 길게 눌러 따라가기')+'　·　F 조사':!actionLabel&&!canCamp(run.world,run.nodes)?'가까이에서 F로 조사하세요':''}</small>`:
       `<strong>${run.roomIndex+1} / ${run.chapter.rooms.length} · ${run.room.name}</strong><small>${status}</small>`}</div>
     ${adventure?(run.confronting?`<div class="action-sold">${run.soldActors.map(a=>`<div data-state="${a.state}">${escapeText(a.being.name)} · ${a.label}　${a.chains}/${a.maxChains}</div>`).join('')}</div>`:''):sold?`<div class="action-sold" data-state="${sold.state}"><b>${escapeText(sold.being.name)}</b> · ${sold.label}
       <small>${appearanceNames.race[appearance(sold.being.dna).race]} · ${appearanceNames.element[appearance(sold.being.dna).element]}</small></div>`:''}

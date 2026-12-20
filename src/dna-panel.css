@@ -1,0 +1,109 @@
+/* The canvas keeps animating when the book opens. The portrait, name and
+   stage stay in place so the same companion can be recognised in both views. */
+.adventure .dna-modal:has(.dna-life) {
+  width:1130px; padding:30px 44px 40px;
+  background:radial-gradient(ellipse at 21% 50%,#1a2645,transparent 61%),#070d20f9;
+}
+.dna-life kbd {
+  display:inline-grid; place-items:center; width:29px; height:29px;
+  border:1px solid #aabada69; color:#e2eafa; font:18px/1 monospace; border-radius:4px;
+}
+.dna-life .dna-tabs {
+  gap:18px; margin:0 70px 24px 0;
+}
+.dna-life .dna-tabs button {
+  min-width:138px; padding-inline:12px; border:0; background:none; color:#bdc6de;
+}
+.dna-life .dna-tabs button.chosen { color:var(--gene); filter:none }
+.dna-life .dna-tabs button small { font-size:17px; color:#ffcaad }
+.dna-life .dna-grid { grid-template-columns:438px 1fr; gap:40px }
+.dna-life .dna-figure {
+  position:relative; overflow:hidden; height:608px;
+  background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--gene) 19%,transparent),transparent);
+}
+.dna-life .dna-figure::before, .dna-life .dna-figure::after {
+  content:''; position:absolute; border:1px solid color-mix(in srgb,var(--gene) 34%,transparent);
+  width:364px; height:364px; border-radius:50%; top:82px; left:36px;
+}
+.dna-life .dna-figure::after {
+  inset:68px 22px auto; width:392px; height:392px; border-style:dashed; opacity:.56;
+  z-index:-1;
+}
+.dna-life .helix {
+  width:452px; position:absolute; left:-72px; top:16px; opacity:.67; transform:rotate(13deg);
+}
+.dna-life .gene-portrait {
+  position:absolute; width:288px; height:276px; top:113px; right:8px; margin:0;
+  border:none; background:radial-gradient(ellipse at 50% 55%,#131a37b5,transparent 68%);
+  filter:drop-shadow(0 9px 15px #050923ea) drop-shadow(0 0 12px color-mix(in srgb,var(--gene) 40%,transparent));
+  animation:dna-hover 4s ease-in-out infinite alternate;
+}
+@keyframes dna-hover { to { transform:translateY(-9px) } }
+.dna-life .gene-stage { inset:auto 0 12px; font-size:21px }
+.dna-life .gene-stage span {
+  text-align:center; flex:1; position:relative; color:#98a2bf; padding-top:22px;
+}
+.dna-life .gene-stage .lit { color:var(--gene) }
+.dna-life .gene-stage [aria-current] { font-weight:bold; text-shadow:0 0 12px var(--gene) }
+.dna-life .gene-stage span::before {
+  content:''; position:absolute; left:-50%; width:100%; top:6px; border-top:1px solid;
+}
+.dna-life .gene-stage span:first-child::before { display:none }
+.dna-life .gene-stage span::after {
+  content:''; position:absolute; top:0; left:calc(50% - 6px); height:11px; width:11px;
+  background:#08122b; border:1px solid; transform:rotate(45deg);
+}
+.dna-life .gene-stage .lit::after { background:var(--gene) }
+.dna-life .gene-stage [aria-current]::after { box-shadow:0 0 13px var(--gene); outline:1px solid; outline-offset:5px }
+.dna-life .dna-profile { position:relative; min-width:0; padding:23px 4px 0 }
+.dna-life .gene-look { font-size:24px; color:var(--lineage) }
+.dna-life h2 { margin:5px 0 20px }
+.dna-life .dna-temper {
+  display:grid; grid-template-columns:1fr .88fr; color:#c6cde3; font-size:23px;
+}
+.dna-life .dna-temper b { color:#fff5da }
+.dna-life .dna-gift { margin-top:14px; font-size:21px; color:#c6cde3 }
+.dna-life .dna-gift b { color:#f4f2eb; font-weight:500 }
+.dna-life .dna-skill {
+  margin:22px 0 28px; border-block:1px solid #baae874f; padding:27px 0 22px; min-height:148px;
+}
+.dna-life .dna-skill strong {
+  display:flex; align-items:center; gap:14px; font-size:27px; color:var(--gene);
+}
+.dna-life .dna-skill small { margin-left:auto; color:var(--pale); font-size:20px }
+.dna-life .dna-skill p { margin-top:10px; font-size:22px }
+.dna-life .gene-gauges { gap:40px }
+.dna-life .gene-gauge { font-size:24px; row-gap:8px }
+.dna-life .gene-gauge meter { height:15px }
+.dna-life summary {
+  position:absolute; bottom:3px; left:4px; right:4px; cursor:pointer; list-style:none;
+  display:flex; align-items:center; justify-content:center; gap:16px; padding:13px;
+  font-size:23px; color:var(--gold); border:1px solid var(--line);
+  background:linear-gradient(105deg,#212945,#10172c);
+}
+.dna-life summary::-webkit-details-marker { display:none }
+.dna-life summary:is(:hover,:focus-visible) { border-color:var(--gold); filter:brightness(1.2) }
+.dna-life details:not([open]) summary span+span,
+.dna-life details[open] summary span:first-of-type,
+.dna-life .dna-profile:has([open]) .dna-simple { display:none }
+.dna-life details[open] summary .icon { transform:rotate(180deg) }
+.dna-life .dna-profile:has([open]) { padding-top:0 }
+.dna-life .dna-profile:has([open]) h2 { font-size:38px; margin:0 0 10px }
+.dna-life .dna-profile:has([open]) .gene-look { font-size:20px }
+.dna-life .dna-record { display:flex; flex-direction:column; height:438px; font-size:20px; gap:10px }
+.dna-life .gene-id { position:static; font-size:23px }
+.dna-life .gene-id code { color:var(--gene); font-size:20px }
+.dna-life dl { display:grid; margin:0; grid-template-columns:90px 1fr; row-gap:3px }
+.dna-life dt { color:#b6c2dd }
+.dna-life dd { margin:0 }
+.dna-life dd i { display:inline-block; width:16px; height:16px; border:1px solid #fff9; border-radius:50%; margin-left:4px }
+.dna-life .gene-ai { border-top:1px solid #a0afbb4f; padding-top:10px; color:#f0e8d6; font-size:20px }
+.dna-life .gene-links { color:var(--gene); font-size:20px; overflow-wrap:anywhere }
+.dna-life .gene-history {
+  min-height:0; max-height:134px; overflow:auto; padding:0 10px 4px 0; border:none; scrollbar-width:thin;
+  scrollbar-color:#94805b #131a2c;
+}
+.dna-life .gene-history h3 { display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; background:#0b1126; font-size:22px }
+.dna-life .gene-history div { margin-top:4px; align-items:baseline; overflow-wrap:anywhere }
+.dna-life .gene-history small { flex:none }
+.dna-life .gene-history p { font-size:20px }

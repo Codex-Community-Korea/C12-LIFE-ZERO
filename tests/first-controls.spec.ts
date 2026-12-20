@@ -193,7 +193,10 @@ async function portraits(page:Page){
   const faces=[]
   for(let i=0;i<3;i++){
     await act(page,'gene:'+i).click()
+    await page.keyboard.press('v')
+    await expect(page.locator('.gene-id code')).toBeVisible()
     const id=(await page.locator('.gene-id code').innerText()).trim()
+    expect(id).toMatch(/^[0-9a-f]{8}-[012]$/)
     const species=await page.locator('.gene-look').getAttribute('data-species')
     const image=await page.locator('.gene-portrait').evaluate((c:HTMLCanvasElement)=>{
       const pixels=c.getContext('2d')!.getImageData(0,0,c.width,c.height).data

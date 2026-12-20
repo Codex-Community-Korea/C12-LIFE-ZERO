@@ -1,0 +1,1354 @@
+{
+  "method": "Chromium 1600x900. Default adventure. New Game, real pointer and keyboard input. Untouched localStorage saves read via World.restore. No fixtures. World portraits and growth stages checked against Continue.",
+  "portrait": "SHA-256 of canvas.toDataURL() string, same Chromium context before and after reload.",
+  "frames": "Two helix canvas digests ~470 ms apart.",
+  "entry": "/assets/index-CmgxdCHe.js",
+  "chromium": "161.0.8219.4",
+  "counts": {
+    "id": 12,
+    "personality": 4,
+    "species": 6,
+    "element": 6,
+    "portrait": 12,
+    "traits": 3,
+    "skills": 3,
+    "skillsWithElement": 10
+  },
+  "worlds": [
+    {
+      "seed": 148116766,
+      "cast": [
+        {
+          "name": "루아",
+          "job": "warrior",
+          "id": "08d4151e-0",
+          "personality": "다정한",
+          "species": "manta",
+          "element": "tide",
+          "skill": "결속 치유",
+          "dna": {
+            "id": "2g6nmm-0",
+            "affinity": 0,
+            "personality": 1,
+            "trait": 1,
+            "attack": 6,
+            "life": 10,
+            "defense": 1,
+            "genes": {
+              "id": "08d4151e-0",
+              "family": "violet",
+              "trait": "loyal",
+              "talent": "warrior",
+              "hue": -9,
+              "growth": 112,
+              "attack": 5,
+              "guard": 3,
+              "vitality": 16,
+              "gift": false
+            }
+          },
+          "portrait": "25653a62bbc2de384689a538afceb2f3f7875a4fc7f0580370f814bd241d6fcb",
+          "stage": "빛",
+          "trust": 40,
+          "bond": 0,
+          "mood": "호기심",
+          "memories": [],
+          "links": [
+            0,
+            0,
+            0
+          ],
+          "stats": {
+            "attack": 6,
+            "life": 10,
+            "defense": 1,
+            "recovery": 4
+          }
+        },
+        {
+          "name": "아린",
+          "job": "farmer",
+          "id": "08d4151e-1",
+          "personality": "용감한",
+          "species": "spirit",
+          "element": "astral",
+          "skill": "결속 치유",
+          "dna": {
+            "id": "2g6nmm-1",
+            "affinity": 2,
+            "personality": 0,
+            "trait": 2,
+            "attack": 8,
+            "life": 10,
+            "defense": 1,
+            "genes": {
+              "id": "08d4151e-1",
+              "family": "amber",
+              "trait": "loyal",
+              "talent": "miner",
+              "hue": 4,
+              "growth": 107,
+              "attack": 4,
+              "guard": 2,
+              "vitality": 12,
+              "gift": false
+            }
+          },
+          "portrait": "d0fe37d9d96117ae22b8210156ced9e07ffe522457c3421e33c6a3cd96e004fc",
+          "stage": "빛",
+          "trust": 40,
+          "bond": 0,
+          "mood": "호기심",
+          "memories": [],
+          "links": [
+            0,
+            0,
+            0
+          ],
+          "stats": {
+            "attack": 8,
+            "life": 10,
+            "defense": 1,
+            "recovery": 0
+          }
+        },
+        {
+          "name": "노을",
+          "job": "miner",
+          "id": "08d4151e-2",
+          "personality": "호기심 많은",
+          "species": "fox",
+          "element": "tide",
+          "skill": "결속 치유",
+          "dna": {
+            "id": "2g6nmm-2",
+            "affinity": 1,
+            "personality": 3,
+            "trait": 0,
+            "attack": 4,
+            "life": 12,
+            "defense": 1,
+            "genes": {
+              "id": "08d4151e-2",
+              "family": "cyan",
+              "trait": "loyal",
+              "talent": "farmer",
+              "hue": -14,
+              "growth": 103,
+              "attack": 5,
+              "guard": 3,
+              "vitality": 13,
+              "gift": false
+            }
+          },
+          "portrait": "401a2dd3bb1e08b3bfc0612cce6ad453f1898d506b4d22eb9a291b5e5be0a6d8",
+          "stage": "빛",
+          "trust": 40,
+          "bond": 0,
+          "mood": "호기심",
+          "memories": [],
+          "links": [
+            0,
+            0,
+            0
+          ],
+          "stats": {
+            "attack": 4,
+            "life": 12,
+            "defense": 1,
+            "recovery": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 943640375,
+      "cast": [
+        {
+          "name": "루아",
+          "job": "warrior",
+          "id": "383ecf37-0",
+          "personality": "묵묵한",
+          "species": "celestial",
+          "element": "tide",
+          "skill": "불꽃 폭발",
+          "dna": {
+            "id": "flthkn-0",
+            "affinity": 2,
+            "personality": 4,
+            "trait": 1,
+            "attack": 5,
+            "life": 15,
+            "defense": 1,
+            "genes": {
+              "id": "383ecf37-0",
+              "family": "violet",
+              "trait": "fierce",
+              "talent": "miner",
+              "hue": -12,
+              "growth": 112,
+              "attack": 4,
+              "guard": 2,
+              "vitality": 13,
+              "gift": false
+            }
+          },
+          "portrait": "173a29a93f9ec9d76ddfdf13ad7f2838748ec24d423e25960d50ee61c6341429",
+          "stage": "빛",
+          "trust": 40,
+          "bond": 0,
+          "mood": "호기심",
+          "memories": [],
+          "links": [
+            0,
+            0,
+            0
+          ],
+          "stats": {
+            "attack": 5,
+            "life": 15,
+            "defense": 1,
+            "recovery": 0
+          }
+        },
+        {
+          "name": "아린",
+          "job": "farmer",
+          "id": "383ecf37-1",
+          "personality": "용감한",
+          "species": "manta",
+          "element": "bloom",
+          "skill": "불꽃 폭발",
+          "dna": {
+            "id": "flthkn-1",
+            "affinity": 0,
+            "personality": 0,
+            "trait": 2,
+            "attack": 6,
+            "life": 11,
+            "defense": 1,
+            "genes": {
+              "id": "383ecf37-1",
+              "family": "amber",
+              "trait": "fierce",
+              "talent": "farmer",
+              "hue": 2,
+              "growth": 107,
+              "attack": 6,
+              "guard": 3,
+              "vitality": 15,
+              "gift": false
+            }
+          },
+          "portrait": "aee5d5dba99627701ba117cf950707d7f907ed8ecab68b68cbd406b29f5eb442",
+          "stage": "빛",
+          "trust": 40,
+          "bond": 0,
+          "mood": "호기심",
+          "memories": [],
+          "links": [
+            0,
+            0,
+            0
+          ],
+          "stats": {
+            "attack": 6,
+            "life": 11,
+            "defense": 1,
+            "recovery": 0
+          }
+        },
+        {
+          "name": "노을",
+          "job": "miner",
+          "id": "383ecf37-2",
+          "personality": "호기심 많은",
+          "species": "spirit",
+          "element": "gale",
+          "skill": "불꽃 폭발",
+          "dna": {
+            "id": "flthkn-2",
+            "affinity": 1,
+            "personality": 3,
+            "trait": 0,
+            "attack": 5,
+            "life": 10,
+            "defense": 1,
+            "genes": {
+              "id": "383ecf37-2",
+              "family": "cyan",
+              "trait": "fierce",
+              "talent": "warrior",
+              "hue": 15,
+              "growth": 103,
+              "attack": 4,
+              "guard": 2,
+              "vitality": 16,
+              "gift": false
+            }
+          },
+          "portrait": "d4ecff06798992a70c0f61bfd6ddb78b884fc8035f7d053d55eb7b094e3eccf7",
+          "stage": "빛",
+          "trust": 40,
+          "bond": 0,
+          "mood": "호기심",
+          "memories": [],
+          "links": [
+            0,
+            0,
+            0
+          ],
+          "stats": {
+            "attack": 5,
+            "life": 10,
+            "defense": 1,
+            "recovery": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 2402442694,
+      "cast": [
+        {
+          "name": "루아",
+          "job": "warrior",
+          "id": "8f325dc6-0",
+          "personality": "묵묵한",
+          "species": "manta",
+          "element": "stone",
+          "skill": "수호 맹세",
+          "dna": {
+            "id": "13qcona-0",
+            "affinity": 0,
+            "personality": 4,
+            "trait": 0,
+            "attack": 4,
+            "life": 15,
+            "defense": 1,
+            "genes": {
+              "id": "8f325dc6-0",
+              "family": "violet",
+              "trait": "protective",
+              "talent": "miner",
+              "hue": 5,
+              "growth": 103,
+              "attack": 5,
+              "guard": 4,
+              "vitality": 15,
+              "gift": false
+            }
+          },
+          "portrait": "dd0e5e02e2dda886ab54cabe73407ddc114fd6a9ca2656eca6d5b0044d00c231",
+          "stage": "빛",
+          "trust": 40,
+          "bond": 0,
+          "mood": "호기심",
+          "memories": [],
+          "links": [
+            0,
+            0,
+            0
+          ],
+          "stats": {
+            "attack": 4,
+            "life": 15,
+            "defense": 1,
+            "recovery": 0
+          }
+        },
+        {
+          "name": "아린",
+          "job": "farmer",
+          "id": "8f325dc6-1",
+          "personality": "호기심 많은",
+          "species": "spirit",
+          "element": "ember",
+          "skill": "수호 맹세",
+          "dna": {
+            "id": "13qcona-1",
+            "affinity": 1,
+            "personality": 3,
+            "trait": 1,
+            "attack": 4,
+            "life": 11,
+            "defense": 1,
+            "genes": {
+              "id": "8f325dc6-1",
+              "family": "amber",
+              "trait": "protective",
+              "talent": "farmer",
+              "hue": -13,
+              "growth": 114,
+              "attack": 4,
+              "guard": 3,
+              "vitality": 16,
+              "gift": false
+            }
+          },
+          "portrait": "dce4932f807e3408554f5fe29562f21d281cda3f0c8f308aa53b874cab17f46f",
+          "stage": "빛",
+          "trust": 40,
+          "bond": 0,
+          "mood": "호기심",
+          "memories": [],
+          "links": [
+            0,
+            0,
+            0
+          ],
+          "stats": {
+            "attack": 4,
+            "life": 11,
+            "defense": 1,
+            "recovery": 0
+          }
+        },
+        {
+          "name": "노을",
+          "job": "miner",
+          "id": "8f325dc6-2",
+          "personality": "다정한",
+          "species": "stag",
+          "element": "gale",
+          "skill": "수호 맹세",
+          "dna": {
+            "id": "13qcona-2",
+            "affinity": 2,
+            "personality": 1,
+            "trait": 2,
+            "attack": 6,
+            "life": 12,
+            "defense": 1,
+            "genes": {
+              "id": "8f325dc6-2",
+              "family": "cyan",
+              "trait": "protective",
+              "talent": "warrior",
+              "hue": 0,
+              "growth": 110,
+              "attack": 5,
+              "guard": 4,
+              "vitality": 12,
+              "gift": false
+            }
+          },
+          "portrait": "ad27276aa3918240e0b46bf10d5074feaf1b2340c4612830267763916660a89d",
+          "stage": "빛",
+          "trust": 40,
+          "bond": 0,
+          "mood": "호기심",
+          "memories": [],
+          "links": [
+            0,
+            0,
+            0
+          ],
+          "stats": {
+            "attack": 6,
+            "life": 12,
+            "defense": 1,
+            "recovery": 4
+          }
+        }
+      ]
+    },
+    {
+      "seed": 967679874,
+      "cast": [
+        {
+          "name": "루아",
+          "job": "warrior",
+          "id": "39ad9f82-0",
+          "personality": "다정한",
+          "species": "spirit",
+          "element": "tide",
+          "skill": "수호 맹세",
+          "dna": {
+            "id": "g04qki-0",
+            "affinity": 0,
+            "personality": 1,
+            "trait": 0,
+            "attack": 5,
+            "life": 11,
+            "defense": 1,
+            "genes": {
+              "id": "39ad9f82-0",
+              "family": "violet",
+              "trait": "protective",
+              "talent": "miner",
+              "hue": 14,
+              "growth": 110,
+              "attack": 4,
+              "guard": 4,
+              "vitality": 15,
+              "gift": false
+            }
+          },
+          "portrait": "d367b729707019b0b63bd0cae3ba27084047da9dc5f41bb1511c90b697a89d1e",
+          "stage": "빛",
+          "trust": 40,
+          "bond": 0,
+          "mood": "호기심",
+          "memories": [],
+          "links": [
+            0,
+            0,
+            0
+          ],
+          "stats": {
+            "attack": 5,
+            "life": 11,
+            "defense": 1,
+            "recovery": 4
+          }
+        },
+        {
+          "name": "아린",
+          "job": "farmer",
+          "id": "39ad9f82-1",
+          "personality": "묵묵한",
+          "species": "dragon",
+          "element": "stone",
+          "skill": "수호 맹세",
+          "dna": {
+            "id": "g04qki-1",
+            "affinity": 2,
+            "personality": 4,
+            "trait": 2,
+            "attack": 4,
+            "life": 16,
+            "defense": 1,
+            "genes": {
+              "id": "39ad9f82-1",
+              "family": "amber",
+              "trait": "protective",
+              "talent": "farmer",
+              "hue": -4,
+              "growth": 106,
+              "attack": 5,
+              "guard": 2,
+              "vitality": 16,
+              "gift": false
+            }
+          },
+          "portrait": "af818ab3d22384c09bdb04d15ec9efa1ebe15de20f427d5355e6692b57ac53d8",
+          "stage": "빛",
+          "trust": 40,
+          "bond": 0,
+          "mood": "호기심",
+          "memories": [],
+          "links": [
+            0,
+            0,
+            0
+          ],
+          "stats": {
+            "attack": 4,
+            "life": 16,
+            "defense": 1,
+            "recovery": 0
+          }
+        },
+        {
+          "name": "노을",
+          "job": "miner",
+          "id": "39ad9f82-2",
+          "personality": "호기심 많은",
+          "species": "celestial",
+          "element": "bloom",
+          "skill": "수호 맹세",
+          "dna": {
+            "id": "g04qki-2",
+            "affinity": 1,
+            "personality": 3,
+            "trait": 1,
+            "attack": 4,
+            "life": 13,
+            "defense": 1,
+            "genes": {
+              "id": "39ad9f82-2",
+              "family": "cyan",
+              "trait": "protective",
+              "talent": "warrior",
+              "hue": 10,
+              "growth": 101,
+              "attack": 4,
+              "guard": 3,
+              "vitality": 12,
+              "gift": false
+            }
+          },
+          "portrait": "7ab98d1dbe014a7986f42dfeb8037d80414d7c68580b198238a96146e24e40f1",
+          "stage": "빛",
+          "trust": 40,
+          "bond": 0,
+          "mood": "호기심",
+          "memories": [],
+          "links": [
+            0,
+            0,
+            0
+          ],
+          "stats": {
+            "attack": 4,
+            "life": 13,
+            "defense": 1,
+            "recovery": 0
+          }
+        }
+      ]
+    }
+  ],
+  "comparison": "Both routes sell slot 2 only. paired trains 0 and 1 and chooses harmonies. alone trains 1 and 2 and chooses ore. Trace begins upon entering day 4 without movement.",
+  "initial": {
+    "seed": 14,
+    "cast": [
+      {
+        "name": "루아",
+        "job": "warrior",
+        "id": "0000000e-0",
+        "personality": "신중한",
+        "species": "fox",
+        "element": "ember",
+        "skill": "결속 치유",
+        "dna": {
+          "id": "e-0",
+          "affinity": 1,
+          "personality": 2,
+          "trait": 1,
+          "attack": 5,
+          "life": 10,
+          "defense": 2,
+          "genes": {
+            "id": "0000000e-0",
+            "family": "violet",
+            "trait": "loyal",
+            "talent": "warrior",
+            "hue": 10,
+            "growth": 114,
+            "attack": 4,
+            "guard": 3,
+            "vitality": 15,
+            "gift": false
+          }
+        },
+        "portrait": "71ff4dfcd50b0ac8c4a44156fdfb5cd0ed21f1014429fb16b1b43c56d96820f8",
+        "stage": "빛",
+        "trust": 40,
+        "bond": 0,
+        "mood": "호기심",
+        "memories": [],
+        "links": [
+          0,
+          0,
+          0
+        ],
+        "stats": {
+          "attack": 5,
+          "life": 10,
+          "defense": 2,
+          "recovery": 0
+        }
+      },
+      {
+        "name": "아린",
+        "job": "farmer",
+        "id": "0000000e-1",
+        "personality": "다정한",
+        "species": "celestial",
+        "element": "ember",
+        "skill": "결속 치유",
+        "dna": {
+          "id": "e-1",
+          "affinity": 2,
+          "personality": 1,
+          "trait": 0,
+          "attack": 6,
+          "life": 13,
+          "defense": 1,
+          "genes": {
+            "id": "0000000e-1",
+            "family": "amber",
+            "trait": "loyal",
+            "talent": "miner",
+            "hue": -7,
+            "growth": 109,
+            "attack": 5,
+            "guard": 2,
+            "vitality": 16,
+            "gift": false
+          }
+        },
+        "portrait": "2b4915a98065c8e201a7c563e0b40b05c59f2686df88b99e0fd7f1bfae57c762",
+        "stage": "빛",
+        "trust": 40,
+        "bond": 0,
+        "mood": "호기심",
+        "memories": [],
+        "links": [
+          0,
+          0,
+          0
+        ],
+        "stats": {
+          "attack": 6,
+          "life": 13,
+          "defense": 1,
+          "recovery": 4
+        }
+      },
+      {
+        "name": "노을",
+        "job": "miner",
+        "id": "0000000e-2",
+        "personality": "호기심 많은",
+        "species": "spirit",
+        "element": "gale",
+        "skill": "결속 치유",
+        "dna": {
+          "id": "e-2",
+          "affinity": 0,
+          "personality": 3,
+          "trait": 2,
+          "attack": 4,
+          "life": 10,
+          "defense": 1,
+          "genes": {
+            "id": "0000000e-2",
+            "family": "cyan",
+            "trait": "loyal",
+            "talent": "farmer",
+            "hue": 6,
+            "growth": 105,
+            "attack": 4,
+            "guard": 3,
+            "vitality": 12,
+            "gift": false
+          }
+        },
+        "portrait": "568914789e0dc75052764b49d567a9598eef44088131b4ac52886af9e31821b0",
+        "stage": "빛",
+        "trust": 40,
+        "bond": 0,
+        "mood": "호기심",
+        "memories": [],
+        "links": [
+          0,
+          0,
+          0
+        ],
+        "stats": {
+          "attack": 4,
+          "life": 10,
+          "defense": 1,
+          "recovery": 0
+        }
+      }
+    ]
+  },
+  "paired": {
+    "day3": {
+      "name": "루아",
+      "job": "warrior",
+      "id": "0000000e-0",
+      "personality": "신중한",
+      "species": "fox",
+      "element": "ember",
+      "skill": "결속 치유",
+      "dna": {
+        "id": "e-0",
+        "affinity": 1,
+        "personality": 2,
+        "trait": 1,
+        "attack": 5,
+        "life": 10,
+        "defense": 2,
+        "genes": {
+          "id": "0000000e-0",
+          "family": "violet",
+          "trait": "loyal",
+          "talent": "warrior",
+          "hue": 10,
+          "growth": 114,
+          "attack": 4,
+          "guard": 3,
+          "vitality": 15,
+          "gift": false
+        }
+      },
+      "portrait": "947afa09a52a9f6aa7b5f054f41e1397a481e1836f12262cd2be57e733a5321c",
+      "stage": "성장기",
+      "trust": 80,
+      "bond": 30,
+      "mood": "확신",
+      "memories": [
+        {
+          "day": 1,
+          "event": "talk",
+          "line": "루아와 물속의 우리에게 인사했다."
+        },
+        {
+          "day": 1,
+          "event": "talk",
+          "line": "나무껍질에 세 이름과 빈칸 하나를 남겼다."
+        },
+        {
+          "day": 1,
+          "event": "work",
+          "companion": 1
+        },
+        {
+          "day": 2,
+          "event": "talk",
+          "line": "루아와 빗방울 소리를 흉내 냈다."
+        },
+        {
+          "day": 2,
+          "event": "talk",
+          "line": "루아와 별 소리를 흉내 냈다."
+        },
+        {
+          "day": 2,
+          "event": "talk",
+          "line": "숲과 함께 빗방울 · 별 · 풀잎의 노래를 완성했다."
+        },
+        {
+          "day": 2,
+          "event": "work",
+          "companion": 1
+        }
+      ],
+      "links": [
+        0,
+        30,
+        0
+      ],
+      "stats": {
+        "attack": 13,
+        "life": 22,
+        "defense": 2,
+        "recovery": 0
+      }
+    },
+    "day4": {
+      "name": "루아",
+      "job": "warrior",
+      "id": "0000000e-0",
+      "personality": "신중한",
+      "species": "fox",
+      "element": "ember",
+      "skill": "결속 치유",
+      "dna": {
+        "id": "e-0",
+        "affinity": 1,
+        "personality": 2,
+        "trait": 1,
+        "attack": 5,
+        "life": 10,
+        "defense": 2,
+        "genes": {
+          "id": "0000000e-0",
+          "family": "violet",
+          "trait": "loyal",
+          "talent": "warrior",
+          "hue": 10,
+          "growth": 114,
+          "attack": 4,
+          "guard": 3,
+          "vitality": 15,
+          "gift": false
+        }
+      },
+      "portrait": "94c0b4b0d1f93dd0c8e9ea25e25e6f566ca90978d6ee4a6cb06df7945864e369",
+      "stage": "성년기",
+      "trust": 80,
+      "bond": 45,
+      "mood": "상실",
+      "memories": [
+        {
+          "day": 1,
+          "event": "talk",
+          "line": "루아와 물속의 우리에게 인사했다."
+        },
+        {
+          "day": 1,
+          "event": "talk",
+          "line": "나무껍질에 세 이름과 빈칸 하나를 남겼다."
+        },
+        {
+          "day": 1,
+          "event": "work",
+          "companion": 1
+        },
+        {
+          "day": 2,
+          "event": "talk",
+          "line": "루아와 빗방울 소리를 흉내 냈다."
+        },
+        {
+          "day": 2,
+          "event": "talk",
+          "line": "루아와 별 소리를 흉내 냈다."
+        },
+        {
+          "day": 2,
+          "event": "talk",
+          "line": "숲과 함께 빗방울 · 별 · 풀잎의 노래를 완성했다."
+        },
+        {
+          "day": 2,
+          "event": "work",
+          "companion": 1
+        },
+        {
+          "day": 3,
+          "event": "talk",
+          "line": "상인은 아이들의 이름 대신 값을 불렀다."
+        },
+        {
+          "day": 3,
+          "event": "work",
+          "companion": 1
+        },
+        {
+          "day": 3,
+          "event": "loss",
+          "companion": 2
+        }
+      ],
+      "links": [
+        0,
+        45,
+        0
+      ],
+      "stats": {
+        "attack": 19,
+        "life": 28,
+        "defense": 2,
+        "recovery": 0
+      }
+    },
+    "growth": [
+      {
+        "stage": "빛",
+        "trust": 40,
+        "bond": 0,
+        "mood": "호기심",
+        "before": "71ff4dfcd50b0ac8c4a44156fdfb5cd0ed21f1014429fb16b1b43c56d96820f8",
+        "after": "71ff4dfcd50b0ac8c4a44156fdfb5cd0ed21f1014429fb16b1b43c56d96820f8",
+        "allBeingsEqual": true
+      },
+      {
+        "stage": "유년기",
+        "trust": 58,
+        "bond": 15,
+        "mood": "호기심",
+        "before": "cc0bb12181051b10145eace42f641d3ef09b1be57022eed980d17da67463b3b5",
+        "after": "cc0bb12181051b10145eace42f641d3ef09b1be57022eed980d17da67463b3b5",
+        "allBeingsEqual": true
+      },
+      {
+        "stage": "성장기",
+        "trust": 80,
+        "bond": 30,
+        "mood": "확신",
+        "before": "947afa09a52a9f6aa7b5f054f41e1397a481e1836f12262cd2be57e733a5321c",
+        "after": "947afa09a52a9f6aa7b5f054f41e1397a481e1836f12262cd2be57e733a5321c",
+        "allBeingsEqual": true
+      },
+      {
+        "stage": "성년기",
+        "trust": 80,
+        "bond": 45,
+        "mood": "상실",
+        "before": "94c0b4b0d1f93dd0c8e9ea25e25e6f566ca90978d6ee4a6cb06df7945864e369",
+        "after": "94c0b4b0d1f93dd0c8e9ea25e25e6f566ca90978d6ee4a6cb06df7945864e369",
+        "allBeingsEqual": true
+      }
+    ],
+    "trace": [
+      {
+        "time": 0.24,
+        "creator": [
+          112,
+          518
+        ],
+        "companion": [
+          152,
+          461
+        ],
+        "action": "탐색 · 성년기",
+        "energy": 25
+      },
+      {
+        "time": 0.49,
+        "creator": [
+          112,
+          518
+        ],
+        "companion": [
+          215,
+          484
+        ],
+        "action": "탐색 · 성년기",
+        "energy": 25
+      },
+      {
+        "time": 0.82,
+        "creator": [
+          112,
+          518
+        ],
+        "companion": [
+          224,
+          568
+        ],
+        "action": "탐색 · 성년기",
+        "energy": 40
+      },
+      {
+        "time": 1.32,
+        "creator": [
+          112,
+          518
+        ],
+        "companion": [
+          193,
+          593
+        ],
+        "action": "동행 · 성년기",
+        "energy": 55
+      },
+      {
+        "time": 2.07,
+        "creator": [
+          112,
+          518
+        ],
+        "companion": [
+          113,
+          458
+        ],
+        "action": "동행 · 성년기",
+        "energy": 55
+      },
+      {
+        "time": 2.82,
+        "creator": [
+          112,
+          518
+        ],
+        "companion": [
+          68,
+          433
+        ],
+        "action": "동행 · 성년기",
+        "energy": 55
+      },
+      {
+        "time": 3.5,
+        "creator": [
+          112,
+          518
+        ],
+        "companion": [
+          68,
+          433
+        ],
+        "action": "동행 · 성년기",
+        "energy": 55
+      }
+    ],
+    "frames": [
+      "1a03ffe9c23365697c2196032fbaa1c28133a5067cc33b85b5555e3b225dea8e",
+      "efc90ba3403d8df1d507827495afceab2456eea01832cb3fadbe37edf1e85b5a"
+    ]
+  },
+  "alone": {
+    "day3": {
+      "name": "루아",
+      "job": "warrior",
+      "id": "0000000e-0",
+      "personality": "신중한",
+      "species": "fox",
+      "element": "ember",
+      "skill": "결속 치유",
+      "dna": {
+        "id": "e-0",
+        "affinity": 1,
+        "personality": 2,
+        "trait": 1,
+        "attack": 5,
+        "life": 10,
+        "defense": 2,
+        "genes": {
+          "id": "0000000e-0",
+          "family": "violet",
+          "trait": "loyal",
+          "talent": "warrior",
+          "hue": 10,
+          "growth": 114,
+          "attack": 4,
+          "guard": 3,
+          "vitality": 15,
+          "gift": false
+        }
+      },
+      "portrait": "71ff4dfcd50b0ac8c4a44156fdfb5cd0ed21f1014429fb16b1b43c56d96820f8",
+      "stage": "빛",
+      "trust": 40,
+      "bond": 0,
+      "mood": "호기심",
+      "memories": [
+        {
+          "day": 1,
+          "event": "talk",
+          "line": "루아와 물속의 우리에게 인사했다."
+        },
+        {
+          "day": 1,
+          "event": "talk",
+          "line": "나무껍질에 세 이름과 빈칸 하나를 남겼다."
+        },
+        {
+          "day": 1,
+          "event": "rest"
+        },
+        {
+          "day": 2,
+          "event": "talk",
+          "line": "광석을 꺼내자 빗방울 소리가 멎었다."
+        },
+        {
+          "day": 2,
+          "event": "talk",
+          "line": "광석을 꺼내자 별 소리가 멎었다."
+        },
+        {
+          "day": 2,
+          "event": "talk",
+          "line": "숲과 함께 빗방울 · 별 · 풀잎의 노래를 완성했다."
+        },
+        {
+          "day": 2,
+          "event": "rest"
+        }
+      ],
+      "links": [
+        0,
+        0,
+        0
+      ],
+      "stats": {
+        "attack": 5,
+        "life": 10,
+        "defense": 2,
+        "recovery": 0
+      }
+    },
+    "day4": {
+      "name": "루아",
+      "job": "warrior",
+      "id": "0000000e-0",
+      "personality": "신중한",
+      "species": "fox",
+      "element": "ember",
+      "skill": "결속 치유",
+      "dna": {
+        "id": "e-0",
+        "affinity": 1,
+        "personality": 2,
+        "trait": 1,
+        "attack": 5,
+        "life": 10,
+        "defense": 2,
+        "genes": {
+          "id": "0000000e-0",
+          "family": "violet",
+          "trait": "loyal",
+          "talent": "warrior",
+          "hue": 10,
+          "growth": 114,
+          "attack": 4,
+          "guard": 3,
+          "vitality": 15,
+          "gift": false
+        }
+      },
+      "portrait": "71ff4dfcd50b0ac8c4a44156fdfb5cd0ed21f1014429fb16b1b43c56d96820f8",
+      "stage": "빛",
+      "trust": 30,
+      "bond": 0,
+      "mood": "상실",
+      "memories": [
+        {
+          "day": 1,
+          "event": "talk",
+          "line": "루아와 물속의 우리에게 인사했다."
+        },
+        {
+          "day": 1,
+          "event": "talk",
+          "line": "나무껍질에 세 이름과 빈칸 하나를 남겼다."
+        },
+        {
+          "day": 1,
+          "event": "rest"
+        },
+        {
+          "day": 2,
+          "event": "talk",
+          "line": "광석을 꺼내자 빗방울 소리가 멎었다."
+        },
+        {
+          "day": 2,
+          "event": "talk",
+          "line": "광석을 꺼내자 별 소리가 멎었다."
+        },
+        {
+          "day": 2,
+          "event": "talk",
+          "line": "숲과 함께 빗방울 · 별 · 풀잎의 노래를 완성했다."
+        },
+        {
+          "day": 2,
+          "event": "rest"
+        },
+        {
+          "day": 3,
+          "event": "talk",
+          "line": "상인은 아이들의 이름 대신 값을 불렀다."
+        },
+        {
+          "day": 3,
+          "event": "rest"
+        },
+        {
+          "day": 3,
+          "event": "loss",
+          "companion": 2
+        }
+      ],
+      "links": [
+        0,
+        0,
+        0
+      ],
+      "stats": {
+        "attack": 5,
+        "life": 10,
+        "defense": 2,
+        "recovery": 0
+      }
+    },
+    "growth": [
+      {
+        "stage": "빛",
+        "trust": 30,
+        "bond": 0,
+        "mood": "상실",
+        "before": "71ff4dfcd50b0ac8c4a44156fdfb5cd0ed21f1014429fb16b1b43c56d96820f8",
+        "after": "71ff4dfcd50b0ac8c4a44156fdfb5cd0ed21f1014429fb16b1b43c56d96820f8",
+        "allBeingsEqual": true
+      }
+    ],
+    "trace": [
+      {
+        "time": 0.29,
+        "creator": [
+          112,
+          518
+        ],
+        "companion": [
+          67,
+          430
+        ],
+        "action": "경계 · 빛",
+        "energy": 25
+      },
+      {
+        "time": 0.53,
+        "creator": [
+          112,
+          518
+        ],
+        "companion": [
+          67,
+          430
+        ],
+        "action": "경계 · 빛",
+        "energy": 25
+      },
+      {
+        "time": 0.87,
+        "creator": [
+          112,
+          518
+        ],
+        "companion": [
+          67,
+          430
+        ],
+        "action": "경계 · 빛",
+        "energy": 25
+      },
+      {
+        "time": 1.37,
+        "creator": [
+          112,
+          518
+        ],
+        "companion": [
+          67,
+          430
+        ],
+        "action": "경계 · 빛",
+        "energy": 25
+      },
+      {
+        "time": 2.03,
+        "creator": [
+          112,
+          518
+        ],
+        "companion": [
+          67,
+          430
+        ],
+        "action": "경계 · 빛",
+        "energy": 25
+      },
+      {
+        "time": 2.87,
+        "creator": [
+          112,
+          518
+        ],
+        "companion": [
+          67,
+          430
+        ],
+        "action": "경계 · 빛",
+        "energy": 25
+      },
+      {
+        "time": 3.53,
+        "creator": [
+          112,
+          518
+        ],
+        "companion": [
+          67,
+          430
+        ],
+        "action": "경계 · 빛",
+        "energy": 25
+      }
+    ],
+    "frames": [
+      "0f05860738e3182695009f4c78db5162522777ccfe0b336887b7ca897bd04161",
+      "58b63cd86c3876707d44d95706d9b50881e9771497808c15561878af430b14fc"
+    ]
+  }
+}

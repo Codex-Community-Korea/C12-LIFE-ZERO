@@ -1,3 +1,4 @@
+import { subject, withName } from './korean.ts'
 import { bond, stage, type Being, type World } from './engine.ts'
 import { appearance, appearanceNames } from './dna-appearance.ts'
 import { adventureExpeditions } from './expeditions.ts'
@@ -62,8 +63,8 @@ export function conversation(w:World,nodes:Set<number>,index:number,who?:Being):
   switch(w.day){
     case 1:{
       if(index===0)return {title:'처음 비친 얼굴',who,line:'샘 속에 저와 똑같은 빛이 있어요. 저 아이도 혼자일까요?',options:[
-        {title:'물에 손을 담그고 함께 인사한다',note:name+' 신뢰 +8',record:name+'과 물속의 우리에게 인사했다.',apply:()=>trust(8)},
-        {title:'조용히 기다려 본다',note:'스스로 발견할 기회 · 광석 +2',record:name+'이 물결이 멎을 때까지 기다려 샘 밑의 돌을 찾았다.',apply:()=>{w.ore+=2;trust(who?.dna.personality===3?12:3)}},
+        {title:'물에 손을 담그고 함께 인사한다',note:name+' 신뢰 +8',record:withName(name)+' 물속의 우리에게 인사했다.',apply:()=>trust(8)},
+        {title:'조용히 기다려 본다',note:'스스로 발견할 기회 · 광석 +2',record:subject(name)+' 물결이 멎을 때까지 기다려 샘 밑의 돌을 찾았다.',apply:()=>{w.ore+=2;trust(who?.dna.personality===3?12:3)}},
       ]}
       if(index===1)return single('이름나무',w.beings.map(b=>b.name).join(', ')+'. 바람이 우리 이름을 이렇게나 잘 부르는데, 당신은 뭐라고 불러요?',
         '“아직 이름이 없어. 같이 찾아 줄래?”','나무껍질에 세 이름과 빈칸 하나를 남겼다.')
@@ -77,7 +78,7 @@ export function conversation(w:World,nodes:Set<number>,index:number,who?:Being):
         if(singer||w.food>=2)retry.options.push({
           title:singer?name+'의 화음으로 숲을 깨운다':'숲의 새들에게 빵을 나눈다',
           note:singer?'합주 · 한 번에 완성 · 신뢰 +6':'식량 −2 · 새들이 합창한다',
-          record:singer?name+'가 내 목소리 위에 새로운 선율을 얹었다.':'새들이 물과 잎과 별의 화음을 완성했다.',
+          record:singer?subject(name)+' 내 목소리 위에 새로운 선율을 얹었다.':'새들이 물과 잎과 별의 화음을 완성했다.',
           apply:()=>{if(singer)trust(6);else w.food-=2;order.forEach(v=>nodes.add(v))},
         })
         return retry
@@ -85,7 +86,7 @@ export function conversation(w:World,nodes:Set<number>,index:number,who?:Being):
       const note=forest[index]
       if(n===2)return single('숲이 기억한 세 박자','제 목소리가 조금 낮아졌어요. 내일도 제가 저일까요?','“그럼. 네가 들려준 노래를 내가 기억할게.”','숲과 함께 '+order.map(i=>forest[i]).join(' · ')+'의 노래를 완성했다.')
       return {title:note+'의 음',who,line:['엎드려 보세요. 흙 밑에서 심장이 뛰어요.','작은 빗방울 하나에도 하늘이 있어요.','빛은 사라진 뒤에도 한동안 눈에 남아요.'][index],options:[
-        {title:name+'에게 화음을 맡긴다',note:speaker+' · 신뢰 +6',record:name+'과 '+note+' 소리를 흉내 냈다.',apply:()=>trust(6)},
+        {title:name+'에게 화음을 맡긴다',note:speaker+' · 신뢰 +6',record:withName(name)+' '+note+' 소리를 흉내 냈다.',apply:()=>trust(6)},
         {title:'돌이 품은 광석을 꺼낸다',note:'광석 +3 · 신뢰 −4',record:'광석을 꺼내자 '+note+' 소리가 멎었다.',apply:()=>{w.ore+=3;trust(-4)}},
       ]}
     }
@@ -104,14 +105,14 @@ export function conversation(w:World,nodes:Set<number>,index:number,who?:Being):
         const skilled=who&&(who.dna.genes.talent==='miner'||who.dna.personality===3||appearance(who.dna).element==='stone')
         return {title:'먼저 살았던 이들',who,line:(w.sold.length?w.sold.map(b=>b.name).join(', ')+'의 이름 위로 사슬 자국이 겹친다. ':'')+'“우리는 모든 생명을 살리려 했다. 마침내 아무도 죽을 수 없게 되었다.”',options:[
           {title:'비문의 뒷줄을 해독한다',note:'두 문을 순서대로 연다',record:'선대 창조주는 죽음과 함께 자유까지 봉인했다.'},
-          ...(skilled?[{title:name+'이 찾아낸 샛길로 간다',note:'재능으로 첫 봉인 해제 · 신뢰 +8',record:name+'이 돌 틈에서 낡은 열쇠를 꺼냈다.',apply:()=>{nodes.add(sunFirst(w)?2:1);trust(8)}}]:[]),
+          ...(skilled?[{title:subject(name)+' 찾아낸 샛길로 간다',note:'재능으로 첫 봉인 해제 · 신뢰 +8',record:subject(name)+' 돌 틈에서 낡은 열쇠를 꺼냈다.',apply:()=>{nodes.add(sunFirst(w)?2:1);trust(8)}}]:[]),
           {title:'별의 열로 첫 자물쇠를 녹인다',note:'LIFE CORE −5%',record:'자물쇠를 녹이자 산등성이의 나무가 말라 갔다.',blocked:w.core<5,apply:()=>{w.core-=5;nodes.add(sunFirst(w)?2:1)}},
         ]}
       }
       if(!nodes.has(0)||index!==((n===1)===sunFirst(w)?2:1)){
         const scout=who&&(who.dna.personality===2||who.dna.personality===3||who.dna.genes.talent==='miner')
         return {title:index===1?'그림자 문':'태양 문',who,line:index===1?'그림자 속에서 낮은 목소리가 흘러나온다. “내가 너를 놓아주면 혼자가 되잖아.”':'햇살을 등진 창조주의 손에 상인의 등불이 들려 있다. 문에 난 손자국이 아직 따뜻하다.',options:[
-          ...(scout?[{title:name+'와 함께 숨은 쇠핀을 누른다',note:'관찰 · 신뢰 +6',record:name+(index===1?'가 그림자 속에 숨은 쇠핀을 뽑았다.':'가 햇살에 비친 작은 홈을 찾아냈다.'),apply:()=>trust(6)}]:[]),
+          ...(scout?[{title:withName(name)+' 함께 숨은 쇠핀을 누른다',note:'관찰 · 신뢰 +6',record:subject(name)+(index===1?' 그림자 속에 숨은 쇠핀을 뽑았다.':' 햇살에 비친 작은 홈을 찾아냈다.'),apply:()=>trust(6)}]:[]),
           {title:'손자국에 기억을 흘려보낸다',note:'결전 에너지 −5 · 기력 소모',record:index===1?'그림자 문 뒤에서 상인의 첫 이름을 들었다.':'태양 문에는 상인이 창조주였던 시절의 얼굴이 새겨져 있었다.',apply:()=>{w.resolve=Math.max(-20,w.resolve-5)}},
           {title:'다른 길을 찾는다',note:'문을 그대로 둔다',record:'',retry:true},
         ]}
@@ -127,7 +128,7 @@ export function conversation(w:World,nodes:Set<number>,index:number,who?:Being):
       const helps=who&&who.trust>=58&&(who.dna.genes.trait==='protective'||who.dna.personality===1||bond(who)>=30)
       return {title:'날지 못하는 새',who,line:who?(helps?'제가 바위를 붙잡을게요. 얼른 꺼내 주세요!':'무서워요. 저도 놓고 가버릴까 봐. 저기까진 못 가겠어요.'):'둥지 밑에서 심장이 하나 더 뛴다. 함께 바위를 들어 줄 이가 없다.',options:[
         {title:'별빛을 나눠 둥지를 띄운다',note:'LIFE CORE −10% · 모두 신뢰 +10',record:'날개가 마를 때까지 작은 새를 품었다.',blocked:w.core<10,apply:()=>{w.core-=10;for(const b of w.party)b.trust=Math.min(100,b.trust+10)}},
-        ...(helps?[{title:name+'의 도움을 받아 구조한다',note:'에너지 보존 · 신뢰 +12',record:name+'이 처음으로 내게 지시했다. 새를 살리기 위해.',apply:()=>trust(12)}]:[]),
+        ...(helps?[{title:name+'의 도움을 받아 구조한다',note:'에너지 보존 · 신뢰 +12',record:subject(name)+' 처음으로 내게 지시했다. 새를 살리기 위해.',apply:()=>trust(12)}]:[]),
         {title:'둥지를 지나 무너진 보급로로 간다',note:'광석 +5 · 신뢰 −8',record:'뒤돌아보지 않았다. 새의 울음도 멎었다.',apply:()=>{w.ore+=5;trust(-8)}},
       ]}
     }
@@ -165,12 +166,12 @@ export function fireside(w:World):SceneChoice {
   if(!who){
     const name=w.beings[(w.day-4)%3].name
     return {title:'전하지 못한 말',line:[
-      '짐을 풀다 작은 돌을 발견했다. '+name+'이 내 눈동자와 같은 색이라며 주워 온 돌이다.',
+      '짐을 풀다 작은 돌을 발견했다. '+subject(name)+' 내 눈동자와 같은 색이라며 주워 온 돌이다.',
       '그 애가 나를 부르는 꿈을 꿨다. 눈을 뜨니 나도 모르게 '+name+'의 이름을 부르고 있었다.',
       '처음 샘에 비친 얼굴은 넷이었다. 마지막 불씨가 꺼지기 전에 한 번만 더 물을 들여다본다.',
     ][w.day-4],options:[
       {title:'이름을 기억하며 빵을 묻는다',note:'식량 −2 · 결전 시작 에너지 +10',blocked:w.food<2,record:name+'의 몫을 땅에 묻었다.',apply:()=>{w.food-=2;w.resolve+=10}},
-      {title:'돌아올 길에 표식을 남긴다',note:'새벽의 돌 · 광석 +1',record:name+'이 알아볼 만한 모양으로 돌을 쌓았다.',apply:()=>{w.ore++}},
+      {title:'돌아올 길에 표식을 남긴다',note:'새벽의 돌 · 광석 +1',record:subject(name)+' 알아볼 만한 모양으로 돌을 쌓았다.',apply:()=>{w.ore++}},
     ]}
   }
   const name=who.name
@@ -178,18 +179,18 @@ export function fireside(w:World):SceneChoice {
     ['다음엔 제가 먼저 나가 볼게요. 넘어지면 웃지 마세요.','우리 불빛에 벌레들이 몰려와요. 오늘은 조금 나눠 줘도 될까요?','잘 때 눈을 감으면요, 제가 사라지는 건 아니죠?','왜 이름은 다 다른데 우릴 부를 때는 늘 “얘들아”예요?','…불이 꺼질 때까지만 옆에 있어도 돼요?'][who.dna.personality],
     second?second.name+'의 노래는 끝까지 들어 줬잖아요. 제 것도 아직 한 소절 남았는데.':'숲에선 혼자 불러도 누군가 따라 불러 줬어요.',
     '상인이 저더러 가방에 들어가 보래요. 거기선 별이 안 보이는데.',
-    w.sold.length?'어제는 '+w.sold[0].name+'이 맨 뒤에서 걸었는데, 오늘은 자꾸 뒤를 보게 돼요.':'저 문을 잠근 사람도 처음엔 우리처럼 모닥불을 피웠겠죠?',
+    w.sold.length?'어제는 '+subject(w.sold[0].name)+' 맨 뒤에서 걸었는데, 오늘은 자꾸 뒤를 보게 돼요.':'저 문을 잠근 사람도 처음엔 우리처럼 모닥불을 피웠겠죠?',
     '제가 부서져도 별의 힘으로 다시 만들 수 있어요? 그때도 그게 저일까요?',
     '내일은 제가 지켜 줄게요. 그러니까 오늘만은 제 이름을 한 번 더 불러 주세요.',
   ][w.day-1]
   const worry=w.sold.length>0&&who.trust<50
   return {title:'둘만의 시간',who,line,options:[
     {title:'“'+name+', 네 이야기를 더 듣고 싶어.”',note:'식량 −2 · 신뢰 +12',blocked:w.food<2,
-      record:name+'과 마지막 빵 조각까지 반으로 나눴다.',apply:()=>{w.food-=2;who.trust=Math.min(100,who.trust+12)}},
+      record:withName(name)+' 마지막 빵 조각까지 반으로 나눴다.',apply:()=>{w.food-=2;who.trust=Math.min(100,who.trust+12)}},
     {title:second?'다른 동료도 불러 함께 듣는다':'함께 별을 세며 밤을 지킨다',note:worry?'불안한 마음 · 신뢰 +2':'남은 동료 신뢰 +5',
-      record:name+'이 불가의 침묵을 깨고 이야기를 시작했다.',apply:()=>{for(const b of w.party)b.trust=Math.min(100,b.trust+(worry?2:5))}},
+      record:subject(name)+' 불가의 침묵을 깨고 이야기를 시작했다.',apply:()=>{for(const b of w.party)b.trust=Math.min(100,b.trust+(worry?2:5))}},
     {title:'“내일을 위해 경계를 서 줄래?”',note:worry?'경계 거절 · 신뢰 −3':'결전 시작 에너지 +10 · 신뢰 −3',
-      record:name+(worry?'이 처음으로 명령을 거절했다.':'이 첫 새벽별이 뜰 때까지 망을 봤다.'),apply:()=>{if(!worry)w.resolve+=10;who.trust=Math.max(0,who.trust-3)}},
+      record:subject(name)+(worry?' 처음으로 명령을 거절했다.':' 첫 새벽별이 뜰 때까지 망을 봤다.'),apply:()=>{if(!worry)w.resolve+=10;who.trust=Math.max(0,who.trust-3)}},
   ]}
 }
 

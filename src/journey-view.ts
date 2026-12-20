@@ -27,7 +27,7 @@ export function firelight(w:World,ui:ViewState){
       const i=w.beings.indexOf(b),selected=ui.active.includes(i)
       return button('pick:'+i,`${portrait(w,b)}<b>${esc(b.name)}</b><small>${stages[stage(b)]} ${stage(b)<3?'→ '+stages[stage(b)+1]:'· 유대'} </small>`,!selected&&ui.active.length===2,selected)
     }).join('')}</div>
-    <small>최대 두 명까지 함께 성장합니다. 성장마다 4%를 쓰며, 성년 이후엔 비용이 없습니다.<br>둘이 함께하면 유대 +15　·　아무도 고르지 않고 쉬어도 됩니다.</small>`:`<p>${['습관처럼 식기를 네 벌 꺼냈다. 세 벌은 포개서 품에 넣었다.','혼자 먹기엔 빵이 너무 많이 남았다.','세 이름을 모두 말할 때까지 문은 열리지 않았다.'][w.day-4]}</p>`}
+    <small>최대 2명　·　신뢰 +10　·　둘이 함께하면 유대 +15<br>성장마다 코어 4% 사용　·　성년은 무료</small>`:`<p>${['습관처럼 식기를 네 벌 꺼냈다. 세 벌은 포개서 품에 넣었다.','혼자 먹기엔 빵이 너무 많이 남았다.','세 이름을 모두 말할 때까지 문은 열리지 않았다.'][w.day-4]}</p>`}
     <div class="fire-actions">${button('close','더 둘러보기')}${w.fireDay!==w.day?button('listen',visitor?esc(visitor.name)+'의 이야기':'남겨진 물건'):''}${ui.active.length?button('rest','쉬기'):''}${button('work',ui.active.length?'함께 보내는 밤'+(cost?'　−'+cost+'%':''):'혼자 밤을 보낸다',cost>w.core,true)}</div>
   </section></div>`
 }
@@ -39,6 +39,8 @@ export function night(w:World){
   ][w.day-1]
   return `<div class="night-echo"><div class="kicker">DAY 0${w.day}　·　LIFE CORE　${w.core}%</div>
     <h2>${w.results.map(({being:b})=>esc(b.name)+' · '+stages[stage(b)]).join('　　 ')||'별이 잠든 사이'}</h2>
+    <div class="night-reward">${w.results.map(({being:b,gain:g})=>
+      `<span>${esc(b.name)}　${[g.grew?'성장 완료':'',g.food?'식량 +'+g.food:'',g.ore?'광석 +'+g.ore:'',g.attack&&b.job==='warrior'?'동료 공격력 +'+g.attack:''].filter(Boolean).join(' · ')||'함께한 기억'}</span>`).join('')}</div>
     <footer><p>${speaker?esc(speaker.name)+'　':''}“${text}”</p>
     ${button('advance',['숲의 노래를 따라간다','등불을 찾아 나선다','상인과 마주 앉는다','비명 소리를 따라간다','별의 심장으로','문을 열 준비를 한다'][w.day-1]+'　 F')}</footer></div>`
 }
