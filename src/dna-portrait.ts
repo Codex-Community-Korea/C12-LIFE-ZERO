@@ -1,3 +1,4 @@
+import { drawFamiliar, familiarHeight, familiarWidth } from './art/familiars.ts'
 import { appearance } from './dna-appearance.ts'
 import { stage, type Being } from './engine.ts'
 
@@ -182,15 +183,34 @@ function aura(c:CanvasRenderingContext2D, look:Look, w:number, h:number, age:num
 export function dnaPortrait(source:CanvasImageSource, frame:Frame, being:Being):HTMLCanvasElement {
   const {cutX,cutY,cutWidth:w,cutHeight:h}=frame
   const age=stage(being)
-  const key=[being.dna.id,age,cutX,cutY,w,h].join(':')
+  const key=[being.adventure,being.dna.id,age,cutX,cutY,w,h].join(':')
   const saved=cache.get(source)
   const existing=saved?.get(key)
   if(existing)return existing
+  const remember=(art:HTMLCanvasElement)=>{
+    const frames=saved??new Map<string,HTMLCanvasElement>()
+    if(frames.size>=48){
+      const oldest=frames.keys().next().value
+      if(oldest!==undefined)frames.delete(oldest)
+    }
+    frames.set(key,art)
+    if(!saved)cache.set(source,frames)
+    return art
+  }
   const canvas=document.createElement('canvas')
   canvas.width=w
   canvas.height=h
   const c=canvas.getContext('2d')!
   const look=appearance(being.dna)
+  if(being.adventure){
+    const scale=[2,2.25,2.75,3.2][age]
+    canvas.width=Math.round(familiarWidth*scale)
+    canvas.height=Math.round(familiarHeight*scale)
+    c.translate(canvas.width/2,canvas.height)
+    c.scale(scale,scale)
+    drawFamiliar(c,being)
+    return remember(canvas)
+  }
   const figure=document.createElement('canvas')
   figure.width=w
   figure.height=h
@@ -233,13 +253,5 @@ export function dnaPortrait(source:CanvasImageSource, frame:Frame, being:Being):
   if(age>0)strand(c,look,x,y,unit)
   c.drawImage(figure,0,0)
   if(age>0)feature(c,look,x,y,unit,age)
-  if(saved){
-    if(saved.size>=48){
-      const oldest=saved.keys().next().value
-      if(oldest!==undefined)saved.delete(oldest)
-    }
-    saved.set(key,canvas)
-  }
-  else cache.set(source,new Map([[key,canvas]]))
-  return canvas
+  return remember(canvas)
 }

@@ -154,7 +154,7 @@ export class Vista extends Scene {
     const floor=this.add.image(x,y-15,aura).setScale(scale).setAlpha(highlight?1:.52)
     if(!live)this.art.push(floor)
     const generated=this.characterArt(b)
-    const composite='person-'+b.dna.id+'-'+b.job+'-'+s
+    const composite=(b.adventure?'summon-':'person-')+b.dna.id+'-'+b.job+'-'+s
     let body:Sprite
     if(generated){
       if(!this.textures.exists(composite)){
@@ -266,7 +266,7 @@ export class Vista extends Scene {
         const post={warrior:800,farmer:286,miner:1314}[b.job]
         const pair=active?w.results.filter(x=>x.being.job===b.job):[]
         const offset=pair.length>1?(pair[0].being===b?-100:100):0
-        const x=active?post+offset:[315,800,1285][i]
+        const x=active&&w.adventure?(w.results.length===1?800:w.results[0]?.being===b?560:1040):active?post+offset:[315,800,1285][i]
         if(p==='dusk'&&!active)return
         this.being(b,x,active?543:510,active?.88:.80,active||selected.includes(i))
         if(active && !this.reduced){

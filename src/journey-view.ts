@@ -1,0 +1,71 @@
+import { type World, stage, stages, type Being, personalities } from './engine.ts'
+import { adventureExpeditions } from './expeditions.ts'
+import { appearance, appearanceNames } from './dna-appearance.ts'
+import { fireside, type SceneChoice } from './journey.ts'
+import { memories } from './story.ts'
+import { escapeText as esc, type ViewState } from './view.ts'
+
+const button=(key:string,text:string,disabled=false,selected=false)=>
+  `<button data-act="${key}" ${disabled?'disabled':''} class="${selected?'chosen':''}">${text}</button>`
+const portrait=(w:World,b:Being)=>`<canvas class="echo-face" data-slot="${w.beings.indexOf(b)}" width="284" height="274"></canvas>`
+export function dialogue(w:World,choice:SceneChoice){
+  const b=choice.who
+  return `<div class="shade encounter-shade"><section role="dialog" aria-modal="true" class="modal encounter-dialog">
+    ${b?portrait(w,b):''}<div><small>${b?esc(b.name)+'　·　'+personalities[b.dna.personality]+' '+appearanceNames.species[appearance(b.dna).species]:choice.title}</small>
+    <p>${esc(choice.line)}</p>
+    <div>${choice.options.map((o,i)=>button('reply:'+i,`<b>${esc(o.title)}</b><small>${esc(o.note)}</small>`,o.blocked)).join('')}</div></div>
+    <aside>LIFE CORE　${w.core}%</aside></section></div>`
+}
+export function firelight(w:World,ui:ViewState){
+  const cost=w.growthCost(ui.active)
+  const visitor=fireside(w).who
+  return `<div class="shade"><section class="modal panel firelight" role="dialog" aria-modal="true">
+    <small>DAY 0${w.day}　·　LIFE CORE　${w.core}%</small>
+    <h2>${w.party.length?'누구와 오늘을 기억할까요?':'세 자리의 온기'}</h2>
+    <p>${esc(w.journal.at(-1)??'')}</p>
+    ${w.party.length?`<div class="fire-portraits">${w.party.map(b=>{
+      const i=w.beings.indexOf(b),selected=ui.active.includes(i)
+      return button('pick:'+i,`${portrait(w,b)}<b>${esc(b.name)}</b><small>${stages[stage(b)]} ${stage(b)<3?'→ '+stages[stage(b)+1]:'· 유대'} </small>`,!selected&&ui.active.length===2,selected)
+    }).join('')}</div>
+    <small>최대 두 명까지 함께 성장합니다. 성장마다 4%를 쓰며, 성년 이후엔 비용이 없습니다.<br>둘이 함께하면 유대 +15　·　아무도 고르지 않고 쉬어도 됩니다.</small>`:`<p>${['습관처럼 식기를 네 벌 꺼냈다. 세 벌은 포개서 품에 넣었다.','혼자 먹기엔 빵이 너무 많이 남았다.','세 이름을 모두 말할 때까지 문은 열리지 않았다.'][w.day-4]}</p>`}
+    <div class="fire-actions">${w.fireDay!==w.day?button('listen',visitor?esc(visitor.name)+'의 이야기':'남겨진 물건'):''}${ui.active.length?button('rest','쉬기'):''}${button('work',ui.active.length?'함께 보내는 밤'+(cost?'　−'+cost+'%':''):'혼자 밤을 보낸다',cost>w.core,true)}</div>
+  </section></div>`
+}
+export function night(w:World){
+  const speaker=w.results.at(-1)?.being
+  const text=speaker?memories[speaker.dna.personality][Math.min(2,stage(speaker))]:[
+    '그 애들이 잠든 뒤에야 내 숨소리를 처음 들었다.','멀리서 누군가 숲의 노래를 따라 불렀다.','장부의 종이가 바스락거린다.',
+    '바람에 실린 쇳소리가 점점 가깝다.','별들이 하나둘 꺼진다. 이 밤을 어떻게 기억하게 될까.','나를 기다리는 이들을 향해 걸음을 옮긴다.',
+  ][w.day-1]
+  return `<div class="night-echo"><div class="kicker">DAY 0${w.day}　·　LIFE CORE　${w.core}%</div>
+    <h2>${w.results.map(({being:b})=>esc(b.name)+' · '+stages[stage(b)]).join('　　 ')||'별이 잠든 사이'}</h2>
+    <footer><p>${speaker?esc(speaker.name)+'　':''}“${text}”</p>
+    ${button('advance',['숲의 노래를 따라간다','등불을 찾아 나선다','상인과 마주 앉는다','비명 소리를 따라간다','별의 심장으로','문을 열 준비를 한다'][w.day-1]+'　 F')}</footer></div>`
+}
+export function starMap(w:World){
+  const known=[...adventureExpeditions.map(q=>q.name),'심판의 왕좌'].filter((_,i)=>w.discoveries.includes(i+1))
+  const xs=[77,194,314,432,553,669,782],ys=[135,85,152,74,139,80,162]
+  return `<h2>발자국</h2><small>직접 찾은 장소만 별자리에 남습니다.</small>
+    <svg viewBox="0 0 854 230" class="itinerary"><polyline points="${known.map((_,i)=>xs[i]+','+ys[i]).join(' ')}"/>
+    ${known.map((label,i)=>`<g transform="translate(${xs[i]} ${ys[i]})"><circle r="${i===known.length-1?11:6}"/><text y="${i%2?-27:43}">${label}</text></g>`).join('')}</svg>
+    <h3>함께 남긴 기억</h3><div class="journal">${w.journal.map(s=>`<p>${esc(s)}</p>`).reverse().join('')||'이제 첫걸음을 내디딜 차례입니다.'}</div>
+    ${button('close','돌아가기　M')}`
+}
+export function aftermath(w:World){
+  const footer=['You created life.<br>Then took its freedom away.','To love life is sometimes to let it go.','당신은 생명을 만들었다.<br>생명은 당신에게 가족이 무엇인지 가르쳐 주었다.']
+  const i=['control','freedom','rescue'].indexOf(w.ending!)
+  if(w.phase==='signal')return `<section class="signal harvest"><div class="kicker">LIFE CORE　0.00%</div><h2>다른 별에서도 답이 왔다.</h2>
+    <p>그곳엔 생명의 힘도, 이미 살아가는 이들도 있다.<br>함께 살아갈 것인가. 그들의 빛을 가져올 것인가.</p>
+    <h3>LIFE ZERO II — THE LIFE HARVESTER</h3>${button('restart','처음으로')}</section>`
+  if(w.phase==='choice')return `<section class="panel choice"><small>LIFE CORE　${w.core}%</small><h2>마지막 권능</h2>
+    <p>${w.core?'남은 빛은 무너지는 별을 붙잡는 데 모두 쓰일 것이다.':'마지막 불씨까지 다 썼다.'} 이곳에선 다시 생명을 만들 수 없다.</p>
+    <p>이 별의 마지막 하루를 누구의 뜻으로 남길까?</p>
+    ${button('control','모든 생명의 운명을 정한다')}${button('free','각자의 길을 선택하게 한다')}</section>`
+  if(i<0)return `<section class="panel narrative"><h2>빛이 꺼진 자리</h2><p>푸른 예고가 금빛으로 변할 때 적을 향해 ${w.wasd?'L':'D'}로 쳐내세요. 붉은 공격은 Space로 피하세요.</p>
+    <p>두 번째 형태부터 두 번 연속 받아넘기거나 가까이서 피하면 갑주가 열립니다.</p>
+    ${button('retry','결전 다시 도전')}${button('restart','처음으로')}</section>`
+  return `<section class="panel narrative"><div class="kicker">${i===2?'TRUE ENDING':'ENDING 0'+(i+1)}</div>
+    <h2>${['THE GOD','THE FREEDOM','THE FIRST FAMILY'][i]}</h2>
+    <p>${footer[i]}</p><small>${w.sold.length?'계약서에 남은 이름　'+w.sold.map(b=>esc(b.name)).join(' · '):'세 빛을 품은 채 맞은 새벽'}</small>
+    ${button('cinema','다시 보기')}${button('signal','먼 별의 신호')}</section>`
+}

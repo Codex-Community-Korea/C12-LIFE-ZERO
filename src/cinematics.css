@@ -100,3 +100,157 @@
 @media (prefers-reduced-motion: reduce) {
   .cinema-cast figure { animation: none; }
 }
+
+/* Discrete camera setups for the opening and the three adventure films. */
+#interface:has(> .first-life-film) > :not(.cinema) { visibility: hidden; }
+.first-life-film { background: #040611; }
+.first-life-film .cinema-stage { background: radial-gradient(ellipse at 48% 48%, #151838, #040511); }
+.first-life-film .cinema-world {
+  position: absolute;
+  inset: 0;
+  background: url('../art-pack-01/LIFE_ZERO_Art_Pack_01/environment/main-field.png') center 39%/cover;
+  animation: cinema-approach var(--shot-time) ease-out both;
+}
+.first-life-film .cinema-world::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 39%,#02051485 59%,#030511 100%);
+}
+.first-life-film[data-tone="night"] .cinema-world { filter: saturate(.2) brightness(.65); }
+.first-life-film[data-tone="echo"] .cinema-world { filter: sepia(.3) saturate(.56) blur(4px); }
+.first-life-film .cinema-caption {
+  box-sizing: border-box;
+  top: auto;
+  bottom: 85px;
+  left: 100px;
+  right: 100px;
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  text-align: center;
+  border: none;
+  box-shadow: none;
+  background: none;
+  text-shadow: 0 2px 15px #030419;
+  animation: cinema-caption-in 1.15s ease-out both;
+}
+.first-life-film .cinema-type {
+  font: 20px/1.4 'Baskerville','Times New Roman',serif;
+  letter-spacing: 6px;
+}
+.first-life-film .cinema-words { margin-top: 14px; }
+.first-life-film .cinema-words small { font-size: 24px; }
+.first-life-film .cinema-words p { white-space: pre-line; font-size: 38px; line-height: 1.55; }
+.first-life-film .cinema-caption h2 { font: 56px/1.4 'Baskerville',var(--serif); }
+.first-life-film .cinema-caption h2:empty, .first-life-film .cinema-caption:has(h2:not(:empty)) .cinema-type { display: none; }
+.first-life-film:is([data-shot="portrait"],[data-shot="creator"]) .cinema-world::after {
+  background: linear-gradient(90deg,#07091c82,#080a218f 28%,#08091ded 59%,#040514);
+}
+.first-life-film:is([data-shot="portrait"],[data-shot="creator"]) .cinema-caption {
+  top: 50%;
+  translate: 0 -50%;
+  bottom: auto;
+  left: 860px;
+  right: 92px;
+  text-align: left;
+}
+.first-life-film:is([data-shot="portrait"],[data-shot="creator"]) .cinema-type {
+  border-bottom: 1px solid #ffdea160;
+  width: fit-content;
+  padding: 0 32px 19px 0;
+  margin-bottom: 38px;
+}
+.first-life-film .cinema-cast { left: 34px; bottom: 32px; width: 782px; align-items: center; }
+.first-life-film .cinema-cast figure { align-self: center; transform-origin: center; }
+.first-life-film .cinema-cast figure canvas { max-height: 590px; }
+.first-life-film .cinema-cast figure img {
+  display: block;
+  width: 620px;
+  margin: auto;
+  mask-image: linear-gradient(black 75%, transparent),linear-gradient(90deg,transparent,black 12%);
+  mask-composite: intersect;
+}
+.first-life-film .cinema-cast figure figcaption { display: none; }
+.first-life-film .cinema-cast[data-wide="true"] figure { margin-inline: -12px; }
+.first-life-film .cinema-cast[data-wide="true"] figure:nth-child(2) { align-self: center; translate: 0 55px; }
+.first-life-film .cinema-orb { left: 27%; }
+.first-life-film:not([data-shot="creator"],[data-shot="portrait"]) .cinema-orb { display: none; }
+.first-life-film .cinema-controls { bottom: 11px; right: 56px; gap: 24px; }
+.first-life-film .cinema-controls button { min-height: 36px; border: none; background: none; color: #d7dbef; }
+.first-life-film:is([data-shot="void"],[data-shot="planet"],[data-tone="signal"],[data-shot="zero"]) .cinema-world {
+  background: transparent;
+}
+.first-life-film .cinema-world canvas { display: none; }
+.first-life-film:is([data-shot="void"],[data-shot="planet"],[data-tone="signal"],[data-shot="zero"]) .cinema-world canvas {
+  display: block;
+}
+.first-life-film .cinema-sun {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  translate: -50% -50%;
+  width: 305px;
+  height: 305px;
+  border-radius: 50%;
+  box-shadow: inset 16px -9px 28px -15px #ffedb4, 0 0 42px -11px #ffddadcc, -22px 10px 128px #e35b45a6;
+  background: radial-gradient(circle at 73% 29%,#02040bfd,#0e0d18d1 48%,#74262675 71%,#f67d40 82%,#fff1ab),
+    url('../art-pack-01/LIFE_ZERO_Art_Pack_01/environment/main-field.png') center/cover;
+  animation: cinema-orbit var(--shot-time) ease-in-out both;
+}
+.first-life-film .cinema-sun::before, .first-life-film .cinema-sun::after {
+  content: "";
+  position: absolute;
+  inset: -28px;
+  border: 1px solid #ffd89a52;
+  border-radius: 50%;
+}
+.first-life-film .cinema-sun::after { inset: -47px; border-style: dashed; }
+.first-life-film:is([data-shot="portrait"],[data-shot="creator"],[data-shot="landscape"]) .cinema-sun { display: none; }
+.first-life-film:is([data-shot="core"],[data-shot="birth"],[data-shot="void"]) .cinema-sun {
+  top: 26%;
+  width: 22px;
+  height: 22px;
+  background: #fff9d4;
+  box-shadow: 0 0 23px 8px #fff39e,0 0 122px 55px #ffaf6bdb;
+}
+.first-life-film[data-shot="void"] .cinema-sun {
+  width: 6px;
+  height: 6px;
+  top: 40%;
+  box-shadow: 0 0 10px 2px #fff,0 0 70px 25px #8cb1ffbc;
+}
+.first-life-film[data-shot="birth"] .cinema-sun i {
+  position: absolute;
+  inset: -5px;
+  background: white;
+  border-radius: 50%;
+  color: #c497ff;
+  box-shadow: 0 0 12px 6px currentColor,0 0 57px 25px currentColor;
+  animation: cinema-first-breath 4.5s ease-out both;
+  --dx: 0px;
+  --dy: -65px;
+}
+.first-life-film[data-shot="birth"] .cinema-sun i:first-child { --dx: -130px; --dy: 30px; color: #ffc167; }
+.first-life-film[data-shot="birth"] .cinema-sun i:last-child { --dx: 130px; --dy: 30px; color: #72eaff; }
+.first-life-film[data-shot="zero"] .cinema-sun {
+  animation-name: cinema-burnout;
+  filter: saturate(.04) brightness(.38);
+}
+.first-life-film[data-tone="signal"] .cinema-sun {
+  background: radial-gradient(circle at 68% 72%,#05061cfa,#0b304897 50%,#45b2aa69 72%,#d4f8ff),
+    url('../art-pack-01/LIFE_ZERO_Art_Pack_01/environment/main-field.png') left/cover;
+  box-shadow: inset 7px 9px 28px -10px #cdf9ff, 0 0 42px -11px #a3ffdbcc, -22px -17px 128px #2a92c0d4;
+}
+.first-life-film[data-shot="harvest"] .cinema-sun { top: 106%; width: 1580px; height: 1100px; }
+@keyframes cinema-approach { from { scale: 1.01; } to { scale: 1.11; } }
+@keyframes cinema-caption-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes cinema-orbit { from { scale: .8; } to { scale: 1.05; } }
+@keyframes cinema-burnout {
+  from { filter: saturate(.95) brightness(1.4); }
+  to { filter: saturate(.04) brightness(.38); }
+}
+@keyframes cinema-first-breath { to { translate: var(--dx) var(--dy); } }
+@media (prefers-reduced-motion: reduce) {
+  .first-life-film[data-shot="birth"] .cinema-sun i { translate: var(--dx) var(--dy); }
+}

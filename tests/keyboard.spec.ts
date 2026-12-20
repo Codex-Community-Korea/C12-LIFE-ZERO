@@ -15,7 +15,7 @@ async function walk(page:Page, key:string, axis:'x'|'y', arrived:(value:number)=
 test('keyboard combat parries a real attack and opens a passage without clicking',async({page})=>{
   const errors:string[]=[]
   page.on('pageerror',error=>errors.push(error.message))
-  await page.goto('/?seed=12')
+  await page.goto('/?seed=12&mode=legacy')
   const start=page.locator('[data-act="start"]')
   await start.focus()
   await page.keyboard.press('Enter')

@@ -56,8 +56,8 @@ function world(seed = 58) {
 }
 
 async function loadFixture(page: Page, value: World, suffix: string) {
-  const url = '/?seed=58&fixture=' + suffix
-  const key = BASE + url.slice(1)
+  const url = '/?seed=58&fixture=' + suffix + '&mode=legacy'
+  const key = BASE + url.slice(1).replace('&mode=legacy','')
   await page.addInitScript(({ key, save, search }) => {
     if (location.search === search && !sessionStorage.getItem(key)) sessionStorage.setItem(key, save)
   }, { key, save: JSON.stringify(value.snapshot()), search: url.slice(1) })
@@ -69,7 +69,7 @@ test('each unseeded birth gets new DNA looks while reload and seeded birth repro
   for (let i = 0; i < 3; i++) {
     const fresh = await page.context().newPage()
     try {
-      await fresh.goto('/')
+      await fresh.goto('/?mode=legacy')
       await birth(fresh)
       const look = await readGenes(fresh, 0)
       created.push(look)
@@ -82,13 +82,13 @@ test('each unseeded birth gets new DNA looks while reload and seeded birth repro
   expect(new Set(created.map(look => look.identity)).size).toBe(3)
   expect(new Set(created.map(look => look.digest)).size).toBe(3)
 
-  await page.goto('/?seed=58')
+  await page.goto('/?seed=58&mode=legacy')
   await birth(page)
   const seeded = await readGenes(page, 0)
   expect(seeded.identity).toBe('0000003a-0')
   const replay = await page.context().newPage()
   try {
-    await replay.goto('/?seed=58')
+    await replay.goto('/?seed=58&mode=legacy')
     await birth(replay)
     expect(await readGenes(replay, 0)).toEqual(seeded)
   } finally {

@@ -1,0 +1,207 @@
+/* The sanctuary's ring is at 50.8% x 27.6% in the event painting. */
+.origin, .origin-sky, .origin-motes, .origin-choice {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.origin {
+  isolation: isolate;
+  background: #050615;
+  color: #fef2d6;
+}
+.origin-sky {
+  right: auto;
+  width: 2200px;
+  height: 1238px;
+  top: -8px;
+  background: url('../art-pack-01/LIFE_ZERO_Art_Pack_01/environment/main-field.png') center/cover no-repeat;
+  transform-origin: 51% 30%;
+  animation: origin-pan 23s ease-in-out infinite alternate;
+}
+.origin-sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,#040616d9,#070718a6 22%,transparent 47%),
+    radial-gradient(ellipse at 51% 31%,transparent 20%,#08091b4a 41%,#030411d9 63%);
+}
+.origin-mist {
+  position: absolute;
+  inset: 16% -4% 44%;
+  background: radial-gradient(ellipse at 25% 31%, #c7c1ff5e,transparent 35%),
+    radial-gradient(ellipse at 61% 70%,#b592f452,transparent 43%);
+  animation: origin-drift 13s ease-in-out infinite alternate;
+}
+.origin-star {
+  position: absolute;
+  left: 50.8%;
+  top: 27.6%;
+  translate: -50% -50%;
+  width: 33px;
+  height: 33px;
+  transform: rotate(45deg);
+  background: #fffde8;
+  box-shadow: 0 0 18px 3px #fff3be,0 0 66px 19px #ffab59d9,0 0 157px 73px #fbadfba8;
+  animation: origin-pulse 3.9s infinite alternate ease-in-out;
+}
+.origin-star::before, .origin-star::after {
+  content: "";
+  position: absolute;
+  inset: -13px;
+  border: 1px solid #fffcd9;
+}
+.origin-star::after {
+  inset: -220px;
+  background: radial-gradient(ellipse 47% 1px at center,#fff7c9cf,transparent),
+    radial-gradient(ellipse 3px 47% at center,#fff7c9e6,transparent);
+  border: 0;
+  transform: rotate(45deg);
+}
+.origin-motes i {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #fff3b8;
+  border-radius: 50%;
+  box-shadow: 0 0 10px 2px #ffc177b5;
+  animation: origin-mote 8s ease-in-out infinite;
+}
+.origin-motes i:nth-child(odd) { animation-duration: 12s; scale: .55; }
+.origin-logo {
+  width: 800px;
+  position: absolute;
+  top: 135px;
+  left: 68px;
+  text-align: center;
+  animation: origin-arrival 1.4s ease-out;
+}
+.origin-logo .crest { width: 230px; }
+.origin-logo h1 {
+  margin: 3px 0;
+  font: 128px/1.1 'Baskerville', 'Times New Roman', serif;
+  letter-spacing: 3px;
+  color: transparent;
+  background: linear-gradient(170deg,#ddaf68 5%,#fff7d4 29%,#fffef1 53%,#f1cf8e 78%,#a87347);
+  background-clip: text;
+  -webkit-text-stroke: .5px #ffeab9;
+}
+.origin-logo p {
+  font: 32px/2 var(--serif);
+  letter-spacing: 14px;
+  text-indent: 14px;
+  color: #ffdfb1;
+  text-shadow: 0 2px 9px #030411;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+}
+.origin-logo p::before, .origin-logo p::after {
+  content: "";
+  width: 109px;
+  height: 1px;
+  background: linear-gradient(90deg,transparent,#ffe9bc);
+}
+.origin-logo p::after { transform: rotate(180deg); }
+.origin-logo nav {
+  margin: 68px auto 0;
+  display: grid;
+  gap: 8px;
+  width: 355px;
+}
+.origin-logo button {
+  height: 68px;
+  letter-spacing: 5px;
+  text-indent: 5px;
+  font: 31px/1 var(--serif);
+  color: #fff1cf;
+  border: none;
+  background: none;
+  text-shadow: 0 3px 11px #020411;
+}
+.origin-logo button:disabled { color: #a9a4b8; }
+.origin-logo button:hover:enabled, .origin-logo button:focus-visible, .origin-logo button:first-child {
+  background: linear-gradient(90deg,transparent,#eeb7772e,transparent) center/100% 100%,
+    linear-gradient(90deg,transparent,#ffd895,transparent) top/100% 1px no-repeat,
+    linear-gradient(90deg,transparent,#ffd895,transparent) bottom/100% 1px no-repeat;
+  box-shadow: none;
+  text-shadow: 0 0 17px #f4a769;
+}
+.origin-logo button:first-child::before, .origin-logo button:first-child::after {
+  content:"";
+  margin: 0 21px;
+  border: 1px solid #ffe0a5;
+  box-shadow: 0 0 10px #ffbb72ab;
+  width: 9px;
+  height: 9px;
+  transform: rotate(45deg);
+}
+.origin>small {
+  position: absolute;
+  bottom: 44px;
+  right: 60px;
+  font: 16px/1.4 'Baskerville', serif;
+  color: #fbefd2bd;
+  letter-spacing: 3px;
+}
+.origin-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  background: linear-gradient(#04081cba,#04081c85,#04081cde);
+  backdrop-filter: blur(6px);
+}
+.origin-choice>div:nth-of-type(2) { display: flex; gap: 56px; margin: 10px 0; }
+.origin-choice [data-act^="creator"] {
+  display: grid;
+  grid-template-rows: 424px 72px;
+  gap: 0;
+  align-items: end;
+  background: radial-gradient(ellipse at 50% 68%,#82698b77,#080b20c2 74%);
+  padding: 0;
+  width: 375px;
+  overflow: hidden;
+}
+.origin-choice img {
+  width: 337px;
+  mask-image: linear-gradient(black 85%,transparent), linear-gradient(90deg,transparent,black 9%,black 91%,transparent);
+  mask-composite: intersect;
+  transition: transform .5s ease-out;
+  transform-origin: 50% 45%;
+}
+.origin-choice [data-act$=":female"] img { scale: -1 1; }
+.origin-choice button:is(:hover,:focus-visible) img { transform: scale(1.05); }
+.origin-choice button span {
+  color: #ffecc8;
+  font: 29px/2.8 var(--serif);
+}
+.origin-choice p { font-size: 21px; }
+.origin-settings { z-index: 20; }
+.origin-settings .modal { width: 800px; gap: 34px; }
+.origin-settings .modal>div, .origin-settings label {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  color: #ffdfae;
+  font-weight: normal;
+}
+.origin-settings #volume { width: 380px; margin-left: auto; accent-color: #f3cc92; }
+.origin-settings output { min-width: 75px; text-align: right; font-variant-numeric: tabular-nums; }
+.origin-settings .modal>div button:first-child { margin-left: auto; }
+.origin-settings .modal>div button { width: 213px; height: 60px; color: #d5d3ee; }
+.origin-settings .modal>div [aria-pressed="true"] {
+  border-color: #f5d798;
+  color: #fff5da;
+  background: #ffd48022;
+}
+@keyframes origin-pan { to { scale: 1.045; } }
+@keyframes origin-drift { from { translate: -6% 3%; } to { translate: 6% -4%; } }
+@keyframes origin-pulse { to { scale: .66; opacity: .8; translate: -50% -82%; } }
+@keyframes origin-mote {
+  from { opacity: 0; translate: -30px 115px; }
+  46% { opacity: .86; }
+  to { opacity: 0; translate: 35px -97px; }
+}
+@keyframes origin-arrival { from { opacity: 0; translate: 0 12px; } }

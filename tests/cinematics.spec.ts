@@ -32,7 +32,7 @@ async function restore(page: Page, world: World) {
   await page.addInitScript(({ key, save }) => {
     if (sessionStorage.getItem(key) === null) sessionStorage.setItem(key, save)
   }, { key: checkpoint, save: JSON.stringify(world.snapshot()) })
-  await page.goto('/?seed=58')
+  await page.goto('/?seed=58&mode=legacy')
 }
 
 for (const route of routes) {

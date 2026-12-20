@@ -21,7 +21,7 @@ async function load(page:Page,w:World){
   await page.addInitScript(({key,value})=>{
     if(!sessionStorage.getItem(key))sessionStorage.setItem(key,value)
   },{key:checkpoint,value:JSON.stringify(w.snapshot())})
-  await page.goto('/?seed=58')
+  await page.goto('/?seed=58&mode=legacy')
 }
 async function startBattle(page:Page){
   await page.keyboard.press('e')

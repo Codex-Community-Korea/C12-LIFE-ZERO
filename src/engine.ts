@@ -37,8 +37,9 @@ export interface DNA {
   defense: number
   readonly genes: ReturnType<typeof genome>
 }
-type Memory = { day: number; event: 'work' | 'rest' | 'sold' | 'loss'; companion?: number }
+type Memory = { day: number; event: 'work' | 'rest' | 'sold' | 'loss' | 'talk'; line?:string; companion?: number }
 export interface Being {
+  adventure?: boolean
   readonly dna: DNA
   name: string
   job: Job
@@ -123,6 +124,18 @@ type Encounter = { slot: number; kind: 'return'|'hesitate'|'revenge'; reason: st
 const phases: Phase[] = ['title','birth','field','dusk','merchant','eve','battle','choice','ending','signal']
 export class World {
   phase: Phase = 'title'
+  adventure = false
+  creator: 'male'|'female' = 'female'
+  core = 100
+  shake = true
+  wasd = false
+  awakened = false
+  fireDay = 0
+  resolve = 0
+  journal: string[] = []
+  discoveries: number[] = []
+  fieldSave?: {x:number;y:number;nodes:number[];cleared:boolean;selected?:number;simulation?:import('./action.ts').SimulationSnapshot}
+  actionSoldGroup?: SoldSnapshot[]
   readonly seed: number
   readonly dna: DNA[]
   beings: Being[] = []
@@ -146,10 +159,11 @@ export class World {
   expeditionTraining?: number[]
   actionStarted = false
   actionSold?: SoldSnapshot
-  actionProgress?: { elapsed:number; charge:number; pattern:number; bossX:number; bossY:number; cracks?:number; bossCooldown?:number; bossExposed?:number; bossTell?:Strike; slot:number; x:number; y:number }
+  actionProgress?: { simulation?:import('./action.ts').SimulationSnapshot; elapsed:number; charge:number; pattern:number; bossX:number; bossY:number; cracks?:number; bossCooldown?:number; bossExposed?:number; bossTell?:Strike; slot:number; x:number; y:number }
   private battleFood?: number
 
-  constructor(seed: number) {
+  constructor(seed: number, adventure=false) {
+    this.adventure=adventure
     this.seed = seed >>> 0
     this.dna = genomes(this.seed)
   }
@@ -170,8 +184,9 @@ export class World {
   }
   get party() { return this.beings.filter(b => !b.sold) }
   get sold() { return this.beings.filter(b => b.sold) }
-  get bonded() { return this.party.length === 3 && this.party.every(b => stage(b) === 3 && b.trust >= 70) }
+  get bonded() { return this.party.length === 3 && this.party.every(b => stage(b) === 3 && (this.adventure || b.trust >= 70)) }
   get allies() {
+    if(this.adventure)return this.party
     return this.beings.filter((b, i) => !b.sold || (this.encounter?.kind === 'return' && i === this.encounter.slot))
   }
   get links() {
@@ -183,7 +198,7 @@ export class World {
   get power() {
     const total = {
       attack: this.gear.blade * 6 + this.gear.blood * 10,
-      life: 46 + this.gear.mail * 6 - this.gear.blood * 9,
+      life: (this.adventure?120:46) + this.gear.mail * 6 - this.gear.blood * 9,
       defense: this.gear.mail * 4 + 2 * this.links.length,
       recovery: 28,
     }
@@ -202,12 +217,19 @@ export class World {
   birth(name: string, job: Job) {
     const trimmed = name.trim()
     if (this.phase !== 'birth' || !trimmed || trimmed.length > 8 || !jobs.includes(job)) return
-    this.beings.push({ dna: this.dna[this.beings.length], name: trimmed, job, xp: 0, sold: false, trust: 40, memories: [] })
+    if(this.adventure)this.core-=6
+    this.beings.push({ ...(this.adventure?{adventure:true}:{}), dna: this.dna[this.beings.length], name: trimmed, job, xp: 0, sold: false, trust: 40, memories: [] })
     if (this.beings.length === 3) this.phase = 'field'
   }
+  growthCost(slots: number[]) {
+    return this.adventure ? slots.filter(i=>this.beings[i]&&stage(this.beings[i])<3).length*4 : 0
+  }
   work(slots: number[]) {
-    if (this.phase !== 'field' || slots.length < 1 || slots.length > 2 || new Set(slots).size !== slots.length) return
+    if (this.phase !== 'field' || (!this.adventure && slots.length < 1) || slots.length > 2 || new Set(slots).size !== slots.length) return
     if (slots.some(i => !this.beings[i] || this.beings[i].sold)) return
+    const cost=this.growthCost(slots)
+    if(cost>this.core)return
+    this.core-=cost
     this.results = slots.map(i => {
       const being = this.beings[i]
       const gain = activity(being)
@@ -235,6 +257,7 @@ export class World {
     else this.tomorrow()
   }
   private tomorrow() {
+    this.fieldSave=undefined
     this.expeditionRoom = 0
     this.expeditionLife = undefined
     this.expeditionTraining = undefined
@@ -242,6 +265,7 @@ export class World {
     this.phase = 'field'
   }
   canSell(slot: number) {
+    if(this.adventure)return this.phase==='merchant'&&!!this.beings[slot]&&!this.beings[slot].sold
     return this.phase === 'merchant' && !!this.beings[slot] && !this.beings[slot].sold &&
       !terms.protectedSlots.includes(slot) && this.sold.length < terms.saleLimit && this.party.length > 1
   }
@@ -255,6 +279,7 @@ export class World {
         b.trust = Math.max(0, b.trust - (b.sold ? 20 : 10))
         b.memories.push({ day: this.day, event: b.sold ? 'sold' : 'loss', companion: slot })
       })
+      if(this.adventure)this.journal.push(this.beings[slot].name+'의 이름이 계약서에 새겨졌다.')
       this.gold += terms.price
       if (this.beings.some((_, i) => this.canSell(i))) return
     }
@@ -262,7 +287,7 @@ export class World {
   }
   get funds() { return this.ore + this.gold }
   canForge(item: Gear) {
-    return (this.phase === 'field' || this.phase === 'eve') && this.funds >= terms.gearCost &&
+    return (!this.adventure||this.core>=3) && (this.phase === 'field' || this.phase === 'eve') && this.funds >= terms.gearCost &&
       (item !== 'blood' || this.power.life > 40)
   }
   forge(item: Gear) {
@@ -271,12 +296,13 @@ export class World {
     this.ore -= used
     this.gold -= terms.gearCost - used
     this.gear[item]++
+    if(this.adventure)this.core-=3
   }
   enterBattle() {
     if (this.phase !== 'eve') return
     this.battleFood = this.food
     const slot = this.beings.findIndex(b => b.sold)
-    if (slot !== -1) {
+    if (!this.adventure && slot !== -1) {
       const b = this.beings[slot]
       const answer = response({ sold: b.sold, bond: bond(b), trust: b.trust, dna: b.dna.genes })
       if (answer.kind !== 'ally') this.encounter = { ...answer, slot }
@@ -289,6 +315,7 @@ export class World {
   private beginAttempt() {
     this.actionStarted = false
     this.actionSold = undefined
+    this.actionSoldGroup = undefined
     this.actionProgress = undefined
     this.food = this.battleFood!
     this.round = 1
@@ -357,6 +384,7 @@ export class World {
   }
   choose(control: boolean) {
     if (this.phase !== 'choice') return
+    if(this.adventure)this.core=0
     this.ending = control ? 'control' : this.bonded ? 'rescue' : 'freedom'
     this.phase = 'ending'
   }

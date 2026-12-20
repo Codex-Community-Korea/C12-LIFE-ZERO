@@ -1,9 +1,13 @@
-import { affinities, stage, type Being, type World } from './engine.ts'
+import { affinities, randomStream, stage, type Being, type World } from './engine.ts'
 import { epilogues, memories, role, whispers } from './story.ts'
+import { creatorPortrait } from './art/creator.ts'
+import { canvas, ellipse, glow, star } from './art/paint.ts'
 import './cinematics.css'
 
 type Tone = 'echo' | 'night' | 'dawn' | 'signal'
-type Beat = {
+export type Beat = {
+  shot?: 'void'|'creator'|'planet'|'core'|'birth'|'zero'|'signal'|'harvest'
+  heading?: string
   seconds: number
   tone: Tone
   line: string
@@ -59,30 +63,125 @@ function beats(world: World): Beat[] {
   ]
 }
 
+// Only flashbacks may show companions whose contract separated them from the party.
+function lastNight(world: World): Beat[] {
+  const sold = world.sold
+  const party = world.party
+  const first = world.beings[0]
+  const names = sold.map(b => b.name).join(' · ')
+  const freed = world.actionSoldGroup?.filter(actor => actor.state === 'rescued')
+    .map(actor => world.beings[actor.slot].name)
+  const memory: Beat = sold.length ? {
+    seconds: 5, tone: 'echo', memory: true, cast: sold, speaker: '셋째 날의 계약',
+    line: names + '\n동전 소리에 묻혀, 작별 인사를 듣지 못했다.',
+  } : {
+    seconds: 5, tone: 'echo', memory: true, cast: [{...first, xp:0}], speaker: first.name,
+    line: world.journal[0] || '“' + whispers[0] + '”',
+  }
+  const echo: Beat = {
+    seconds: 5, tone: 'echo', memory: true, cast: party.map(b => ({...b, xp:0})),
+    speaker: '함께 걸었던 길', line: world.journal[1] || '우리의 첫날은 발자국을 세는 일로 시작했다.',
+  }
+  const signal: Beat[] = [
+    {seconds: 6, tone:'night', shot:'zero', heading:'LIFE CORE: 0.00%',
+      line:'사슬이 끊어지자 끝까지 별을 붙들던 힘도 흩어졌다.\n이곳에선 다시 생명을 빚을 수 없다.'},
+    {seconds: 5, tone:'signal', shot:'signal', heading:'새로운 생명 신호',
+      line:'새로운 힘을 찾아 나선 길에, 다른 별의 심장이 잡혔다.\n그 위에서 수많은 심장이 함께 뛰고 있었다.'},
+    {seconds: 5, tone:'signal', shot:'harvest', heading:'LIFE ZERO II — THE LIFE HARVESTER',
+      line:'그들과 함께 살아갈 것인가.\n그 별의 생명을 거둘 것인가.'},
+  ]
+  if(world.ending==='rescue') return [
+    memory,
+    {seconds:5, tone:'night', shot:'creator', speaker:'창조주', line:'이제 내 명령을 따르지 않아도 돼.'},
+    {seconds:4, tone:'dawn', cast:[first], speaker:first.name, line:'알아요.'},
+    {seconds:5, tone:'dawn', line:'세 갈래로 멀어지던 발소리.\n한참 뒤, 하나씩 다시 가까워졌다.'},
+    {seconds:4, tone:'dawn', shot:'creator', speaker:'창조주', line:'그런데 왜 돌아온 거야?'},
+    {seconds:5, tone:'dawn', cast:party, speaker:first.name, line:'이번에는 우리가 당신을 선택했으니까요.'},
+    {seconds:6, tone:'dawn', heading:credits.rescue, line:'당신은 생명을 만들었다.\n생명은 당신에게 가족이 무엇인지 가르쳐 주었다.'},
+    ...signal,
+  ]
+  if(world.ending==='control') return [
+    memory,
+    {seconds:5, tone:'night', shot:'creator', speaker:'창조주', line:'이제 누구도 길을 잃지 않을 거야.\n내가 모든 길을 정해 줄 테니까.'},
+    {seconds:5, tone:'night', cast:party, line:party.length ? '걷자고 하자 같은 발로 첫발을 뗐다.\n멈추자고 하자 숨소리도 멎었다.' : '비어 버린 정원에 바람을 불렀다.\n내가 시킨 만큼만 나뭇잎이 흔들렸다.'},
+    echo,
+    {seconds:5, tone:'night', shot:'creator', speaker:'창조주', line:'오늘은 뭘 하고 싶니?'},
+    {seconds:5, tone:'night', cast:party, line:'오래전처럼, 세상에는 내 목소리만 남았다.'},
+    {seconds:5, tone:'night', heading:credits.control, line:'You created life.\nThen took its freedom away.'},
+    ...signal,
+  ]
+  return [
+    memory,
+    {seconds:5, tone:'night', shot:'creator', speaker:'창조주', line:'내 목소리가 닿지 않는 곳까지 가도 좋아.'},
+    {seconds:5, tone:'dawn', cast:party, line:party.length ? '내가 가리킨 적 없는 길로 첫 발자국이 찍혔다.' : '오던 길을 거슬러 올라가,\n계약서에 적힌 세 이름을 지웠다.'},
+    sold.length ? {seconds:5, tone:'echo', memory:true, speaker:'마지막 사슬', cast:sold,
+      line:freed?.length ? freed.join(' · ') + '\n이름을 부를 때 돌아본 얼굴을 기억한다.' :
+      '사슬을 끊어도 거래는 지워지지 않는다. 그 길의 끝을 더는 내가 정하지 않기로 했다.'} : echo,
+    {seconds:5, tone:'dawn', shot:'creator', speaker:'창조주', line:'네가 먼저 보고 싶은 게 있으면,\n그걸 보러 가.'},
+    {seconds:5, tone:'dawn', line:'더 이상 발자국을 세지 않았다.\n처음으로, 바람이 가는 대로 풀잎이 누웠다.'},
+    {seconds:5, tone:'dawn', heading:credits.freedom, line:'To love life is sometimes to let it go.'},
+    ...signal,
+  ]
+}
+
+function starlight() {
+  const pen = canvas(1600, 790)
+  const random = randomStream(613)
+  glow(pen, 490, 230, 580, '#44629962', 340)
+  glow(pen, 1110, 295, 410, '#62407d64', 250)
+  for(let i=0; i<1960; i++){
+    const x = random()*1600
+    const y = i%3 ? random()*790 : 420-x*.21 + (random() + random() - 1)*160
+    const radius = .2 + random()**5*1.5
+    ellipse(pen,x,y,radius,radius,i%3 ? '#aad8ffba' : '#ffe7bf8a')
+    if(i%67===0) {
+      glow(pen,x,y,23,'#7b93ee73')
+      star(pen,x,y,4 + radius*2,'#fff5d6')
+    }
+  }
+  return pen.canvas
+}
+
+type Movie = {
+  label: string
+  credit: string
+  ending?: keyof typeof credits
+  creator?: 'male'|'female'
+}
+type Paint = (being: Being, canvas: HTMLCanvasElement) => void
+
 export function playCinema(
   host: HTMLElement,
   world: World,
-  paint: (being: Being, canvas: HTMLCanvasElement) => void,
+  paint: Paint,
   audio: (beat: number) => void,
   done: () => void,
 ): () => void {
   const ending = world.ending
   if (!ending || ending === 'defeat') return () => {}
-  const sequence = beats(world)
+  return playSequence(host, world.adventure ? lastNight(world) : beats(world), {
+    label: epilogues[ending].title, credit: credits[ending], ending,
+    creator: world.adventure ? world.creator : undefined,
+  }, paint, audio, done)
+}
+
+export function playSequence(host: HTMLElement, sequence: Beat[], film: Movie,
+  paint: Paint | undefined, audio: (beat: number)=>void, done: ()=>void) {
   const movie = document.createElement('section')
-  const label = epilogues[ending]
-  const credit = credits[ending]
   const previousFocus = document.activeElement
   const existing = [...host.children].filter((el): el is HTMLElement => el instanceof HTMLElement)
   const wasInert = existing.map(el => el.inert)
   existing.forEach(el => { el.inert = true })
   movie.className = 'cinema'
-  movie.dataset.ending = ending
+  if(film.ending) movie.dataset.ending = film.ending
+  if(film.creator) movie.classList.add('first-life-film')
+  if(!film.ending) movie.classList.add('opening')
   movie.setAttribute('role','dialog')
   movie.setAttribute('aria-modal','true')
-  movie.setAttribute('aria-label',label.title)
+  movie.setAttribute('aria-label',film.label)
   movie.innerHTML = `<div class="cinema-scene">
-    <div class="cinema-stage" aria-hidden="true"><div class="cinema-orb"></div><div class="cinema-cast"></div></div>
+    <div class="cinema-stage" aria-hidden="true">
+      ${film.creator ? '<div class="cinema-world"></div><div class="cinema-sun"><i></i><i></i><i></i></div>' : ''}<div class="cinema-orb"></div><div class="cinema-cast"></div></div>
     <div class="cinema-caption"><div class="cinema-type"></div><h2></h2>
     <div class="cinema-words" aria-live="polite"><small></small><p></p></div></div>
   </div>
@@ -90,26 +189,43 @@ export function playCinema(
     <button type="button" data-cinema="next">다음 장면 <kbd>Enter</kbd></button>
     <button type="button" data-cinema="skip">건너뛰기 <kbd>Esc</kbd></button>
   </div>`
+  if(film.creator) movie.querySelector('.cinema-world')!.append(starlight())
   const cast = movie.querySelector<HTMLElement>('.cinema-cast')!
   const scene = movie.querySelector<HTMLElement>('.cinema-scene')!
   const speaker = movie.querySelector('small')!
   const line = movie.querySelector('p')!
-  movie.querySelector<HTMLElement>('.cinema-type')!.textContent = credit
+  movie.querySelector<HTMLElement>('.cinema-type')!.textContent = film.credit
   const nextButton = movie.querySelector<HTMLButtonElement>('[data-cinema=next]')!
   const skipButton = movie.querySelector<HTMLButtonElement>('[data-cinema=skip]')!
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-  movie.querySelector('h2')!.textContent = label.title
+  movie.querySelector('h2')!.textContent = film.label
   host.append(movie)
   nextButton.focus({ preventScroll: true })
   let index = -1
   let timer: number | undefined
   let closed = false
+  let remaining = 0
+  let deadline = 0
+
+  function schedule() {
+    if(document.hidden) return
+    deadline = performance.now() + remaining
+    timer = window.setTimeout(next, remaining)
+  }
+  function onVisibility(){
+    if(document.hidden) {
+      window.clearTimeout(timer)
+      remaining = Math.max(0,deadline-performance.now())
+    } else schedule()
+  }
+  document.addEventListener('visibilitychange',onVisibility)
 
   function cleanup() {
     if (closed) return
     closed = true
     window.clearTimeout(timer)
     document.removeEventListener('keydown', keys, true)
+    document.removeEventListener('visibilitychange',onVisibility)
     movie.remove()
     existing.forEach((el, i) => { el.inert = wasInert[i] })
     if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus({ preventScroll: true })
@@ -131,6 +247,8 @@ export function playCinema(
     }
     movie.dataset.beat = String(index + 1)
     movie.dataset.tone = beat.tone
+    movie.dataset.shot = beat.shot ?? (beat.cast?.length ? 'portrait' : 'landscape')
+    if(film.creator) movie.querySelector('h2')!.textContent = beat.heading ?? ''
     scene.style.setProperty('--shot-time', beat.seconds + 's')
     speaker.textContent = beat.memory ? `기억 · ${beat.speaker}` : beat.speaker ?? ''
     line.textContent = beat.line
@@ -138,23 +256,34 @@ export function playCinema(
       const figure = document.createElement('figure')
       const canvas = document.createElement('canvas')
       const name = document.createElement('figcaption')
-      canvas.width = 400
-      canvas.height = 600
+      canvas.width = film.creator ? 640 : 400
+      canvas.height = film.creator ? 580 : 600
       name.textContent = being.name + ' · ' + role[being.job].name
       figure.style.setProperty('--portrait-hue', affinities[being.dna.affinity].color)
       figure.append(canvas, name)
-      paint(being, canvas)
+      paint?.(being, canvas)
       return figure
     })
+    if(film.creator && beat.shot === 'creator'){
+      const figure = document.createElement('figure')
+      const portrait = document.createElement('img')
+      portrait.src = creatorPortrait(film.creator)
+      figure.append(portrait)
+      figures.push(figure)
+    }
     cast.dataset.wide = String(figures.length > 1)
     cast.replaceChildren(...figures)
     if (!reduced.matches) {
       scene.getAnimations().forEach(animation => animation.cancel())
+      for(const item of scene.querySelectorAll('.cinema-world,.cinema-sun,.cinema-caption')){
+        item.getAnimations().forEach(animation => { animation.currentTime = 0 })
+      }
       scene.animate([{ opacity: .45, scale: '1.025' }, { opacity: 1, scale: '1' }], { duration: 600, easing: 'ease-out' })
     }
-    if (index === sequence.length - 1) nextButton.firstChild!.textContent = '결말 보기 '
+    if (index === sequence.length - 1) nextButton.firstChild!.textContent = film.ending ? '결말 보기 ' : '생명 빚기 '
     audio(index)
-    timer = window.setTimeout(next, beat.seconds * 1000)
+    remaining = beat.seconds * 1000
+    schedule()
   }
 
   function keys(event: KeyboardEvent) {

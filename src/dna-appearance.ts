@@ -1,6 +1,7 @@
 import { randomStream, type DNA } from './engine.ts'
 
 export const appearanceNames = {
+  species:{dragon:'비룡',fox:'달여우',manta:'하늘가오리',stag:'신록사슴',celestial:'별올빼미',spirit:'별정령'},
   race: {human:'인간계', elf:'숲의 혈족', forged:'강철 혈족', spirit:'정령계'},
   hairShape: {wave:'물결 머리', braid:'땋은 머리', crop:'짧은 머리', crest:'솟은 머리', bob:'단발', ponytail:'묶은 머리'},
   outfit: {armored:'경갑', woven:'직조복', robed:'장포', scout:'정찰복'},
@@ -40,18 +41,27 @@ const elementAngles = {ember:19,tide:204,stone:41,gale:164,bloom:105,astral:266}
 
 // Use only immutable DNA identity and inherited fields. Work, stage, merchant
 // choices, and restoration can all reconstruct this visual identity on demand.
-export function appearance(dna: DNA) {
+function inherit(dna: DNA) {
   const [birthSeed, slot] = dna.id.split('-')
   const seed = (Number.parseInt(birthSeed,36) ^ Math.imul(Number(slot)+1,0x9e3779b1)) >>> 0
   const random = randomStream(seed)
   const choose = <T>(values: readonly T[]): T => values[Math.floor(random()*values.length)]
+  // One seeded permutation per world. The individual slot indexes it without
+  // consuming the historical stream used for inherited pigments.
+  const speciesStream=randomStream(Number.parseInt(birthSeed,36)^0x7729a5b3)
+  const cast=Object.keys(appearanceNames.species) as (keyof typeof appearanceNames.species)[]
+  for(let i=cast.length-1;i>0;i--){
+    const j=Math.floor(speciesStream()*(i+1))
+    ;[cast[i],cast[j]]=[cast[j],cast[i]]
+  }
+  const species=cast[Number(slot)]??'celestial'
   const race = choose(races)
   const [skin,skinShade] = choose(skinTones[race])
   const [hair,hairAccent] = choose(hairPalettes)
   const [outfitColor,outfitAccent,outfitTrim] = choose(clothes)
   const element = choose(elements)
   return {
-    race, skin, skinShade, hair, hairAccent, outfitColor, outfitAccent, outfitTrim, element,
+    species, race, skin, skinShade, hair, hairAccent, outfitColor, outfitAccent, outfitTrim, element,
     hairShape:choose(hairstyles),
     eyes:choose(eyeColors),
     outfit:choose(outfits),
@@ -60,4 +70,15 @@ export function appearance(dna: DNA) {
     auraHue:(elementAngles[element]+dna.genes.hue+360)%360,
     auraColor:elementColors[element],
   } as const
+}
+
+// Phaser can sample an individual several times per frame. Reuse the immutable
+// phenotype without retaining previous saves or visited worlds.
+const phenotypes=new WeakMap<DNA,ReturnType<typeof inherit>>()
+export function appearance(dna:DNA) {
+  const cached=phenotypes.get(dna)
+  if(cached)return cached
+  const look=Object.freeze(inherit(dna))
+  phenotypes.set(dna,look)
+  return look
 }

@@ -6,6 +6,8 @@ export type Room = {
   clear: string
   y: number
   enemies: Foe[]
+  labels?: string[]
+  rocks?: Obstacle[]
   nodes: Point[]
   objective: 'clear'|'relay'|'captain'
 }
@@ -57,6 +59,7 @@ export const camp: Point = { x: 112, y: 546 }
 
 export type Obstacle = Point & { r: number }
 export function obstacles(index: number, room: Room): Obstacle[] {
+  if(room.rocks)return room.rocks
   if (room.enemies.includes('sovereign')) return []
   if(room.objective==='relay')return [
     {x:index*span+326,y:room.y+78,r:48},
@@ -69,3 +72,26 @@ export function obstacles(index: number, room: Room): Obstacle[] {
     {x:index*span+690,y:room.y+119,r:38},
   ]
 }
+
+// Landmarks are authored in world space. Every approach has at least one
+// unobstructed landing position, including when the Creator travels alone.
+function region(name:string, art:Expedition['art'], task:string, labels:string[], points:[number,number][], rocks:[number,number,number][], enemies:Foe[]=[]): Expedition {
+  const room=station(name,task,'',518,enemies,points.map(([x,y])=>({x,y:y-518})),enemies.length?'clear':'relay')
+  room.labels=labels
+  room.rocks=rocks.map(([x,y,r])=>({x,y,r}))
+  return { name,art,rooms:[room] }
+}
+export const adventureExpeditions:Expedition[]=[
+  region('창조의 성소','field','세 빛과 함께 집을 찾아보세요',['첫 샘','이름나무','작은 불씨'],
+    [[320,400],[603,605],[832,424]],[[230,621,52],[462,490,55],[703,342,40],[789,658,38]]),
+  region('기억의 숲','field','숲이 들려준 선율을 되돌려 주세요',['풀잎','빗방울','별'],
+    [[225,355],[498,627],[787,400]],[[326,516,57],[495,379,43],[668,577,46]]),
+  region('상인의 피난처','field','등불의 주인을 만나세요',['꺼진 등불','여행 상인'],
+    [[377,615],[758,433]],[[260,424,46],[545,535,62],[780,635,36]]),
+  region('봉인된 유적','field','옛 창조주의 기록을 해독하세요',['기억의 비문','그림자 문','태양 문'],
+    [[260,500],[621,646],[805,366]],[[409,623,38],[492,455,56],[727,522,42]]),
+  region('침식의 심연','battle','정찰병을 물리치고 마지막 둥지를 지키세요',['무너진 둥지','벼랑길'],
+    [[422,362],[815,595]],[[258,645,44],[548,548,45],[721,330,38]],['stalker','archer']),
+  region('별의 심장','signal','불 곁에서 마지막 밤을 보내세요',['마지막 모닥불','심판의 문'],
+    [[357,553],[802,402]],[[271,370,42],[551,490,49],[713,647,48]]),
+]

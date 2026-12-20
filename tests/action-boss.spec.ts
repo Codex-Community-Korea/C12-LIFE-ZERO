@@ -14,7 +14,7 @@ test('action mode passes the third-night choice to the next expedition',async({p
   const w=world()
   for(const slots of [[0,2],[0,2],[0,2]]){w.work(slots);w.advance()}
   await page.addInitScript(({key,value})=>sessionStorage.setItem(key,value),{key:checkpoint,value:JSON.stringify(w.snapshot())})
-  await page.goto('/?seed=58')
+  await page.goto('/?seed=58&mode=legacy')
   await expect(page.getByRole('heading',{name:'생명의 값'})).toBeVisible()
   await expect(page.locator('[data-act="offer:0"]')).toBeDisabled()
   await page.keyboard.press('3')
@@ -47,7 +47,7 @@ test('keyboard fight clears all three forms and measures the production battle',
   },{key:checkpoint,value:JSON.stringify(w.snapshot())})
   const errors:string[]=[]
   page.on('pageerror',err=>errors.push(err.message))
-  await page.goto('/?seed=58')
+  await page.goto('/?seed=58&mode=legacy')
   await expect(page.getByRole('heading',{name:'질서의 지배자'})).toBeVisible()
   await page.keyboard.press('e')
   await expect(page.locator('.action-announcement')).toContainText('귀환')

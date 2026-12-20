@@ -32,7 +32,7 @@ async function canvasAim(page:Page,world:Point){
 test('action mode accepts real input and opens a sealed passage',async({page})=>{
   const errors:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))
-  await page.goto('/?seed=12')
+  await page.goto('/?seed=12&mode=legacy')
   await page.locator('[data-act="start"]').click()
   for(let i=0;i<3;i++){
     await expect(page.locator('.birth-left .kicker')).toContainText(`${i+1} / 3`)

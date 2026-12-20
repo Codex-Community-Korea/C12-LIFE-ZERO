@@ -1,0 +1,71 @@
+.encounter-shade {background:linear-gradient(transparent 8%,#0507192e 42%,#060818e8 78%);backdrop-filter:none}
+.encounter-dialog {position:absolute;top:auto;bottom:35px;right:50%;transform:translateX(50%);width:1400px;display:flex;align-items:center;gap:44px;padding:32px 115px 40px;background:linear-gradient(90deg,transparent,#090e21f5 10% 90%,transparent);border-block:1px solid var(--line)}
+.encounter-dialog>div {flex:1}
+.encounter-dialog aside {position:absolute;right:145px;top:37px;font:18px ui-monospace,monospace;letter-spacing:2px;color:#a0ede0}
+.encounter-dialog p,.night-echo p {font:30px/1.6 var(--serif);color:#fff6e3;margin-block:12px 23px}
+.encounter-dialog>div>small,.firelight>small:first-child {color:var(--gold);letter-spacing:2px}
+.encounter-dialog button,.fire-actions button,.night-echo button,.harvest button,.adventure .narrative>button,.adventure .choice>button,.adventure-map button:not(.round) {padding:12px 23px;color:var(--pale);min-height:58px}
+.encounter-dialog button {width:100%;justify-content:space-between;text-align:left;margin-top:6px}
+.encounter-dialog button small {font-size:19px;text-align:right;max-width:48%}
+.echo-face {filter:drop-shadow(0 0 30px #bad5f252);flex-shrink:0;width:215px;object-fit:contain}
+.firelight {width:980px;text-align:center}
+.fire-portraits,.fire-actions {display:flex;gap:15px;justify-content:center}
+.fire-portraits button {flex-direction:column;gap:6px;padding:10px;width:245px}
+.fire-portraits .echo-face {width:145px}
+.fire-portraits .chosen:after {position:absolute;top:15px;right:19px;content:'✦';color:var(--gold)}
+.fire-actions {margin-top:9px}
+.night-echo {text-align:center;position:absolute;inset:64px 0 42px}
+.night-echo h2 {font-size:40px;margin-top:13px}
+.night-echo footer {display:block;bottom:0;left:0;right:0;position:absolute}
+.night-echo p {text-shadow:0 2px 4px black}
+.itinerary {width:100%;background:radial-gradient(#25335d,transparent 75%);flex-shrink:0}
+.itinerary polyline {fill:none;stroke:#edce8ea6;stroke-dasharray:5 5}
+.itinerary circle {fill:var(--gold);filter:drop-shadow(0 0 7px #ffdf8a)}
+.itinerary text {fill:#fff4d7;font:21px var(--serif);text-anchor:middle}
+.journal {max-height:265px;overflow:auto;display:grid;gap:10px;min-height:90px}
+.journal p {font-size:21px;color:#deddec}
+.harvest h3 {letter-spacing:3px}
+.adventure .narrative {gap:19px}
+.adventure .narrative p {font-size:24px}
+.adventure .choice>button{width:100%}
+.adventure .tools {gap:11px}
+.adventure .tools button {height:45px;width:45px}
+.adventure .tools .icon {width:22px}
+.adventure .action-location {left:46px;top:33px}
+.adventure .action-location h2 {font-size:34px}
+.adventure .action-objective {top:24px;padding:9px 18px;width:716px}
+.adventure .action-objective small {font-size:21px}
+.adventure .action-vitals {background:linear-gradient(90deg,#080d21db,transparent);border:none;left:36px;bottom:35px;width:340px;padding:6px 12px}
+.adventure .action-vitals>div {font-size:20px}
+.adventure .action-party {left:387px;bottom:43px;gap:3px}
+.adventure .actor-card {min-width:119px;font-size:19px;gap:0 4px;padding:5px 9px;grid-template-columns:22px auto;border-width:0 0 2px;background:linear-gradient(#11112038,#070c1ad9)}
+.adventure .actor-card strong {max-width:108px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adventure .actor-card small {font-size:16px}
+.adventure .action-skills {bottom:40px;right:42px;gap:6px}
+.adventure .action-skills .skill {font-size:19px;min-width:0;grid-template-columns:33px auto;gap:0 6px;background:linear-gradient(#1018318a,#101227fa)}
+.adventure .action-skills .skill.ready {border-color:#e1bc78bb}
+.adventure .action-keys {bottom:43px;right:48px;left:auto;font-size:20px}
+.adventure .action-interact {bottom:141px;background:#090f23db}
+.adventure .action-message {top:164px;max-width:850px;text-align:center;font-size:21px;white-space:normal}
+.adventure .action-sold {top:95px;display:grid;gap:5px;font-size:18px}
+.adventure .action-screen {background:linear-gradient(#060b22e6,transparent 21%,transparent 79%,#05091cf2)}
+.adventure .action-screen:after {opacity:.43}
+.adventure .action-objective,.adventure .action-vitals,.adventure .action-party,.adventure .action-skills,.adventure .action-keys,.adventure .tools,.adventure .action-sold {pointer-events:auto}
+.adventure .action-state .action-map {display:none}
+.adventure .action-state .action-objective small em {color:#ffdb87}
+.adventure .action-location span {font:18px ui-monospace,monospace;letter-spacing:2px}
+.adventure .action-vitals i {height:11px}
+.adventure .action-vitals .poise-line i {width:110px}
+.adventure .action-vitals .poise-line {justify-content:space-between}
+.adventure .action-vitals .poise-line span {white-space:nowrap}
+.adventure .action-vitals .poise-line span:last-child {color:#b6eee5}
+.adventure .action-boss strong {font-size:26px}
+.adventure .action-boss .boss-english {margin-left:12px;font-size:16px;display:inline}
+.adventure .action-boss small {margin-top:0}
+.adventure .action-boss .action-tell {font-weight:700}
+.adventure .action-fallen {pointer-events:auto}
+@media (prefers-reduced-motion:no-preference) {
+ .encounter-dialog,.firelight,.night-echo h2 {animation:arrival .48s ease-out both}
+ .adventure .action-location {animation:arrival .75s ease-out both}
+}
+.birth-species {position:absolute;left:0;right:0;top:136px;color:#eae8ff;font-size:25px}

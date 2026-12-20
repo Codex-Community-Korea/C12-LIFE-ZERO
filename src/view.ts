@@ -1,3 +1,4 @@
+import { aftermath, night, starMap } from './journey-view.ts'
 import { World, stages, stage, stats, affinities, personalities, traits, terms, jobs, activity, support, inspect, bond, auraHue, type Being, type Job } from './engine.ts'
 import { epilogues, gifts, lines, memories, ordinal, quirks, role, whispers } from './story.ts'
 import { emblem, icon } from './icons.ts'
@@ -5,7 +6,7 @@ import { arrivalStory } from './expedition-story.ts'
 import { appearance, appearanceNames } from './dna-appearance.ts'
 import { companionInstinct } from './companion.ts'
 
-export type Overlay = 'help'|'forge'|'sale'|'memory'|'pause'|null
+export type Overlay = 'help'|'forge'|'sale'|'memory'|'pause'|'map'|'settings'|'talk'|'listen'|'camp'|null
 export interface ViewState {
   job:Job
   name:string
@@ -59,11 +60,12 @@ function birth(w:World,ui:ViewState) {
   return `<aside class="birth-left" style="--tint:${a.color}">
     <div class="kicker">${ordinal[i]} 생명 &nbsp; · &nbsp; ${i+1} / 3</div>
     <h2>${a.name}의 빛</h2>
+    ${w.adventure?`<small class="birth-species">${appearanceNames.species[appearance(d).species]}　·　${appearanceNames.element[appearance(d).element]}</small>`:''}
     <div class="voice">“${whispers[i]}”</div>
     <div class="siblings">${w.beings.map(b=>`<span style="color:${affinities[b.dna.affinity].color}">${icon(b.job)}${escapeText(b.name)}</span>`).join('')}</div>
   </aside>
   <section class="panel birth">
-    <h2>생명의 탄생</h2><p>${['텅 빈 별의 창조주여, 첫 빛에 이름과 소명을 주세요.','여섯째 밤, 이 별을 빼앗으러 지배자가 찾아옵니다.','세 빛의 힘을 모아 다가올 결전에 대비하세요.'][i]}</p>
+    <h2>생명의 탄생</h2><p>${w.adventure?'LIFE CORE　'+w.core+'%　·　탄생에 6%를 씁니다.':['텅 빈 별의 창조주여, 첫 빛에 이름과 소명을 주세요.','여섯째 밤, 이 별을 빼앗으러 지배자가 찾아옵니다.','세 빛의 힘을 모아 다가올 결전에 대비하세요.'][i]}</p>
     <label for="name">이름 <small>최대 8자</small></label>
     <input id="name" type="text" maxlength="8" autocomplete="off" spellcheck="false" placeholder="이름을 지어 주세요" value="${escapeText(ui.name)}">
     <div class="traits">
@@ -113,25 +115,29 @@ function field(w:World,ui:ViewState){
       ${primary('work',`활동 시작　${ui.active.length} / 2`,!ui.active.length)}</footer>`}
   `
 }
+function escSale(w:World){
+  const last=w.journal.at(-1)
+  return escapeText(last??'')+'　·　금화 '+w.gold
+}
 function merchant(w:World) {
   return `<section class="panel narrative">
     <div class="kicker">셋째 밤 · 경계의 상인</div>
     <h2>생명의 값</h2>
     <p>“이 별을 지키려면 힘이 필요하겠지.<br>작은 빛 하나에 금화 ${terms.price}개. 무구 넷을 벼릴 돈이야.”</p>
-    <p class="warning">넘긴 동료는 떠나고, 그 힘은 상인에게 귀속됩니다.</p>
+    <p class="warning">${w.adventure?(w.sold.length?escSale(w):'모두 떠나보낼 수도 있습니다. 결전에서 그들의 사슬을 직접 끊어야 합니다.'):'넘긴 동료는 떠나고, 그 힘은 상인에게 귀속됩니다.'}</p>
     <div class="offers">${w.beings.map((b,i)=>button('offer:'+i,
       icon(b.job)+`<b>${escapeText(b.name)}</b><span>${role[b.job].name} · ${stages[stage(b)]}</span><em>${w.canSell(i)?'거래 검토':b.sold?'계약 완료':'첫 생명 보호'}</em>`,'',!w.canSell(i))).join('')}</div>
-    ${primary('refuse','거래 거절')}
+    ${primary('refuse',w.sold.length?'거래를 마친다':'거래 거절')}
   </section>`
 }
 function eve(w:World) {
   return `<section class="panel narrative">
     <div class="kicker">여섯째 밤 · 최후의 결전</div>
-    <h2>질서의 지배자</h2>
+    <h2>${w.adventure?'심판의 문':'질서의 지배자'}</h2>
     <p>“상인은 내 수많은 얼굴 중 하나일 뿐.<br>창조주여, 네가 키운 생명도 내 질서에 복종할까?”</p>
-    <p class="warning">${w.sold.length?`${escapeText(w.sold[0].name)}의 기척이 사슬 너머에서 느껴집니다.`:'세 동료가 손을 잡고 당신 곁에 섭니다.'}</p>
+    <p class="warning">${w.sold.length?`${w.sold.map(b=>escapeText(b.name)).join(' · ')}의 기척이 사슬 너머에서 느껴집니다.`:'세 동료가 당신 곁에 섭니다.'}</p>
     ${status(w)}${power(w)}
-    <p class="tip">모두의 생명이 하나로 이어집니다.<br>강한 공격은 방어하고, 약한 공격이 올 때 회복하세요.</p>
+    <p class="tip">${w.adventure?`생명 전부 회복 · 에너지 ${25+w.resolve}%로 시작합니다.<br>푸른 예고가 금빛이 될 때 적을 향해 ${w.wasd?'L':'D'} 패리, 붉은 공격은 Space 회피. 갑주가 열리면 즉시 반격하세요.`:'모두의 생명이 하나로 이어집니다.<br>강한 공격은 방어하고, 약한 공격이 올 때 회복하세요.'}</p>
     <div class="actions">${button('forge',icon('forge')+'장비 강화','outline')}${primary('battle','결전 시작')}</div>
   </section>`
 }
@@ -163,6 +169,7 @@ function battle(w:World){
     </div>`
 }
 function ending(w:World, ui:ViewState) {
+  if(w.adventure)return aftermath(w)
   if(w.phase==='choice')return `<section class="panel choice">
     <div class="kicker">지배자의 사슬이 끊어졌다</div><h2>마지막 권능</h2>
     <p>이제 모든 생명의 내일을 내가 정할 수 있다.<br>그러나 이 힘을 놓는다면 나도 사라질 것이다.</p>
@@ -199,7 +206,14 @@ function modal(w:World,ui:ViewState) {
     <p>전사는 공격력을 높이고, 농부는 회복용 식량을 모으고, 광부는 방어력을 높이며 광석을 얻습니다. 매일 금화 1개를 받습니다. 광석과 금화를 합쳐 4개로 장비 하나를 강화하세요.</p>
     <h3>결전</h3><p>세 생명은 하나의 생명력을 공유합니다. 방어는 한 턴의 피해를 막고 다음 공격을 강화합니다. 회복에도 한 턴이 흐릅니다. 유대가 30 이상인 보호 본능 동료는 치명타를 한 번 막아 줍니다.</p>
     ${primary('close','돌아가기')}`
+  if(ui.modal==='map')body=starMap(w)
+  if(w.adventure&&(ui.modal==='help'||ui.modal==='pause'))body=`<h2>${ui.modal==='pause'?'일시정지':'창조주의 길'}</h2>
+    <p>${w.wasd?'WASD 이동 · J 공격 · L 방어 · C 집결 · X 정지':'우클릭 이동 · 좌클릭 공격 · D 방어 · A 집결 · S 정지'}<br>F 상호작용 · 1–3 공명 상대 · Tab DNA · M 지도 · I 소지품</p>
+    <p>Q 돌진 · ${w.wasd?'K':'W'} 동료의 DNA 기술 · E 반격 · R 공명<br>푸른 예고가 금빛이 될 때 방어해 쳐내세요. 붉은 공격은 Space로 피하세요. 궁극기는 에너지가 가득 차면 쓸 수 있습니다.</p>
+    <p>생명을 성장시키거나 장비를 벼리면 행성의 힘이 줄어듭니다. 밤마다 두 동료가 함께 기억을 나누면 유대가 깊어집니다.</p>
+    <div class="actions">${button('settings','설정','outline')}${button('home','타이틀로','outline')}${button('close','계속하기','outline')}</div>`
   if(ui.modal==='forge')body=`<h2>별빛 대장간</h2>${status(w)}
+    ${w.adventure?`<small>LIFE CORE　${w.core}%　·　강화마다 3% 소모${w.phase==='battle'?'　·　결전 중 강화 불가':''}</small>`:''}
     <p>한 번에 광석 4개를 씁니다. 모자란 만큼 금화로 지불합니다.<br>강화는 누적되며 모든 동료가 효과를 공유합니다.</p>
     <div class="offers">
       ${button('gear:blade',icon('warrior')+`<b>별의 칼날 +${w.gear.blade}</b><span>공격 +6</span><em>강화</em>`,'',!w.canForge('blade'))}
@@ -207,16 +221,16 @@ function modal(w:World,ui:ViewState) {
       ${button('gear:blood',icon('heart')+`<b>핏빛 각인 +${w.gear.blood}</b><span class="warning">공격 +10 · 최대 생명 −9</span><em>강화</em>`,'',!w.canForge('blood'))}
     </div>
     ${ui.training?`<div class="training"><b>오늘의 활동 담당</b><div>${w.beings.map((b,i)=>b.sold?'':button('train:'+i,escapeText(b.name),ui.training!.includes(i)?'chosen':'')).join('')}</div><small>일과를 마치면 선택한 동료가 기존 성장과 자원 보상을 받습니다.</small></div>`:''}
-    ${power(w)}<p>가능한 강화 횟수　${Math.floor(w.funds/terms.gearCost)}회</p>${primary('close','돌아가기')}`
+    ${power(w)}<p>가능한 강화 횟수　${w.adventure?(w.canForge('mail')?Math.min(Math.floor(w.core/3),Math.floor(w.funds/4)):0):Math.floor(w.funds/terms.gearCost)}회</p>${primary('close','돌아가기')}`
   if(ui.modal==='sale'){
     const b=w.beings[ui.offer]
-    body=`<h2>돌이킬 수 없는 거래</h2><p>“저 없이도 괜찮겠어요?”　― ${escapeText(b.name)}</p>
+    body=`<h2>돌이킬 수 없는 거래</h2><p>“${w.adventure?['제가 먼저 가서 길을 살필게요. 뒤따라오실 거죠?','저녁은 거르지 마세요. 제 몫도 챙겨 뒀어요.','저 문 닫히면 다시는 못 여는 거죠?','얼마나 먼 곳이에요? 거기서도 집이 보일까요?','…이제 제 이름은 부르지 마세요.'][b.dna.personality]:'저 없이도 괜찮겠어요?'}”　― ${escapeText(b.name)}</p>
       <p>금화 ${terms.price}개를 받고 동료를 떠나보냅니다.<br>이별은 동료들의 신뢰를 낮춥니다.</p>
       <p class="warning">셋째 밤의 선택은 결전에서 되돌아옵니다.</p>
       <div class="actions">${button('close','다시 생각하기','outline')}${primary('sell','계약 체결')}</div>`
   }
   if(ui.modal==='memory')body=dnaPanel(w,ui.listener,ui.action)
-  return `<div class="shade"><section class="panel modal ${ui.modal==='memory'?'dna-modal':''}" role="dialog" aria-modal="true"${ui.modal==='memory'?' aria-labelledby="dna-title"':''}>${round('close','닫기','close')}${body}</section></div>`
+  return `<div class="shade"><section class="panel modal ${ui.modal==='map'?'adventure-map':''} ${ui.modal==='memory'?'dna-modal':''}" role="dialog" aria-modal="true"${ui.modal==='memory'?' aria-labelledby="dna-title"':''}>${round('close','닫기','close')}${body}</section></div>`
 }
 function dnaPanel(w:World,slot:number,action=false){
   const b=w.beings[slot], d=b.dna, v=stats(b), mind=inspect(b), color=affinities[d.affinity]
@@ -240,8 +254,8 @@ function dnaPanel(w:World,slot:number,action=false){
         <p class="memory">“${b.sold?'아직 내 이름을 기억하나요?':memories[d.personality][Math.min(2,stage(b))]}”</p>
         <div class="gene-facts"><span>성격 <b>${personalities[d.personality]} · ${mind.trait}</b></span><span>감정 <b>${mind.mood}</b></span>
           <span>적성 <b>${role[mind.talent].name} · ${traits[d.trait]}</b></span><span>성장 <b>${mind.growth} XP / 활동</b></span></div>
-        <div class="gene-look" data-race="${look.race}" data-element="${look.element}" style="--lineage:${look.auraColor}">
-          ${appearanceNames.race[look.race]} · ${appearanceNames.element[look.element]} · ${appearanceNames.silhouette[look.silhouette]}
+        <div class="gene-look" data-species="${look.species}" data-race="${look.race}" data-element="${look.element}" style="--lineage:${look.auraColor}">
+          ${w.adventure?appearanceNames.species[look.species]:appearanceNames.race[look.race]} · ${appearanceNames.element[look.element]} · ${appearanceNames.silhouette[look.silhouette]}
           <i title="머리카락" style="background:${look.hair}"></i><i title="눈" style="background:${look.eyes}"></i>
           <i title="피부" style="background:${look.skin}"></i><i title="의상" style="background:${look.outfitColor}"></i>
         </div>
@@ -251,7 +265,7 @@ function dnaPanel(w:World,slot:number,action=false){
         ${action?`<div class="gene-ai">${companionInstinct(b,w.party.find(other=>other!==b)??b).explanation}</div>`:''}
         <div class="gene-history"><h3>최근 기억</h3>${mind.history.length?mind.history.map(m=>{
           const other=m.companion===undefined?'':escapeText(w.beings[m.companion].name)
-          return `<div><small>${m.day}일차</small><span>${m.event==='work'?(other?other+'와 함께 활동':'혼자 활동'):
+          return `<div><small>${m.day}일차</small><span>${m.event==='talk'?escapeText(m.line??'모닥불 곁의 대화'):m.event==='work'?(other?other+'와 함께 활동':'혼자 활동'):
             m.event==='rest'?'별빛 아래서 휴식':m.event==='sold'?'상인에게 넘겨짐':other+'와 이별'}</span></div>`
         }).join(''):'<p>함께 보낼 첫날을 기다립니다.</p>'}</div>
       </div>
@@ -260,7 +274,9 @@ function dnaPanel(w:World,slot:number,action=false){
 }
 export function view(w:World,ui:ViewState,phase=w.phase,actionBody?:string) {
   let body:string
-  switch(phase){
+  if(actionBody)body=actionBody
+  else if(w.adventure&&phase==='dusk')body=night(w)
+  else switch(phase){
     case 'title':body=title(ui); break
     case 'birth':body=birth(w,ui);break
     case 'field': case 'dusk':body=field(w,ui);break
@@ -269,6 +285,5 @@ export function view(w:World,ui:ViewState,phase=w.phase,actionBody?:string) {
     case 'battle':body=battle(w);break
     default:body=ending(w,ui)
   }
-  if(actionBody)body=actionBody
   return `<div class="screen ${actionBody?'action-screen':phase+'-screen'}" ${ui.modal?'inert':''}>${body}${toolbar(w,ui)}</div>${ui.modal?modal(w,ui):''}`
 }
