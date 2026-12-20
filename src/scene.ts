@@ -335,7 +335,7 @@ export class Vista extends Scene {
         }
         this.lastSale=w.sold.length
       }
-    }else if(p==='ending'){
+    }else if(p==='ending'&&!(w.adventure&&w.ending==='freedom')){
       w.party.forEach((b,i)=>this.being(b,246+186*i,615,i===0?.93:.71))
     }
   }

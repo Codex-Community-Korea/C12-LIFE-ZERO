@@ -61,20 +61,22 @@ export function starMap(w:World){
     ${button('close','돌아가기　M')}`
 }
 export function aftermath(w:World){
-  const footer=['You created life.<br>Then took its freedom away.','To love life is sometimes to let it go.','당신은 생명을 만들었다.<br>생명은 당신에게 가족이 무엇인지 가르쳐 주었다.']
+  const footer=['이름이 있던 자리에 전투력을 적었다.<br>다시 내 목소리만 남았다.','세 이름을 불러 보았다.<br>기록에는 목소리가 없었다.','당신은 생명을 만들었다.<br>생명은 당신에게 가족이 무엇인지 가르쳐 주었다.']
   const i=['control','freedom','rescue'].indexOf(w.ending!)
-  if(w.phase==='signal')return `<section class="signal harvest"><div class="kicker">LIFE CORE　0.00%</div><h2>다른 별에서도 답이 왔다.</h2>
-    <p>그곳엔 생명의 힘도, 이미 살아가는 이들도 있다.<br>함께 살아갈 것인가. 그들의 빛을 가져올 것인가.</p>
+  if(w.phase==='signal')return `<section class="signal harvest"><div class="kicker">새로운 행성　·　생명 에너지 감지</div>
+    <h2>${['저 별의 힘으로 내 영토를 넓히겠다.','세 아이의 DNA로 다음 세대를 빚는다.','이번에도, 함께 자라자.'][i]}</h2>
+    <p>최초의 행성은 죽었다.<br>하지만 생명의 이야기는 끝나지 않았다.<br>새로운 행성, 새로운 진화.<br>이번에는 생명을 지킬 것인가, 이용할 것인가.</p>
     <h3>LIFE ZERO II — THE LIFE HARVESTER</h3>${button('restart','처음으로')}</section>`
-  if(w.phase==='choice')return `<section class="panel choice"><small>코어　${w.core}%</small><h2>마지막 권능</h2>
-    <p>${w.core?'이 별을 지키려면 남은 빛을 모두 써야 한다.':'별의 심장이 마지막으로 한 번 뛰었다.'} 이곳에선 다시 생명을 만들 수 없다.</p>
-    <p>이 별의 마지막 하루를 누구의 뜻으로 남길까?</p>
-    ${button('control','모든 생명의 운명을 정한다')}${button('free','각자의 길을 선택하게 한다')}</section>`
+  if(w.phase==='choice')return `<section class="panel choice last-choice"><small>LIFE CORE　0.00%</small><h2>마지막 권능</h2>
+    <p>상인이 쓰러지며 별의 마지막 힘도 사라졌다.<br>이곳에 남은 생명은 곧 숨을 거둔다.</p>
+    ${button('control','<b>내 뜻을 따르게 한다</b><small>생명의 힘을 대대로 물려주고 다른 별을 지배한다.</small>')}
+    ${button('free',w.bonded?'<b>떠날 자유를 준다</b><small>함께 자란 세 동료가 새 별로 동행할지 스스로 정한다.</small>':'<b>자유를 주고 혼자 떠난다</b><small>남은 생명은 죽는다. DNA를 간직해 다음 세대를 빚는다.</small>')}
+    </section>`
   if(i<0)return `<section class="panel narrative"><h2>빛이 꺼진 자리</h2><p>푸른 예고가 금빛으로 변할 때 적을 향해 ${w.wasd?'L':'D'}로 쳐내세요. 붉은 공격은 Space로 피하세요.</p>
     <p>두 번째 형태부터 두 번 연속 받아넘기거나 가까이서 피하면 갑주가 열립니다.</p>
     ${button('retry','결전 다시 도전')}${button('restart','처음으로')}</section>`
-  return `<section class="panel narrative"><div class="kicker">${i===2?'TRUE ENDING':'ENDING 0'+(i+1)}</div>
-    <h2>${['THE GOD','THE FREEDOM','THE FIRST FAMILY'][i]}</h2>
-    <p>${footer[i]}</p><small>${w.sold.length?'계약서에 남은 이름　'+w.sold.map(b=>esc(b.name)).join(' · '):'세 빛을 품은 채 맞은 새벽'}</small>
+  return `<section class="panel narrative"><div class="kicker">${i===2? 'TRUE ENDING':'ENDING 0'+(i+1)}　·　${['신','유산','최초의 가족'][i]}</div>
+    <h2>${['THE GOD','THE LEGACY','THE FIRST FAMILY'][i]}</h2>
+    <p>${footer[i]}</p><small>${w.sold.length?'계약서에 남은 이름　'+w.sold.map(b=>esc(b.name)).join(' · '):'첫 세대　'+w.beings.map(b=>esc(b.name)).join(' · ')}</small>
     ${button('cinema','다시 보기')}${button('signal','먼 별의 신호')}</section>`
 }

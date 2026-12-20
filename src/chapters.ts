@@ -3,6 +3,7 @@ import { appearance, appearanceNames } from './dna-appearance.ts'
 import { adventureExpeditions } from './expeditions.ts'
 import { openingEnergy } from './combat-values.ts'
 import { growthParty } from './journey.ts'
+import { upgradeButton } from './workshop.ts'
 import { icon } from './icons.ts'
 import { subject, withName } from './korean.ts'
 import { escapeText as esc } from './view.ts'
@@ -28,7 +29,12 @@ function handprints(w:World):Chapter {
     answers:[{label:'문이 열릴 때까지 손을 잡는다',trust:15,record:memory+' 이번에는 손을 놓지 않았다.'},alone]}
   const venture=clever?{label:'숨은 홈에 빛을 비춘다',energy:together?5:4,record:subject(name)+' 손금처럼 가느다란 틈에서 빛을 꺼냈다.'}:
     {label:bold?'먼저 나선 동료를 믿는다':'손을 포개 함께 민다',charge:(bold?12:8)+(together?4:0),trust:bold?4:8,record:memory}
-  return {title,speaker,line:clever?'“보세요. 손금 사이에 작은 별이 숨어 있어요.”':bold?'“이번엔 제가 먼저 갈게요. 제 발자국만 밟으세요.”':'“제 손이 딱 맞아요. 당신 손을 그 위에 얹어 볼래요?”',
+  const wish=clever?'“저 홈이 뭔지 알아내고 싶어요. 빛을 좀 빌려줄래요?”':
+    bold?'“이번엔 제가 먼저 갈게요. 제 발자국만 밟으세요.”':
+    dna.personality===2?'“혼자 밀면 금이 갈 거예요. 제 손 위에 손을 얹어 주세요.”':
+    '“손을 포개면 우리 흔적이 남겠죠? 나중에 다시 보러 와요.”'
+  const recall=lost?'돌문 앞에서 한참 동안 빈자리를 바라봤다.':together?'내가 손을 내밀기도 전에 작은 손이 먼저 다가왔다.':'작은 손 하나가 돌문의 손자국을 더듬었다.'
+  return {title,speaker,line:recall+'\n'+wish,
     answers:[venture,{label:'손바닥에 서로의 이름을 쓴다',trust:12,record:withName(name)+' 서로의 손에 이름을 썼다. 지워져도 읽을 수 있게.'}]}
 }
 
@@ -36,11 +42,15 @@ function story(w:World):Chapter|undefined {
   if(!w.adventure||w.phase!=='field'||w.visiting)return
   const scene=(title:string,line:string,label:string,record:string)=>({title,line,answers:[{label,record}]})
   switch(w.day){
-    case 1:return scene('세 개의 첫 숨','별의 빛을 나누자, 서로 다른 세 목소리가 나를 불렀다.','함께 첫밤을 보낸다','처음으로 세 이름을 불렀다. 별빛 셋이 내 곁에 잠들었다.')
-    case 3:return scene('이름에 매겨진 값','“이 아이 하나면 검을 네 번 벼릴 힘을 주지. 거래는 자네 뜻이야.”','상인의 제안을 듣는다','상인의 장부에는 우리 이름 옆에 값이 적혀 있었다.')
+    case 1:return scene('세 개의 첫 숨','이 별의 마지막 봄을 함께 기억할 누군가가 있었으면 했다.\n별의 심장인 코어에서 빛을 나누자, 세 목소리가 내 노래를 따라 불렀다.','함께 첫밤을 보낸다','처음으로 세 이름을 불렀다. 별빛 셋이 내 곁에 잠들었다.')
+    case 3:return scene('이름에 매겨진 값','상인　“이름은 됐네. 무게만 달면 돼.”\n저울이 기울자, 내 손을 잡은 작은 손에 힘이 들어갔다.','상인의 제안을 듣는다','상인의 장부에는 우리 이름 옆에 값이 적혀 있었다.')
     case 4:return handprints(w)
-    case 5:return scene('별이 저무는 동안',w.party.length?'“우리 키가 자란 만큼 별은 작아지는 거예요?”':'세 아이가 누웠던 자리에 풀 한 포기 남지 않았다.',w.party.length?'함께 성장한다':'밤을 보낸다','별이 저무는 동안 새벽을 맞을 준비를 했다.')
-    case 6:return scene('마지막 밤',w.sold.length?'심판의 문 너머로 '+w.sold.map(b=>b.name).join(', ')+'의 목소리가 들린다. “제 이름, 아직 기억하세요?”':'별의 심장이 멎어 간다. 문 너머에서 상인의 등불이 한 번 깜빡였다.','심판의 문으로 간다','별의 마지막 밤, 심판의 문 앞에 섰다.')
+    case 5:return scene('별이 저무는 동안',(w.party.length?'“우리 키가 자란 만큼 별은 작아지는 거예요?”':'세 아이가 누웠던 자리에 풀 한 포기 남지 않았다.')+
+      '\n탄생과 성장에 쓴 빛은 돌아오지 않는다. 결전이 끝나면 남은 빛도 다할 것이다.',
+      w.growthCost(growthParty(w))?'함께 성장한다':'밤을 보낸다','별이 저무는 동안 새벽을 맞을 준비를 했다.')
+    case 6:return scene('마지막 밤',(w.sold.length?'문 너머에서 들리는 목소리. “제 이름, 아직 기억하세요?”':'어둠 속에서 상인의 등불만 점점 밝아졌다.')+
+      '\n코어가 멎으면 이 별에선 누구도 살 수 없다. 우리 운명까지 상인에게 넘겨줄 순 없다.',
+      '심판의 문으로 간다','별의 마지막 밤, 심판의 문 앞에 섰다.')
   }
 }
 
@@ -66,6 +76,7 @@ function portrait(w:World,b:Being){
   return `<div class="chapter-life" style="--aura:${look.auraColor}">
     <canvas class="echo-face" data-slot="${w.beings.indexOf(b)}" width="284" height="274"></canvas>
     <b>${esc(b.name)}</b><small>${personalities[b.dna.personality]} ${appearanceNames.species[look.species]}</small>
+    ${w.day===1?`<small class="chapter-gene">DNA · ${appearanceNames.element[look.element]}　${esc(b.dna.genes.id)}</small>`:''}
   </div>`
 }
 
@@ -97,19 +108,20 @@ export function chapterCard(w:World){
   if(!chapter)return ''
   const actions=chapter.answers.map((a,i)=>choice(w,chapter,a,i)).join('')
   if(!actions)return ''
-  const cast=w.day===1?w.party:chapter.speaker?[chapter.speaker]:[]
+  const cast=w.day===1||w.day===3?w.party:chapter.speaker?[chapter.speaker]:w.day===5?w.party.slice(0,1):[]
   const hint=w.day===3?'판매 시 한 명당 생명 에너지 +'+terms.price+'　·　팔린 동료는 결전에서 적으로 돌아옵니다':
-    w.day===5?'장비 강화에 생명 에너지 '+terms.gearCost+'와 코어 '+w.forgeCost.core+'%가 필요합니다.':''
+    w.day===6&&w.sold.length?'계약서에 남은 이름　'+esc(w.sold.map(b=>b.name).join(' · ')):''
   return `<div class="shade chapter-shade" data-day="${w.day}">
     <section class="modal chapter-card" role="dialog" aria-modal="true" aria-labelledby="chapter-title">
       <small class="chapter-region">${w.day}일차　·　${adventureExpeditions[w.day-1].name}</small>
       <h2 id="chapter-title">${chapter.title}</h2>
-      ${cast.length?`<div class="chapter-cast">${cast.map(b=>portrait(w,b)).join('')}</div>`:''}
+      ${cast.length?`<div class="chapter-cast">${cast.map(b=>portrait(w,b)).join('')}</div>`:
+        `<div class="chapter-core" style="--remaining:${w.core}%">코어 <b>${w.core}%</b></div>`}
       <p>${esc(chapter.line)}</p>
       ${hint?`<small class="chapter-hint">${hint}</small>`:''}
       <div class="chapter-actions">${actions}</div>
       <div class="chapter-more">
-        ${w.day===5?`<button data-act="forge">${icon('forge')}장비 강화</button>`:''}
+        ${upgradeButton(w)}
         <button data-act="explore"><kbd>Esc</kbd>직접 탐색하기</button>
       </div>
     </section></div>`

@@ -19,6 +19,12 @@ export type Beat = {
 
 const credits = { control: 'THE GOD', freedom: 'THE FREEDOM', rescue: 'THE FIRST FAMILY' }
 
+const adventureCredits = {
+  control: {title:'신', credit:'THE GOD'},
+  freedom: {title:'유산', credit:'THE LEGACY'},
+  rescue: {title:'최초의 가족', credit:'THE FIRST FAMILY'},
+}
+
 function beats(world: World): Beat[] {
   const first = world.beings[0]
   const companions = world.party
@@ -72,24 +78,35 @@ function lastNight(world: World): Beat[] {
   const names = sold.map(b => b.name).join(' · ')
   const freed = world.actionSoldGroup?.filter(actor => actor.state === 'rescued')
     .map(actor => world.beings[actor.slot].name)
+  const lastTalk = party.flatMap(b => b.memories).findLast(m => m.event==='talk' && m.line)?.line
   const memory: Beat = sold.length ? {
     seconds: 5, tone: 'echo', memory: true, cast: sold, speaker: '셋째 날의 계약',
-    line: names + '\n동전 소리에 묻혀, 작별 인사를 듣지 못했다.',
+    line: names + '\n장부를 덮었다. 놓아 버린 손의 온기가 아직 남아 있었다.',
   } : {
     seconds: 5, tone: 'echo', memory: true, cast: [{...first, xp:0}], speaker: first.name,
     line: world.journal[0] || '“' + whispers[0] + '”',
   }
-  const echo: Beat = {
-    seconds: 5, tone: 'echo', memory: true, cast: party.map(b => ({...b, xp:0})),
-    speaker: '함께 걸었던 길', line: world.journal[1] || '우리의 첫날은 발자국을 세는 일로 시작했다.',
+  const echo: Beat = sold.length ? {
+    seconds:5, tone:'echo', memory:true, speaker:'마지막 사슬', cast:sold,
+    line:freed?.length ? freed.join(' · ') + '\n내가 이름을 불러 사슬을 풀어 주던 순간, 눈이 마주쳤다.' :
+      '계약서의 이름을 지워 보았다.\n그날의 이별까지 지워지지는 않았다.',
+  } : {
+    seconds: 5, tone: 'echo', memory: true, cast: party,
+    speaker: '함께 걸었던 길', line: lastTalk || world.journal[1] || '우리의 첫날은 발자국을 세는 일로 시작했다.',
   }
+  const nextWorld = world.ending==='rescue'
+    ? '새 행성에서 세 아이가 함께 자랄 집을 고른다.'
+    : world.ending==='control'
+    ? '저 별의 힘을 거두면 더 강한 군대를 빚을 수 있다.'
+    : '간직한 DNA로 저 별에서 더 강한 다음 세대를 빚으려 한다.'
   const signal: Beat[] = [
     {seconds: 6, tone:'night', shot:'zero', heading:'LIFE CORE: 0.00%',
-      line:'사슬이 끊어지자 끝까지 별을 붙들던 힘도 흩어졌다.\n이곳에선 다시 생명을 빚을 수 없다.'},
+      line:world.ending==='rescue' ? '첫 행성의 마지막 빛이 꺼졌다.\n우리는 각자의 DNA와 함께한 기억, 서로의 이름을 품고 별을 떠났다.' :
+        '첫 행성의 마지막 빛이 꺼졌다.\n그곳에 더는 어떤 생명도 살 수 없다.'},
     {seconds: 5, tone:'signal', shot:'signal', heading:'새로운 생명 신호',
-      line:'새로운 힘을 찾아 나선 길에, 다른 별의 심장이 잡혔다.\n그 위에서 수많은 심장이 함께 뛰고 있었다.'},
-    {seconds: 5, tone:'signal', shot:'harvest', heading:'LIFE ZERO II — THE LIFE HARVESTER',
-      line:'그들과 함께 살아갈 것인가.\n그 별의 생명을 거둘 것인가.'},
+      line:'생명 에너지가 가득한 행성. 이미 누군가 살고 있다.\n'+nextWorld},
+    {seconds: 7, tone:'signal', shot:'harvest', heading:'LIFE ZERO II — THE LIFE HARVESTER',
+      line:'최초의 행성은 죽었다.\n하지만 생명의 이야기는 끝나지 않았다.\n새로운 행성, 새로운 진화.\n이번에는 생명을 지킬 것인가, 이용할 것인가.'},
   ]
   if(world.ending==='rescue') return [
     memory,
@@ -104,23 +121,21 @@ function lastNight(world: World): Beat[] {
   if(world.ending==='control') return [
     memory,
     {seconds:5, tone:'night', shot:'creator', speaker:'창조주', line:'이제 누구도 길을 잃지 않을 거야.\n내가 모든 길을 정해 줄 테니까.'},
-    {seconds:5, tone:'night', cast:party, line:party.length ? '걷자고 하자 같은 발로 첫발을 뗐다.\n멈추자고 하자 숨소리도 멎었다.' : '비어 버린 정원에 바람을 불렀다.\n내가 시킨 만큼만 나뭇잎이 흔들렸다.'},
+    {seconds:5, tone:'night', cast:party.length?party:undefined, line:party.length ? '걷자고 하자 한 치의 망설임도 없이 걸었다.\n멈추자고 하자 숨까지 참았다.' : '비어 버린 정원에 바람을 불렀다.\n내가 시킨 만큼만 나뭇잎이 흔들렸다.'},
     echo,
-    {seconds:5, tone:'night', shot:'creator', speaker:'창조주', line:'오늘은 뭘 하고 싶니?'},
-    {seconds:5, tone:'night', cast:party, line:'오래전처럼, 세상에는 내 목소리만 남았다.'},
+    {seconds:5, tone:'night', shot:'creator', speaker:'창조주', line:'한 세대의 힘을 다음 세대에 물려줘.\n새 행성을 차지할 때마다 더 강해져야 해.'},
+    {seconds:5, tone:'night', cast:party.length?party:undefined, line:'이름이 있던 자리에 전투력을 적었다.\n세상에는 다시 내 목소리만 남았다.'},
     {seconds:5, tone:'night', heading:credits.control, line:'You created life.\nThen took its freedom away.'},
     ...signal,
   ]
   return [
     memory,
-    {seconds:5, tone:'night', shot:'creator', speaker:'창조주', line:'내 목소리가 닿지 않는 곳까지 가도 좋아.'},
-    {seconds:5, tone:'dawn', cast:party, line:party.length ? '내가 가리킨 적 없는 길로 첫 발자국이 찍혔다.' : '오던 길을 거슬러 올라가,\n계약서에 적힌 세 이름을 지웠다.'},
-    sold.length ? {seconds:5, tone:'echo', memory:true, speaker:'마지막 사슬', cast:sold,
-      line:freed?.length ? freed.join(' · ') + '\n이름을 부를 때 돌아본 얼굴을 기억한다.' :
-      '사슬을 끊어도 거래는 지워지지 않는다. 그 길의 끝을 더는 내가 정하지 않기로 했다.'} : echo,
-    {seconds:5, tone:'dawn', shot:'creator', speaker:'창조주', line:'네가 먼저 보고 싶은 게 있으면,\n그걸 보러 가.'},
-    {seconds:5, tone:'dawn', line:'더 이상 발자국을 세지 않았다.\n처음으로, 바람이 가는 대로 풀잎이 누웠다.'},
-    {seconds:5, tone:'dawn', heading:credits.freedom, line:'To love life is sometimes to let it go.'},
+    {seconds:5, tone:'night', shot:'creator', speaker:'창조주', line:'이제 너희는 자유야.\n난 이 별을 떠나지만, 너희가 갈 길은 정하지 않을게.'},
+    {seconds:5, tone:'night', cast:party.length?party:undefined, line:party.length ? '내가 떠날 때까지 손을 흔들어 주었다.\n기다려 달라는 말은 차마 못 했다.' : '대답은 들리지 않았다.\n나는 세 이름을 송신기에 남기고 혼자 떠났다.'},
+    echo,
+    {seconds:5, tone:'night', shot:'zero', speaker:'마지막 교신', line:'별은 더 이상 생명을 지탱할 수 없었다.\n그곳에 남겨진 생명은 모두 숨을 거뒀다.'},
+    {seconds:5, tone:'night', shot:'creator', speaker:'창조주', line:'세 아이의 DNA를 간직했다.\n다음 세대는 이 아이들보다 강하게 태어나도록.'},
+    {seconds:5, tone:'night', heading:adventureCredits.freedom.credit, line:'세 이름을 불러 보았다.\n기록에는 목소리가 없었다.'},
     ...signal,
   ]
 }
@@ -161,7 +176,8 @@ export function playCinema(
   const ending = world.ending
   if (!ending || ending === 'defeat') return () => {}
   return playSequence(host, world.adventure ? lastNight(world) : beats(world), {
-    label: epilogues[ending].title, credit: credits[ending], ending,
+    ending, label: world.adventure ? adventureCredits[ending].title : epilogues[ending].title,
+    credit: world.adventure ? adventureCredits[ending].credit : credits[ending],
     creator: world.adventure ? world.creator : undefined,
   }, paint, audio, done)
 }

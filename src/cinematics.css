@@ -276,3 +276,12 @@
 @media (prefers-reduced-motion: reduce) {
   .first-life-film[data-shot="birth"] .cinema-sun i { translate: var(--dx) var(--dy); }
 }
+
+.adventure .last-choice { width: 784px; gap: 24px; }
+.adventure .last-choice>small { letter-spacing: 4px; color: #ffccaf; }
+.adventure .last-choice>button { flex-direction: column; align-items: start; gap: 6px; padding: 21px 24px; text-align: left; }
+.adventure .last-choice>button[data-act="control"] b { color: #ffc6a8; }
+.adventure .last-choice>button[data-act="free"] b { color: #97ebd9; }
+.adventure .last-choice>button small { color: #e2e4f4; }
+.first-life-film[data-ending="control"][data-tone="night"] .cinema-world { filter: sepia(.8) hue-rotate(315deg) saturate(1.8) brightness(.57); }
+.first-life-film[data-ending="freedom"][data-tone="night"] .cinema-world { filter: grayscale(.87) brightness(.57); }

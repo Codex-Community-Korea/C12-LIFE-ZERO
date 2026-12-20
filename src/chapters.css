@@ -5,8 +5,25 @@
   backdrop-filter:blur(3px);
 }
 .chapter-shade[data-day="1"] {--light:#aff7e7}
+.chapter-shade[data-day="3"] {--light:#ffce80}
 .chapter-shade[data-day="4"] {--light:#c6c1ff}
+.chapter-shade[data-day="5"] {--light:#f9ae98}
 .chapter-shade[data-day="6"] {--light:#ffb291}
+.chapter-shade::before {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 34%,color-mix(in srgb,var(--light) 24%,transparent),transparent 67%);
+}
+.chapter-core {
+  position:relative;display:grid;align-content:center;width:154px;aspect-ratio:1;
+  margin:24px auto 0;color:var(--light);font-size:20px;
+  background:radial-gradient(closest-side,#080d1e 75%,color-mix(in srgb,var(--light) 22%,transparent) 94%,transparent);
+}
+.chapter-core::before {
+  content:"";position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(var(--light) var(--remaining),#fff4 0);
+  mask-image:radial-gradient(closest-side,transparent 93%,black 95%);
+}
+.chapter-core b {font:36px var(--serif)}
 .chapter-card.modal {
   position:absolute;
   width:1420px;
@@ -21,14 +38,15 @@
 .chapter-region::before,.chapter-region::after {content:"";height:1px;width:100px;background:linear-gradient(90deg,transparent,currentColor)}
 .chapter-region::after {rotate:180deg}
 .chapter-card h2 {margin:12px 0;font-size:54px;letter-spacing:5px}
-.chapter-card.modal p {font:30px/1.5 var(--serif);max-width:1080px;color:#fff7e9;margin:21px auto 0;text-wrap:balance}
+.chapter-card.modal p {font:29px/1.5 var(--serif);max-width:1160px;color:#fff7e9;margin:18px auto 0;text-wrap:balance;white-space:pre-line}
 .chapter-hint {display:block;color:var(--light);margin-top:10px;font-size:23px}
 .chapter-cast,.chapter-actions,.chapter-more {display:flex;align-items:stretch;justify-content:center}
 .chapter-cast {gap:14px}
 .chapter-life {width:252px;display:grid;justify-items:center;background:radial-gradient(closest-side at 50% 41%,color-mix(in srgb,var(--aura) 19%,transparent),transparent)}
 .chapter-life .echo-face {width:150px;filter:drop-shadow(0 0 13px color-mix(in srgb,var(--aura) 40%,transparent))}
 .chapter-life b {font:29px var(--serif);color:var(--aura);margin:2px 0 5px}
-.chapter-actions {gap:16px;margin:30px auto 12px}
+.chapter-gene {font-size:18px;color:var(--aura);margin-top:4px;letter-spacing:.4px}
+.chapter-actions {gap:16px;margin:22px auto 12px}
 .chapter-go {flex-direction:column;gap:6px;padding:18px 24px;min-width:520px;max-width:599px;color:var(--pale);text-shadow:inherit}
 .chapter-go:first-child {background:linear-gradient(120deg,#61442990,#2c2333e6);border-color:var(--gold)}
 .chapter-go b {display:flex;align-items:center;gap:13px;font-size:26px}
@@ -36,13 +54,19 @@
 .chapter-go small {font-size:20px;line-height:1.35;text-wrap:balance;color:#dce4fa}
 .chapter-card kbd {font:600 18px/1.6 system-ui;padding:0 10px;border:1px solid currentColor;border-radius:5px}
 .chapter-more {gap:10px}
-.chapter-more button {padding:12px 20px;font-size:22px;color:#d8ddeb;background:none;border-color:transparent}
-.chapter-more button[data-act=forge] {border-color:var(--line);color:var(--gold)}
+.chapter-more button[data-act=explore] {padding:12px 20px;font-size:22px;color:#d8ddeb;background:none;border-color:transparent}
 @media (prefers-reduced-motion:no-preference) {
+  #game:has(.chapter-shade) #world {animation:chapter-drift 7s ease-out both}
+  .chapter-shade::before {animation:chapter-dawn 7s ease-out both}
+  .chapter-shade:is([data-day="5"],[data-day="6"])::before {animation-direction:reverse}
   .chapter-card {animation:chapter-reveal .32s ease-out}
+  .chapter-core {animation:chapter-pulse 2.2s ease-in-out infinite alternate}
   .chapter-life .echo-face {animation:chapter-breathe 2.2s ease-in-out infinite alternate}
   .chapter-life:nth-child(2) .echo-face {animation-delay:-1.4s}
   .chapter-life:nth-child(3) .echo-face {animation-delay:-.7s}
 }
 @keyframes chapter-reveal {from {opacity:.1;translate:0 12px}}
 @keyframes chapter-breathe {to {translate:0 -6px}}
+@keyframes chapter-drift {from {scale:1.12;translate:2% -2%}}
+@keyframes chapter-dawn {from {opacity:.1;translate:0 11%}}
+@keyframes chapter-pulse {to {filter:drop-shadow(0 0 10px var(--light))}}

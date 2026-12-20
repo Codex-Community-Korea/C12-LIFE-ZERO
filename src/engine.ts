@@ -323,7 +323,8 @@ export class World {
     return {ore,gold:terms.gearCost-ore,core:this.adventure?3:0}
   }
   canForge(item: Gear) {
-    return (!this.adventure||this.core>=this.forgeCost.core) && (this.phase === 'field' || this.phase === 'eve') && this.funds >= terms.gearCost &&
+    const available=this.phase==='field'||this.phase==='eve'||this.adventure&&['dusk','merchant','battle'].includes(this.phase)
+    return available && this.core>=this.forgeCost.core && this.funds >= terms.gearCost &&
       (item !== 'blood' || this.power.life > 40)
   }
   forge(item: Gear) {
@@ -332,6 +333,8 @@ export class World {
     this.ore-=cost.ore
     this.gold-=cost.gold
     this.gear[item]++
+    // A retry restores phase drains, but the upgraded gear and its cost persist.
+    if(this.adventure&&this.phase==='battle')this.battleCore=(this.battleCore??this.core)-cost.core
     this.core-=cost.core
   }
   enterBattle() {
@@ -415,6 +418,7 @@ export class World {
     if (this.phase !== 'battle') return
     if (won) {
       this.enemy = 0
+      if(this.adventure)this.core=0
       this.phase = 'choice'
     } else {
       this.hp = 0

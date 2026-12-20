@@ -46,7 +46,7 @@ test('The First Life · settings, both Creator options and skippable opening', a
 
 const endings = [
   { route: 'control', title: 'THE GOD', sold: [0], quote: 'You created life. Then took its freedom away.' },
-  { route: 'freedom', title: 'THE FREEDOM', sold: [0, 1, 2], quote: 'To love life is sometimes to let it go.' },
+  { route: 'freedom', title: 'THE LEGACY', sold: [0, 1, 2], quote: '세 이름을 불러 보았다. 기록에는 목소리가 없었다.' },
   { route: 'rescue', title: 'THE FIRST FAMILY', sold: [], quote: '당신은 생명을 만들었다. 생명은 당신에게 가족이 무엇인지 가르쳐 주었다.' },
 ] as const
 
@@ -66,9 +66,8 @@ function beforeFilm(route: string, sold: readonly number[]) {
   }
   world.enterBattle()
   world.finishActionBattle(true)
-  world.choose(route === 'control')
-  expect(world.ending).toBe(route)
-  expect(world.core).toBe(0)
+  expect(world.phase).toBe('choice')
+  if(route!=='control')expect(world.bonded).toBe(route==='rescue')
   return world
 }
 
@@ -81,6 +80,13 @@ for (const { route, sold, title, quote } of endings) {
       {key:checkpoint, save:JSON.stringify(world.snapshot())})
     await page.goto(url)
     await button(page, 'continue').click()
+    const choice = page.locator('.last-choice')
+    await expect(choice).toContainText('0.00%')
+    await expect(button(page,'free')).toContainText(world.bonded?'동행':'DNA')
+    await expect(button(page,'control')).toContainText('지배')
+    await page.screenshot({path:info.outputPath(route+'-choice.jpg')})
+    await button(page,route==='control'?'control':'free').click()
+    expect(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!).state.core,checkpoint)).toBe(0)
     const film = page.locator('.first-life-film')
     const cast = film.locator('.cinema-cast')
     const lines: string[] = []
@@ -109,11 +115,22 @@ for (const { route, sold, title, quote } of endings) {
         })).toBe(true)
         await page.screenshot({path:info.outputPath('reunion.jpg')})
       }
-      if(beat===7)await expect(film.locator('p')).toHaveText(quote)
+      if(beat===5&&route==='freedom')await expect(film).toContainText('숨을 거뒀다')
+      if(beat>=5&&route==='freedom')await expect(cast.locator('canvas')).toHaveCount(0)
+      if(beat===5&&route==='control')await expect(film).toContainText('다음 세대')
+      if(beat===7){
+        await expect(film.locator('p')).toHaveText(quote)
+        await expect(film.locator('h2')).toHaveText(title)
+        await page.screenshot({path:info.outputPath(route+'-ending.jpg')})
+      }
       if(beat===8)await expect(film).toContainText('LIFE CORE: 0.00%')
-      if(beat===9)await expect(film).toContainText('새로운 생명 신호')
+      if(beat===9){
+        await expect(film).toContainText('새로운 생명 신호')
+        await expect(film).toContainText(route==='control'?'군대':route==='freedom'?'DNA':'함께 자랄 집')
+      }
       if(beat===10){
         await expect(film).toContainText('LIFE ZERO II — THE LIFE HARVESTER')
+        await expect(film).toContainText('이번에는 생명을 지킬 것인가, 이용할 것인가.')
         await page.screenshot({path:info.outputPath('harvester.jpg')})
       }
       await page.keyboard.press('Enter')

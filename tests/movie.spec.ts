@@ -46,7 +46,8 @@ test('opening uses master volume, plays in sync and ends at birth without replay
   await toggle.click()
   await expect(movie.locator('audio')).toHaveJSProperty('muted',true)
   await volume.fill('45')
-  await expect(movie.locator('audio')).toHaveJSProperty('paused',true)
+  await expect(movie.locator('audio')).toHaveJSProperty('paused',false)
+  await expect(movie.locator('audio')).toHaveJSProperty('muted',true)
   await toggle.click()
   await playback(page,'opening',.45)
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('life-zero:settings')!).volume)).toBe(45)
@@ -118,5 +119,62 @@ test('missing video or denied play never blocks the next scene',async({page})=>{
     HTMLVideoElement.prototype.play=()=>Promise.reject(new DOMException('blocked','NotAllowedError'))
   })
   await start(page)
+  await expect(button(page,'birth')).toBeVisible()
+})
+
+test('late unmute and repeated playing events never replay a finished line',async({page})=>{
+  await start(page)
+  const movie=await playback(page,'opening',.7)
+  const voice=movie.locator('audio')
+  const video=movie.locator('video')
+  const toggle=movie.locator('[data-movie-mute]')
+  await voice.evaluate(a=>{
+    const original=a.play.bind(a)
+    a.dataset.plays='0'
+    a.play=()=>{a.dataset.plays=String(Number(a.dataset.plays)+1);return original()}
+  })
+  await toggle.click()
+  await expect.poll(()=>video.evaluate(v=>v.currentTime),{timeout:9000,intervals:[100]}).toBeGreaterThan(7.65)
+  await toggle.click()
+  await video.evaluate(v=>v.dispatchEvent(new Event('playing')))
+  await expect(voice).toHaveAttribute('data-plays','0',{timeout:350})
+  await expect(voice).toHaveJSProperty('paused',true)
+  await expect(button(page,'birth')).toBeVisible()
+})
+
+test('one narration per opening across pause, skip, replay and uninterrupted playback',async({page})=>{
+  await page.addInitScript(()=>{
+    const play=HTMLAudioElement.prototype.play
+    HTMLAudioElement.prototype.play=function(){
+      if(this.closest('.movie')){
+        this.dataset.calls=String(Number(this.dataset.calls??0)+1)
+        if(this.currentTime<.1)this.dataset.starts=String(Number(this.dataset.starts??0)+1)
+      }
+      return play.call(this)
+    }
+  })
+  await start(page)
+  const movie=await playback(page,'opening',.7)
+  const voice=movie.locator('audio')
+  const video=movie.locator('video')
+  const audio=await voice.elementHandle()
+  await video.evaluate(v=>v.pause())
+  await expect(voice).toHaveJSProperty('paused',true)
+  const paused=await voice.evaluate(a=>a.currentTime)
+  await page.waitForTimeout(250)
+  expect(await voice.evaluate(a=>a.currentTime)).toBeCloseTo(paused,1)
+  await video.evaluate(v=>v.play())
+  await playback(page,'opening',.7)
+  await video.evaluate(v=>{for(let i=0;i<4;i++)v.dispatchEvent(new Event('playing'))})
+  await expect(voice).toHaveAttribute('data-starts','1')
+  await expect(voice).toHaveAttribute('data-calls','2')
+  await page.keyboard.press('Escape')
+  await expect(button(page,'birth')).toBeVisible()
+  expect(await audio!.evaluate(a=>a.paused&&!a.hasAttribute('src'))).toBe(true)
+  await start(page)
+  await playback(page,'opening',.7)
+  await expect.poll(()=>voice.evaluate(a=>a.ended),{timeout:8500,intervals:[200]}).toBe(true)
+  await expect(voice).toHaveAttribute('data-calls','1')
+  await expect(voice).toHaveJSProperty('loop',false)
   await expect(button(page,'birth')).toBeVisible()
 })

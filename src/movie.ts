@@ -2,8 +2,10 @@ import type { Sound } from './audio.ts'
 import './movie.css'
 
 const media = import.meta.env.BASE_URL + 'cinematics/'
+let stopMovie:(()=>void)|undefined
 
 export function playMovie(kind:'opening'|'ending', sound:Sound, onDone:()=>void) {
+  stopMovie?.()
   const opening=kind==='opening'
   const question=opening
     ? '당신이 직접 창조하고 키운 생명에게 가격이 매겨진다면, 당신은 어떤 선택을 하시겠습니까?'
@@ -36,6 +38,11 @@ export function playMovie(kind:'opening'|'ending', sound:Sound, onDone:()=>void)
   const controller=new AbortController()
   const {signal}=controller
   let timer=0
+  let speaking=false
+  let spoken=false
+  let waiting=true
+  video.loop=voice.loop=false
+  stopMovie=cleanup
 
   document.getElementById('interface')!.replaceChildren(dialog)
   skip.focus({preventScroll:true})
@@ -44,6 +51,7 @@ export function playMovie(kind:'opening'|'ending', sound:Sound, onDone:()=>void)
   function cleanup(){
     if(signal.aborted)return
     controller.abort()
+    stopMovie=undefined
     clearTimeout(timer)
     for(const player of [video,voice]){
       player.pause()
@@ -68,16 +76,30 @@ export function playMovie(kind:'opening'|'ending', sound:Sound, onDone:()=>void)
     mute.setAttribute('aria-pressed',String(muted))
     mute.textContent=muted?'음성 꺼짐':'음성 켜짐'
   }
-  function sync(){
-    if(voice.readyState && !voice.ended && Math.abs(video.currentTime-voice.currentTime)>.15){
-      voice.currentTime=Math.min(video.currentTime,voice.duration)
-    }
+  function pauseVoice(){
+    speaking=false
+    voice.pause()
   }
   function narrate(){
-    if(signal.aborted||voice.ended||voice.muted||video.paused||document.hidden)return
-    sync()
+    if(signal.aborted||spoken||waiting||video.paused||document.hidden||!Number.isFinite(voice.duration))return
+    // Both MP3s end before their movie. Calling play() at EOF starts at zero.
+    const time=video.currentTime
+    if(voice.ended||time>=voice.duration||voice.currentTime>=voice.duration){
+      spoken=true
+      pauseVoice()
+      return
+    }
+    if(voice.muted&&voice.paused)return
+    // Follow the movie forward only. Never repeat syllables to correct drift.
+    if(time-voice.currentTime>.15&&!voice.seeking)voice.currentTime=time
+    if(speaking||!voice.paused||voice.muted)return
+    speaking=true
     void voice.play().catch(()=>{
-      if(!signal.aborted && !video.paused && !document.hidden && video.readyState>=3)setMute(true)
+      if(!signal.aborted&&speaking&&!video.paused&&!document.hidden){
+        speaking=false
+        muted=true
+        setMute(true)
+      }
     })
   }
   function play(){
@@ -91,8 +113,8 @@ export function playMovie(kind:'opening'|'ending', sound:Sound, onDone:()=>void)
     voice.volume=volume.valueAsNumber/100
     mute.disabled=voice.volume===0
     setMute(muted||mute.disabled)
-    if(voice.muted)voice.pause()
-    else if(voice.paused&&video.readyState>=3)narrate()
+    // Keep a running track on its original timeline even while inaudible.
+    if(!voice.muted)narrate()
   }
   volume.value=String(Math.round(sound.narrationVolume*100))
   volume.disabled=!sound.enabled
@@ -119,20 +141,24 @@ export function playMovie(kind:'opening'|'ending', sound:Sound, onDone:()=>void)
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){
       clearTimeout(timer)
-      voice.pause()
+      pauseVoice()
       video.pause()
     }else play()
   },{signal})
   voice.addEventListener('error',()=>{
+    spoken=true
     setMute(true)
     volume.disabled=true
     mute.disabled=true
   },{signal})
-  video.addEventListener('playing',narrate,{signal})
-  video.addEventListener('waiting',()=>voice.pause(),{signal})
+  voice.addEventListener('ended',()=>{spoken=true},{signal})
+  voice.addEventListener('loadedmetadata',narrate,{signal})
+  video.addEventListener('playing',()=>{waiting=false;narrate()},{signal})
+  video.addEventListener('pause',pauseVoice,{signal})
+  video.addEventListener('waiting',()=>{waiting=true;pauseVoice()},{signal})
   video.addEventListener('timeupdate',()=>{
     watchdog()
-    if(!voice.paused)sync()
+    if(speaking)narrate()
   },{signal})
   video.addEventListener('error',finish,{signal})
   video.addEventListener('ended',finish,{signal})

@@ -9,6 +9,10 @@ const items={
 } as const
 const stats={attack:'공격력',defense:'방어력',life:'최대 체력'} as const
 const keys=Object.keys(stats) as (keyof typeof stats)[]
+export function upgradeButton(w:World){
+  return `<button type="button" class="upgrade-button${w.canForge('blade')?' affordable':''}" data-act="forge" aria-keyshortcuts="U">
+    ${icon('forge')}<b>강화</b><kbd>U</kbd><small>생명 에너지 <b>${w.funds}</b></small></button>`
+}
 export function creatorStats(w:World,energy=openingEnergy(w)){
   const v=combatValues(w)
   return `<div class="creator-stats">
@@ -30,7 +34,7 @@ export function receipt(w:World,key:Gear){
 export function workshop(w:World,energy?:number,notice?:string){
   const cost=w.forgeCost
   const price=`생명 에너지 ${terms.gearCost} + 코어 ${cost.core}%`
-  const locked=w.phase==='battle'?'결전 중 강화 불가':w.core<cost.core?'코어 부족':w.funds<terms.gearCost?'생명 에너지 '+(terms.gearCost-w.funds)+' 부족':''
+  const locked=w.core<cost.core?'코어 부족':w.funds<terms.gearCost?'생명 에너지 '+(terms.gearCost-w.funds)+' 부족':''
   return `<h2>별빛 대장간</h2>
     ${creatorStats(w,energy)}
     <div class="supplies">
@@ -38,7 +42,8 @@ export function workshop(w:World,energy?:number,notice?:string){
       <span>${icon('dawn')}코어 <b data-resource="core">${w.core}%</b><small>성장과 강화에 쓰는 별의 수명</small></span>
       <span>${icon('farmer')}식량 <b data-resource="food">${w.food}</b><small>모닥불에서 나누기</small></span>
     </div>
-    <div class="forge-price"><span>강화 비용　<b>${price}</b></span><em>${locked}</em></div>
+    <div class="forge-price"><span>강화 비용　<b>${price}</b></span>${locked?`<em>${locked}</em>`:
+      `<span>강화 후 생명 에너지 <b>${w.funds-terms.gearCost}</b> · 코어 <b>${w.core-cost.core}%</b></span>`}</div>
     <div class="smith-list">${(Object.keys(items) as Gear[]).map(key=>{
       const {label,glyph}=items[key]
       const level=w.gear[key]
