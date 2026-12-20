@@ -197,11 +197,16 @@ test('boss reaches two phase thresholds, victory branches through the existing s
     const {run,events}=scenario(game)
     assert.equal(game.encounter?.kind,encounter)
     assert.equal(run.roster.length,encounter==='revenge'||encounter==='hesitate'?2:3)
-    assert.equal(run.hp,run.maxLife-(encounter==='revenge'?game.encounter.damage:0))
+    assert.equal(run.hp,run.maxLife)
+    assert.equal(run.soldActor?.being,encounter==='revenge'||encounter==='hesitate'?game.beings[2]:undefined)
     const boss=run.boss
     position(run.active,{x:boss.x-70,y:boss.y})
     for(const max of [.65,.30]){
       boss.hp=Math.ceil(boss.max*max)
+      run.command('attack',boss)
+      assert.equal(boss.hp,Math.ceil(boss.max*max))
+      simulate(run,.55)
+      boss.exposed=1
       run.command('attack',boss)
       assert.ok(boss.hp<=boss.max*max)
       simulate(run,.5)
@@ -209,6 +214,7 @@ test('boss reaches two phase thresholds, victory branches through the existing s
     assert.equal(run.bossPhase,3)
     assert.equal(events.filter(e=>e.kind==='phase').length,2)
     boss.hp=1
+    boss.exposed=1
     run.command('attack',boss)
     assert.equal(game.phase,'choice')
     game.choose(control)
@@ -233,7 +239,28 @@ test('battle defeat can be retried with the original health, equipment, and prov
   assert.equal(game.phase,'battle')
   assert.deepEqual(game.gear,gear)
   assert.equal(game.food,food)
-  assert.equal(retry.hp,retry.maxLife-game.encounter.damage)
+  assert.equal(retry.hp,retry.maxLife)
+  assert.equal(retry.soldActor.state,'revenge')
   assert.equal(retry.boss.hp,terms.bossHp)
   assert.equal(retry.bossPhase,1)
+})
+
+
+test('parry is directional and late; guard cannot absorb an unblockable attack',()=>{
+  const early=scenario(), timed=scenario(), red=scenario()
+  for(const {run} of [early,timed,red]){
+    const enemy=run.enemies[0]
+    position(enemy,{x:run.active.x+95,y:run.active.y})
+    knownStrike(enemy,run.active)
+    enemy.tell.time=run===early.run?.31:.11
+    enemy.tell.parryable=run!==red.run
+    run.parry(right)
+    simulate(run,.46,neutral,true,enemy)
+  }
+  assert.equal(timed.run.parries,1)
+  assert.equal(timed.run.hp,timed.run.maxLife)
+  assert.equal(early.run.parries,0)
+  assert.ok(early.run.hp<early.run.maxLife)
+  assert.equal(red.run.parries,0)
+  assert.ok(red.run.hp<early.run.hp)
 })

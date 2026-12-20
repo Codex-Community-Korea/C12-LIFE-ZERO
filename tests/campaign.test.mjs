@@ -32,20 +32,25 @@ function path(run,target){
 }
 function play(run){
  const dt=.035
- for(let i=0;i<4800&&!run.finished;i++){
+ for(let i=0;i<(run.lastBattle?12000:4800)&&!run.finished;i++){
    const b=run.active
    const e=run.enemies.filter(e=>e.hp>0).sort((a,c)=>dist(b,a)-dist(b,c))[0]
    if(run.interactable?.kind==='node')run.interact()
    const marker=run.markerPositions.find((p,i)=>!run.nodes.has(i))
    const q=(run.objectiveOpen&&!run.lastBattle&&marker?marker:e)??{x:(run.roomIndex+1)*span+40,y:b.y}
-   const near=e&&dist(b,e)<120+e.radius
+   const near=e&&dist(b,e)<(run.lastBattle&&e.type==='sovereign'?130:120+e.radius)
    const danger=run.enemies.find(t=>t.tell&&t.tell.time<.23&&dist(t.tell,b)<t.tell.range+20)
    let axis
-   if(danger&&b.invuln<=0){
+   if(danger&&b.invuln<=0&&danger.tell.time<.14){
+      if(run.lastBattle&&danger.tell.parryable!==false&&dist(danger,b)<230){
+        run.parry({x:danger.x-b.x,y:danger.y-b.y})
+      }else{
+
       const tell=danger.tell
       const angle=tell.shape==='ray'?tell.angle+Math.PI/2:Math.atan2(b.y-tell.y,b.x-tell.x)
       const dodge={x:Math.cos(angle),y:Math.sin(angle)}
       run.command('dodge',undefined,dodge)
+      }
    }
    if(e){
     if(run.hp<run.maxLife*.52&&run.world.food>=2){
@@ -56,14 +61,16 @@ function play(run){
         if(run.active!==active&&run.active.skills.e>0)run.select(active.slot)
       }
     }
-    if(dist(run.active,e)<190+e.radius){run.command('r',e);run.command('q',e);run.command('attack',e)}
+    if(dist(run.active,e)<190+e.radius&&(!run.lastBattle||e.type!=='sovereign'||e.exposed>0)){
+      run.command('r',e);run.command('q',e);run.command('attack',e)
+    }
    }
    if(!near||q!==e){
 
       const waypoint=path(run,q)
       axis={x:waypoint.x-b.x,y:waypoint.y-b.y}
    }
-   run.tick(dt,axis??{x:0,y:0},!!danger,e)
+   run.tick(dt,axis??{x:0,y:0},!!danger&&danger.tell.time<.14,e)
  }
  return run
 }
@@ -83,7 +90,7 @@ test('six real-time expeditions feed the original merchant, gear, growth and end
       for(const slot of [...run.training])run.setTraining(slot)
       for(const slot of pair)run.setTraining(slot)
       play(run)
-      assert.equal(w.phase,'dusk',`seed ${seed} day ${day} room ${run.roomIndex} life ${run.hp}`)
+      assert.equal(w.phase,'dusk',`seed ${seed} day ${day} room ${run.roomIndex} life ${run.hp}, position ${Math.round(run.active.x)}/${Math.round(run.active.y)}, enemies ${run.enemiesLeft}`)
       assert.equal(run.roomIndex,2)
       assert.equal(w.day,day)
       w.advance()
@@ -97,8 +104,10 @@ test('six real-time expeditions feed the original merchant, gear, growth and end
     w.enterBattle()
     if(sale!==null)assert.equal(w.encounter.kind,'return')
     const final=play(new ActionRun(w,()=>{}))
-    assert.equal(w.phase,'choice')
+    assert.equal(w.phase,'choice',`seed ${seed}, elapsed ${final.clock.toFixed(1)}, boss ${w.enemy}, life ${final.hp}`)
     assert.equal(final.bossPhase,3)
+    assert.ok(final.clock>=175&&final.clock<=300,`seed ${seed}: ${final.clock.toFixed(1)}s`)
+    assert.ok(final.parries>20)
     w.choose(false)
     assert.equal(w.ending,ending)
     w.signal()

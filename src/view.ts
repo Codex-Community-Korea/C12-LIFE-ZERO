@@ -2,6 +2,7 @@ import { World, stages, stage, stats, affinities, personalities, traits, terms, 
 import { epilogues, gifts, lines, memories, ordinal, quirks, role, whispers } from './story.ts'
 import { emblem, icon } from './icons.ts'
 import { arrivalStory } from './expedition-story.ts'
+import { appearance, appearanceNames } from './dna-appearance.ts'
 import { companionInstinct } from './companion.ts'
 
 export type Overlay = 'help'|'forge'|'sale'|'memory'|'pause'|null
@@ -161,7 +162,7 @@ function battle(w:World){
      ${button('fight:defend',icon('defend')+`<b>방어</b><small>${w.canDefend?'피해 무효 · 다음 공격 ×1.5':'연속 방어 불가'}</small>`,'',!w.canDefend)}
     </div>`
 }
-function ending(w:World) {
+function ending(w:World, ui:ViewState) {
   if(w.phase==='choice')return `<section class="panel choice">
     <div class="kicker">지배자의 사슬이 끊어졌다</div><h2>마지막 권능</h2>
     <p>이제 모든 생명의 내일을 내가 정할 수 있다.<br>그러나 이 힘을 놓는다면 나도 사라질 것이다.</p>
@@ -177,17 +178,17 @@ function ending(w:World) {
   return `<section class="panel narrative">
     <div class="kicker">${e.label}</div><h2>${e.title}</h2>
     <p>${e.text(escapeText(w.beings[0].name))}</p>
-    ${w.ending==='defeat'?`<div class="actions">${button('restart','처음으로','outline')}${primary('retry','결전 다시 도전')}</div>`:primary('signal','신호 듣기')}
+    ${w.ending==='defeat'?`<div class="actions">${button('restart','처음으로','outline')}${primary('retry','결전 다시 도전')}</div>`:ui.action?`<div class="actions">${button('cinema','다시 보기','outline')}${primary('signal','신호 듣기')}</div>`:primary('signal','신호 듣기')}
   </section>`
 }
 function modal(w:World,ui:ViewState) {
   let body=''
   if(ui.modal==='pause')body=`<h2>일시정지</h2><p>시간이 멈췄습니다. 동료는 당신을 기다립니다.</p>
-    <p>WASD 또는 방향키 이동 · 마우스 왼쪽 공격 · 마우스 오른쪽 방어 · Space 회피<br>Q·E·R 기술 · 1·2·3 동료 교대 · F 상호작용 · Tab DNA</p>
+    <p>WASD 이동 · J 공격 · K DNA 기술 · L 방어·패리 · Space 회피<br>1·2·3 동료 교대 · E 상호작용 · Tab DNA</p>
     ${primary('close','계속하기')}`
   if(ui.modal==='help'&&ui.action)body=`<h2>게임 방법</h2><h3>엿새의 탐험</h3>
-    <p>WASD나 방향키로 걷고 F로 제단과 대장간을 사용합니다. 조준한 방향을 왼쪽 클릭으로 공격하고, 오른쪽 클릭을 누른 채 정면 공격을 막으세요. Space는 회피입니다.</p>
-    <p>Q는 직업별 공격, E는 직업별 방벽이나 치유, R은 공명입니다. 1·2·3으로 동료를 바꾸고 Tab으로 DNA를 확인하세요.</p>
+    <p>WASD나 방향키로 걷고 E로 제단과 대장간을 사용합니다. J로 바라보는 방향을 공격하고, L을 누르면 정면을 막습니다. 피격 직전에 L을 눌러 패리하세요. 붉은 공격은 Space로 회피하세요.</p>
+    <p>K는 DNA 기술입니다. Q는 직업별 공격, H는 방벽이나 식량 치유, R은 공명입니다. 1·2·3으로 교대하고 Tab으로 DNA를 확인하세요.</p>
     <p>일과마다 대장간의 배정에서 성장을 맡을 동료를 고를 수 있습니다. 함께 활동하면 유대가 쌓여 엄호와 공명이 강해집니다.</p>${primary('close','돌아가기')}`
   if(ui.modal==='help'&&!ui.action)body=`<h2>게임 방법</h2>
     <h3>세 생명을 기르는 엿새</h3>
@@ -219,6 +220,7 @@ function modal(w:World,ui:ViewState) {
 }
 function dnaPanel(w:World,slot:number,action=false){
   const b=w.beings[slot], d=b.dna, v=stats(b), mind=inspect(b), color=affinities[d.affinity]
+  const look=appearance(d)
   const gauge=(label:string,value:number)=>`<div class="gene-gauge"><span>${label}</span><b>${value}<small> / 100</small></b>
     <meter aria-label="${label}" min="0" max="100" value="${value}">${value}</meter></div>`
   return `<div class="dna-sheet" style="--gene-hue:${auraHue(d)}">
@@ -238,6 +240,11 @@ function dnaPanel(w:World,slot:number,action=false){
         <p class="memory">“${b.sold?'아직 내 이름을 기억하나요?':memories[d.personality][Math.min(2,stage(b))]}”</p>
         <div class="gene-facts"><span>성격 <b>${personalities[d.personality]} · ${mind.trait}</b></span><span>감정 <b>${mind.mood}</b></span>
           <span>적성 <b>${role[mind.talent].name} · ${traits[d.trait]}</b></span><span>성장 <b>${mind.growth} XP / 활동</b></span></div>
+        <div class="gene-look" data-race="${look.race}" data-element="${look.element}" style="--lineage:${look.auraColor}">
+          ${appearanceNames.race[look.race]} · ${appearanceNames.element[look.element]} · ${appearanceNames.silhouette[look.silhouette]}
+          <i title="머리카락" style="background:${look.hair}"></i><i title="눈" style="background:${look.eyes}"></i>
+          <i title="피부" style="background:${look.skin}"></i><i title="의상" style="background:${look.outfitColor}"></i>
+        </div>
         <div class="gene-stats">생명 ${v.life}　공격 ${v.attack}　방어 ${v.defense}　회복 ${v.recovery}</div>
         <div class="gene-gauges">${gauge('신뢰',mind.trust)}${gauge('유대',mind.bond)}</div>
         <div class="gene-links">${w.beings.map((other,i)=>i===slot?'':`<span>${escapeText(other.name)} · ${bond(b,i)}${bond(b,i)>=30&&!other.sold?' · 함께 싸울 때 방어 +2':''}</span>`).join('')}</div>
@@ -260,7 +267,7 @@ export function view(w:World,ui:ViewState,phase=w.phase,actionBody?:string) {
     case 'merchant':body=merchant(w);break
     case 'eve':body=eve(w);break
     case 'battle':body=battle(w);break
-    default:body=ending(w)
+    default:body=ending(w,ui)
   }
   if(actionBody)body=actionBody
   return `<div class="screen ${actionBody?'action-screen':phase+'-screen'}" ${ui.modal?'inert':''}>${body}${toolbar(w,ui)}</div>${ui.modal?modal(w,ui):''}`

@@ -1,3 +1,5 @@
+import type { Strike } from './action.ts'
+import type { SoldSnapshot } from './sold-companion.ts'
 import { genome, response, type Slot } from '../life-zero-dna/engine.ts'
 
 export function randomStream(seed: number) {
@@ -136,11 +138,15 @@ export class World {
   focus = false
   last?: { move: Move, dealt: number, lost: number, healed: number, restored: number, protected: boolean }
   ending?: Ending
+  cinemaSeen = false
   encounter?: Encounter
   shield = false
   expeditionRoom = 0
   expeditionLife?: number
   expeditionTraining?: number[]
+  actionStarted = false
+  actionSold?: SoldSnapshot
+  actionProgress?: { elapsed:number; charge:number; pattern:number; bossX:number; bossY:number; cracks?:number; bossCooldown?:number; bossExposed?:number; bossTell?:Strike; slot:number; x:number; y:number }
   private battleFood?: number
 
   constructor(seed: number) {
@@ -281,6 +287,9 @@ export class World {
     if (this.phase === 'ending' && this.ending === 'defeat') this.beginAttempt()
   }
   private beginAttempt() {
+    this.actionStarted = false
+    this.actionSold = undefined
+    this.actionProgress = undefined
     this.food = this.battleFood!
     this.round = 1
     this.enemy = terms.bossHp
@@ -290,6 +299,14 @@ export class World {
     this.shield = this.allies.some(b => b.dna.genes.trait === 'protective' && bond(b) >= 30)
     this.hp = this.power.life - (this.encounter?.damage ?? 0)
     this.phase = 'battle'
+  }
+  beginActionBattle() {
+    if (this.phase !== 'battle' || this.actionStarted) return
+    this.actionStarted = true
+    if (this.enemy === terms.bossHp && this.encounter?.kind === 'revenge' &&
+        this.hp === this.power.life - this.encounter.damage) {
+      this.hp = this.power.life
+    }
   }
   get hostile() { return this.sold.filter(b => !this.allies.includes(b)) }
   private helpers(job: Job) { return this.hostile.filter(b => b.job === job).length }

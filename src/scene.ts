@@ -1,8 +1,10 @@
 import { Scene, type GameObjects } from 'phaser'
-import { type World, type Being, stage, randomStream, auraHue } from './engine.ts'
+import { type World, type Being, stage, randomStream } from './engine.ts'
 import { lineages, pictures } from './assets.ts'
 import { growthFrames } from './art/growth.ts'
 import { canvas, ellipse, glow, path, star } from './art/paint.ts'
+import { appearance } from './dna-appearance.ts'
+import { dnaPortrait } from './dna-portrait.ts'
 import { ActionStage } from './action-stage.ts'
 import { type ActionRun, type Event as ActionEvent } from './action.ts'
 
@@ -25,6 +27,8 @@ export class Vista extends Scene {
   private sceneVersion=0
   private reduced=false
   private urls=new Map<string,string>()
+  private geneTextures=new Set<string>()
+  private geneSeed?:number
   private readonly onReady:()=>void
   constructor(ready:()=>void) {
     super('Vista')
@@ -94,7 +98,7 @@ export class Vista extends Scene {
     this.art.push(sprite)
     return sprite
   }
-  portrait(b:Being, surface:HTMLCanvasElement) {
+  private characterArt(b:Being){
     const s=stage(b)
     const id=lineages[b.dna.affinity]
     const key=b.job+'-'+s+'-'+b.dna.affinity
@@ -103,13 +107,25 @@ export class Vista extends Scene {
     const texture=framed?sheet:this.textures.get(this.texture(key))
     if(!texture)return
     const source=texture.getSourceImage()
-    const ctx=surface.getContext('2d')
-    if(!ctx||!(source instanceof HTMLImageElement||source instanceof HTMLCanvasElement))return
+    if(!(source instanceof HTMLImageElement||source instanceof HTMLCanvasElement))return
     const frame=texture.get(framed?'stage'+s:undefined)
-    const scale=Math.min(surface.width/frame.cutWidth,surface.height/frame.cutHeight)
-    const width=frame.cutWidth*scale,height=frame.cutHeight*scale
-    ctx.drawImage(source,frame.cutX,frame.cutY,frame.cutWidth,frame.cutHeight,
-      (surface.width-width)/2,surface.height-height,width,height)
+    return {art:dnaPortrait(source,frame,b),framed,height:source.height}
+  }
+  portrait(b:Being, surface:HTMLCanvasElement) {
+    const result=this.characterArt(b)
+    const ctx=surface.getContext('2d')
+    if(!ctx||!result)return
+    const {art}=result
+    const scale=Math.min(surface.width/art.width,surface.height/art.height)
+    const width=art.width*scale,height=art.height*scale
+    ctx.clearRect(0,0,surface.width,surface.height)
+    ctx.drawImage(art,(surface.width-width)/2,surface.height-height,width,height)
+  }
+  private useSeed(seed:number){
+    if(seed===this.geneSeed)return
+    for(const key of this.geneTextures)this.textures.remove(key)
+    this.geneTextures.clear()
+    this.geneSeed=seed
   }
   private bob(sprite:Sprite,amount=6) {
     if(!this.reduced) this.tweens.add({targets:sprite,y:sprite.y-amount,duration:1750+this.art.length*167,yoyo:true,repeat:-1,ease:'Sine.inOut'})
@@ -118,29 +134,44 @@ export class Vista extends Scene {
     const s=stage(b)
     const size=scale*[.82,.70,.85,1][s]
     const key=b.job+'-'+s+'-'+b.dna.affinity
-    const hue=auraHue(b.dna)
-    const aura='aura'+hue
+    const look=appearance(b.dna)
+    const hue=look.auraHue
+    const aura='aura'+hue+'-'+look.aura
     if(!this.textures.exists(aura)){
       const c=canvas(384,180)
       glow(c,192,90,190,`hsl(${hue} 95% 73% / .72)`,82)
       ellipse(c,192,90,115,27,undefined,`hsl(${hue} 95% 78%)`,2)
       ellipse(c,192,90,127,32,undefined,`hsl(${hue} 95% 78% / .6)`,1)
+      if(look.aura==='sigil'||look.aura==='spark'){
+        for(let i=0;i<(look.aura==='sigil'?6:10);i++){
+          const angle=i*Math.PI/(look.aura==='sigil'?3:5)
+          star(c,192+Math.cos(angle)*132,90+Math.sin(angle)*33,look.aura==='sigil'?7:4,look.auraColor)
+        }
+      }
       this.textures.addCanvas(aura,c.canvas)
+      this.geneTextures.add(aura)
     }
     const floor=this.add.image(x,y-15,aura).setScale(scale).setAlpha(highlight?1:.52)
     if(!live)this.art.push(floor)
-    const id=lineages[b.dna.affinity]
-    const frame='stage'+s
+    const generated=this.characterArt(b)
+    const composite='person-'+b.dna.id+'-'+b.job+'-'+s
     let body:Sprite
-    if(!pictures[key].url && this.textures.exists(id) && this.textures.get(id).has(frame)){
-      body=this.add.image(x,y-(s?7:52)*scale,id,frame).setOrigin(.5,1)
-      // Human stages share one physical scale. The floating light has its own scale.
-      body.setScale(scale*(s?333/body.texture.source[0].height:149/body.height))
+    if(generated){
+      if(!this.textures.exists(composite)){
+        this.textures.addCanvas(composite,generated.art)
+        this.geneTextures.add(composite)
+      }
+      if(generated.framed){
+        body=this.add.image(x,y-(s?7:52)*scale,composite).setOrigin(.5,1)
+        body.setScale(scale*(s?333/generated.height:149/body.height))
+      }else{
+        body=this.add.image(x,y-(live?0:(s===0?138:170)*size),composite).setDisplaySize(360*size,400*size)
+        if(live)body.setOrigin(.5,.84)
+      }
       if(!live)this.art.push(body)
-    } else {
-      if(live)body=this.add.image(x,y,this.texture(key)).setDisplaySize(360*size,400*size).setOrigin(.5,.84)
-      else body=this.picture(key,x,y-(s===0?138:170)*size,360*size,400*size)
-    }
+    }else if(live){
+      body=this.add.image(x,y,this.texture(key)).setDisplaySize(360*size,400*size).setOrigin(.5,.84)
+    }else body=this.picture(key,x,y-(s===0?138:170)*size,360*size,400*size)
     if(!live)this.actors.set(b,body)
     body.setDepth(3)
     if(!live)this.bob(body,s?8:16)
@@ -164,6 +195,7 @@ export class Vista extends Scene {
     if(this.actionRun===run)return
     this.actionStage?.destroy()
     this.clearArt()
+    this.useSeed(run.world.seed)
     this.sceneVersion++
     this.reduced=motion.matches
     const camera=this.cameras.main
@@ -196,6 +228,7 @@ export class Vista extends Scene {
     this.actionStage=undefined
     this.actionRun=undefined
     this.clearArt()
+    this.useSeed(w.seed)
     this.reduced=motion.matches
     const p=w.phase
     const changed=p!==this.phase

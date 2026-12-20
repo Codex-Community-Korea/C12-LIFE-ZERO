@@ -350,3 +350,21 @@ kbd{font:600 17px/1.4 ui-monospace,monospace;color:#f9e6bc;padding:2px 7px;backg
 .evolution .result:nth-child(2){animation:arrival .60s both}
 .evolution .log{animation:evolve .95s ease-out}
 @keyframes evolve{from{box-shadow:0 0 45px #eed692b0,inset 0 0 75px #f1cb6870}to{box-shadow:none}}
+.gene-look{display:flex;align-items:center;gap:10px;color:var(--lineage);font-size:18px}
+.gene-look i{width:13px;height:13px;border-radius:50%;border:1px solid #d7cae5a0}
+.boss-english{font:600 14px/1.2 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.15em;color:#ccb890}
+.action-boss .action-tell{color:#a7e9ff}
+.action-boss .action-tell.evade{color:#ffc1aa}
+.action-map .map-sold{background:#e5bbfd;box-shadow:0 0 7px #e4a1ef;rotate:45deg;border-radius:1px}
+.action-sold{position:absolute;top:189px;right:49px;color:#f7d3f5;border:1px solid #be8ad164;background:#151020d9;
+  padding:8px 12px;font-size:20px;pointer-events:none}
+.action-sold small{display:block;font-size:16px}
+.action-vitals .poise-line{display:flex;gap:13px;align-items:center;color:#b3d6f3}
+.action-vitals .poise-line i{width:160px;height:8px;border-color:#8bafce75;background:#090e1f}
+.action-vitals .poise-line i b{background:linear-gradient(#bbe6fa,#558bc1)}
+.actor-card[data-sold="true"]{border-color:#d1a5e687}
+.action-skills .skill{min-width:133px;grid-template-columns:35px minmax(89px,auto);padding-left:9px;padding-right:11px;font-size:20px}
+.skill[data-key="K"]{border-color:#c28be98c;background:#201532ec}
+.boss-cracks{display:flex;grid-column:span 2;gap:8px;padding-top:2px}
+.boss-cracks b{width:10px;height:10px;rotate:45deg;border:1px solid #bb9c7c;background:#141021}
+.boss-cracks .filled{background:#ffce8b;box-shadow:0 0 8px #ffd080}

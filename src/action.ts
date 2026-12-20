@@ -1,13 +1,16 @@
 import { bond, stage, stats, terms, type Being, type World } from './engine.ts'
+import { appearance } from './dna-appearance.ts'
+import { bossNames, bossPattern, bossTitles } from './boss-patterns.ts'
+import { createSoldCompanion, type SoldCompanion } from './sold-companion.ts'
 import { companionInstinct } from './companion.ts'
 import { camp, ceiling, expeditions, floor, obstacles, span, throne, type Foe, type Point } from './expeditions.ts'
 
-export type Skill = 'attack' | 'dodge' | 'q' | 'e' | 'r'
-export type Event = Point & { kind: 'swing'|'dash'|'hit'|'critical'|'guard'|'heal'|'node'|'phase'|'defeat'|'victory'; text?: string; angle?: number }
-type Strike = { shape: 'circle'|'ray'|'ring'; x: number; y: number; angle: number; range: number; time: number; damage: number; name: string }
+export type Skill = 'attack' | 'dodge' | 'dna' | 'q' | 'e' | 'r'
+export type Event = Point & { kind: 'swing'|'dash'|'hit'|'critical'|'parry'|'guard'|'heal'|'node'|'phase'|'defeat'|'victory'; text?: string; angle?: number; hue?: number }
+export type Strike = { shape: 'circle'|'ray'|'ring'; x: number; y: number; angle: number; range: number; time: number; damage: number; name: string; parryable?: boolean; width?:number; inner?:number; opening?:number; recovery?:number; lunge?:number }
 type Body = Point & { vx: number; vy: number; angle: number; radius: number; flash: number }
 export type Companion = Body & { being: Being; slot: number; cooldown: number; dash: number; invuln: number; action: number; guarding: boolean;
-  comboTime:number; counter:boolean; skills: Record<'q'|'e'|'r',number>; combo: number; behavior: string }
+  comboTime:number; counter:boolean; parry:number; parryLock:number; dodgeLock:number; poise:number; guardBreak:number; skills: Record<'q'|'e'|'r'|'dna',number>; combo: number; behavior: string }
 export type Enemy = Body & { id: number; type: Foe; hp: number; max: number; home: Point; cooldown: number;
   tell?: Strike; retreat: number; state: '순찰'|'추격'|'예고'|'후퇴'; pattern: number; exposed: number; marked: number }
 const speed = {warrior:246,farmer:229,miner:218}
@@ -44,6 +47,9 @@ export class ActionRun {
   hitstop = 0
   shield: boolean
   bossPhase = 1
+  cracks = 0
+  soldActor?:SoldCompanion
+  parries = 0
   finished = false
   roomMessage = ''
   messageTime=0
@@ -63,6 +69,7 @@ export class ActionRun {
     this.event = notify
     this.roomIndex = this.lastBattle ? 0 : Math.min(world.expeditionRoom,this.chapter.rooms.length-1)
     this.maxLife = world.power.life
+    if(this.lastBattle)world.beginActionBattle()
     this.hp = this.lastBattle ? world.hp : world.expeditionLife ?? this.maxLife
     if(this.lastBattle)this.bossPhase=this.form(world.enemy)
     this.shield = this.lastBattle ? world.shield : world.allies.some(b=>b.dna.genes.trait==='protective'&&bond(b)>=30)
@@ -72,13 +79,55 @@ export class ActionRun {
     this.solids = this.chapter.rooms.flatMap((room,index)=>obstacles(index,room))
     this.roster = (this.lastBattle?world.allies:world.party).map((being, i) => ({
       ...body(0,0,21),being,slot:world.beings.indexOf(being),cooldown:0,dash:0,invuln:0,action:0,guarding:false,
-      skills:{q:0,e:0,r:0},combo:0,comboTime:0,counter:false,behavior:i?'동행':'조작 중',
+      skills:{q:0,e:0,r:0,dna:0},parry:0,parryLock:0,dodgeLock:0,poise:100,guardBreak:0,combo:0,comboTime:0,counter:false,behavior:i?'동행':'조작 중',
     }))
     this.active = this.roster[0]
     const dayOrder=world.expeditionTraining??[[0,1],[1,2],[2,0]][(world.day-1)%3]
     this.selectedForWork = dayOrder.filter(slot=>this.roster.some(a=>a.slot===slot))
     if(this.selectedForWork.length<2)this.selectedForWork=this.roster.slice(0,2).map(a=>a.slot)
     this.spawn(true)
+    const boss=this.boss
+    if(boss){
+      const restore=world.actionProgress
+      if(restore){
+        const numbers=[restore.elapsed,restore.charge,restore.pattern,restore.bossX,restore.bossY,restore.slot,restore.x,restore.y]
+        if(numbers.every(Number.isFinite)){
+          this.clock=clamp(restore.elapsed,0,36000)
+          this.charge=clamp(restore.charge,0,100)
+          boss.pattern=Math.max(0,Math.floor(restore.pattern))
+          this.cracks=restore.cracks===1&&this.bossPhase>1?1:0
+          boss.x=clamp(restore.bossX,80,span-80)
+          boss.y=clamp(restore.bossY,ceiling+55,floor-55)
+          if(typeof restore.bossCooldown==='number'&&Number.isFinite(restore.bossCooldown))
+            boss.cooldown=clamp(restore.bossCooldown,0,3)
+          if(typeof restore.bossExposed==='number'&&Number.isFinite(restore.bossExposed))
+            boss.exposed=clamp(restore.bossExposed,0,1.75)
+          const tell=restore.bossTell
+          if(tell&&['circle','ring','ray'].includes(tell.shape)&&[tell.x,tell.y,tell.angle,tell.range,tell.time,tell.damage].every(Number.isFinite)
+             &&tell.time>0&&tell.time<=2&&tell.range>0&&tell.range<=700&&tell.damage>=0&&tell.damage<=60){
+            boss.tell={...tell}
+            boss.angle=tell.angle
+          }
+          this.select(restore.slot)
+          this.active.x=clamp(restore.x,44,span-44)
+          this.active.y=clamp(restore.y,ceiling+21,floor-21)
+        }
+      }
+      this.soldActor=createSoldCompanion(world,boss,world.actionSold)
+      const returned=this.roster.find(a=>a.being.sold)
+      if(returned){returned.x=boss.x-108;returned.y=boss.y-86}
+    }
+  }
+  get bossTitle(){return bossTitles[this.bossPhase-1]}
+  get bossName(){return bossNames[this.bossPhase-1]}
+  checkpoint(){
+    const boss=this.boss
+    if(!boss||this.world.phase!=='battle')return
+    this.world.hp=this.hp
+    this.world.actionSold=this.soldActor?.snapshot()
+    this.world.actionProgress={elapsed:this.clock,charge:this.charge,pattern:boss.pattern,bossX:boss.x,bossY:boss.y,cracks:this.cracks,
+      bossCooldown:Math.max(0,boss.cooldown),bossExposed:Math.max(0,boss.exposed),bossTell:boss.tell?{...boss.tell}:undefined,
+      slot:this.active.slot,x:this.active.x,y:this.active.y}
   }
   get room(){return this.chapter.rooms[this.roomIndex]}
   get edge(){return this.chapter.rooms.length*span}
@@ -92,7 +141,12 @@ export class ActionRun {
   get training(){return this.selectedForWork}
   get markerPositions(){return this.room.nodes.map(n=>({x:n.x+this.roomIndex*span,y:n.y+this.room.y}))}
   get interactable(){
-    if(this.lastBattle||this.finished)return null
+    if(this.finished)return null
+    if(this.lastBattle){
+      const sold=this.soldActor
+      return sold?.canAppeal(this.active,this.bossPhase)
+        ? {kind:'appeal',label:sold.state==='resisted'?sold.being.name+'의 사슬 끊기':sold.being.name+' 부르기'} as const : null
+    }
     if(this.roomIndex===0&&distance(this.active,camp)<90&&!this.enemies.some(e=>e.state!=='순찰'&&e.hp>0))
       return {kind:'camp',label:'별빛 대장간'} as const
     const index = this.markerPositions.findIndex((p,i)=>!this.nodes.has(i)&&distance(this.active,p)<80)
@@ -118,6 +172,17 @@ export class ActionRun {
   interact(){
     const target=this.interactable
     if(target?.kind==='camp')return 'forge'
+    if(target?.kind==='appeal'){
+      const sold=this.soldActor
+      const change=sold?.appeal(this.active,this.bossPhase)
+      if(change&&sold){
+        this.roomMessage=change==='rescued'?sold.being.name+'이(가) 자신의 뜻으로 곁에 섭니다.':sold.being.name+'이(가) 지배자의 명령에 저항합니다.'
+        this.messageTime=3.5
+        this.event({...sold,kind:change==='rescued'?'heal':'node',text:sold.label})
+        this.checkpoint()
+      }
+      return
+    }
     if(target?.kind!=='node')return
     this.nodes.add(target.index)
     this.event({...this.markerPositions[target.index],kind:'node',text:'봉인 해제'})
@@ -154,7 +219,8 @@ export class ActionRun {
     const offset=this.roomIndex*span
     if(reposition)this.roster.forEach((b,i)=>{
       Object.assign(b,body(offset+112-i*20,this.room.y+i*42,21),{
-        cooldown:0,dash:0,invuln:0,action:0,combo:0,comboTime:0,counter:false,guarding:false,skills:{q:0,e:0,r:0},
+        cooldown:0,dash:0,invuln:0,action:0,combo:0,comboTime:0,counter:false,guarding:false,
+        parry:0,parryLock:0,dodgeLock:0,poise:100,guardBreak:0,skills:{q:0,e:0,r:0,dna:0},
       })
     })
     this.nodes.clear()
@@ -206,15 +272,28 @@ export class ActionRun {
       }
     }
   }
+  face(axis:Point){
+    if(this.active.dash<=0&&Math.hypot(axis.x,axis.y)>.1)this.active.angle=Math.atan2(axis.y,axis.x)
+  }
+  parry(axis?:Point){
+    const b=this.active
+    if(this.finished||b.dash>0||b.parryLock>0||b.guardBreak>0)return
+    if(axis)this.face(axis)
+    b.action=Math.min(b.action,.13)
+    b.parry=.20
+    b.parryLock=.63
+    b.guarding=true
+  }
   command(skill: Skill, aim?: Point, axis?: Point){
     if(this.finished)return
     const b=this.active
     if(b.dash>0)return
     if(skill==='dodge'){
-      if(b.invuln>0||b.guarding)return
+      if(b.dodgeLock>0)return
       if(axis&&Math.hypot(axis.x,axis.y)>.1)b.angle=Math.atan2(axis.y,axis.x)
       b.dash=.24
-      b.invuln=.36
+      b.dodgeLock=.76
+      b.invuln=Math.max(b.invuln,.24)
       b.action=.18
       b.guarding=false
       this.event({...b,kind:'dash',angle:b.angle})
@@ -235,6 +314,28 @@ export class ActionRun {
     }
     if(b.skills[skill]>0)return
     const job=b.being.job
+    if(skill==='dna'){
+      const {trait}=b.being.dna.genes
+      const {element}=appearance(b.being.dna)
+      const reach=element==='gale'?29:0
+      if(element==='tide'||element==='bloom')this.heal(element==='bloom'?6:4)
+      if(element==='stone')b.poise=Math.min(100,b.poise+18)
+      if(element==='astral')this.charge=Math.min(100,this.charge+13)
+      b.skills.dna=trait==='fierce'?5.5:7.4
+      b.action=.31
+      if(trait==='fierce')this.sweep(b,192+reach,element==='ember'?2.55:2.3,1.27,true,true)
+      else if(trait==='protective'){
+        b.invuln=.56
+        b.counter=true
+        b.poise=Math.min(100,b.poise+28)
+        this.event({...b,kind:'guard',text:'보호 본능'})
+        this.sweep(b,143+reach,1.52,Math.PI,false)
+      }else{
+        this.heal(8+Math.floor(bond(b.being)/19))
+        this.sweep(b,230+reach,1.72,.9,false,true)
+      }
+      return
+    }
     if(skill==='q'){
       b.skills.q=4.2
       b.action=.27
@@ -271,12 +372,12 @@ export class ActionRun {
     this.heal(13+this.world.links.length*5)
   }
   private sweep(b: Companion, reach:number, mult:number, arc:number, critical:boolean, mark=false){
-    this.event({...b,kind:'swing',angle:b.angle})
+    this.event({...b,kind:'swing',angle:b.angle,hue:parseInt(appearance(b.being.dna).auraColor.slice(1),16)})
     for(const e of this.enemies){
       if(e.hp<=0||distance(e,b)>reach+e.radius||angularDistance(b.angle,heading(b,e))>arc)continue
       if(this.solids.some(s=>this.rayHit(s,b,heading(b,e),distance(b,e),s.r*.71)))continue
       const gear=this.world.gear.blade*4+this.world.gear.blood*6
-      const penalty=this.lastBattle&&this.world.hostile.some(a=>a.job==='miner')?4:0
+      const penalty=this.soldActor?.warding?5:0
       const amount=Math.max(3,Math.round((12+stats(b.being).attack*.86+gear-penalty)*mult))
       if(mark)e.marked=3.1
       this.damage(e,amount,b,critical)
@@ -285,7 +386,14 @@ export class ActionRun {
   }
   private damage(e:Enemy,amount:number,from:Point,critical=false,earn=true){
     if(e.type==='sovereign'){
-      amount=Math.max(2,Math.round(amount*(e.exposed>0?1:.43)))
+      if(e.exposed<=0){
+        if(earn)this.event({...e,kind:'guard',text:'갑주'})
+        return
+      }
+      if(!earn){e.marked=Math.max(e.marked,.35);return}
+      const reinforcement=e.marked>0?1:0
+      amount=Math.max(3,Math.round(2+Math.sqrt(amount)*.48)+Number(critical)+reinforcement-Number(!!this.soldActor?.warding)*2)
+      e.exposed=0
       const barrier=this.bossPhase===1?Math.floor(e.max*.65):this.bossPhase===2?Math.floor(e.max*.30):0
       amount=Math.min(amount,Math.max(0,e.hp-barrier))
     }
@@ -312,10 +420,12 @@ export class ActionRun {
     e.tell=undefined
     e.cooldown=1.36
     e.exposed=0
-    this.roomMessage=phase===2?'사슬이 부서졌다. 잿빛 파동을 피하세요.':'왕좌가 무너진다. 파동과 채찍이 교대합니다.'
+    e.pattern=0
+    this.cracks=0
+    this.roomMessage=this.bossTitle+' · '+(phase===2?'큰 고리 안쪽이나 바깥쪽으로 피하세요.':'붉은 폭발은 피하고 푸른 판결을 패리하세요.')
     this.messageTime=4.3
     this.enemies.push(this.spawnFoe(phase===2?'stalker':'shade',e.x-123,clamp(e.y+95,ceiling+25,floor-25)))
-    this.event({...e,kind:'phase',text:'제 '+phase+'형태'})
+    this.event({...e,kind:'phase',text:this.bossTitle})
   }
   private form(hp:number){return hp<=Math.floor(terms.bossHp*.3)?3:hp<=Math.floor(terms.bossHp*.65)?2:1}
   private heal(amount:number){
@@ -334,43 +444,84 @@ export class ActionRun {
     const across=dx*Math.sin(angle)-dy*Math.cos(angle)
     return along>=0&&along<=length&&Math.abs(across)<=width
   }
-  private strike(tell:Strike,enemy:Enemy){
+  private strike(tell:Strike,source:Point):'miss'|'parry'|'guard'|'hit'{
     const a=this.active
     const d=distance(a,tell)
-    const hit=tell.shape==='ray'?this.rayHit(a,tell,tell.angle,tell.range,43):
-      d<=tell.range&&(tell.shape!=='ring'||d>=tell.range*.58)
-    if(!hit||a.invuln>0)return
-    if(tell.shape==='ray'&&this.solids.some(s=>this.rayHit(s,tell,tell.angle,d,s.r*.76)))return
+    const hit=tell.shape==='ray'?this.rayHit(a,tell,tell.angle,tell.range,tell.width??43):
+      d<=tell.range&&(tell.shape!=='ring'||d>=(tell.inner??tell.range*.58))
+    if(!hit||a.invuln>0)return 'miss'
+    if(tell.shape==='ray'&&this.solids.some(s=>this.rayHit(s,tell,tell.angle,d,s.r*.76)))return 'miss'
+    const blockable=tell.parryable!==false
+    const facing=angularDistance(a.angle,heading(a,source))<1.5
+    const guard=blockable&&a.guarding&&facing&&a.guardBreak<=0
+    if(guard&&a.parry>0){
+      a.counter=true
+      a.parry=0
+      a.invuln=.25
+      a.poise=Math.min(100,a.poise+18)
+      this.charge=Math.min(100,this.charge+19)
+      this.parries++
+      this.hitstop=.066
+      this.event({...a,kind:'parry',text:'완벽한 패리'})
+      return 'parry'
+    }
     const protector=this.roster.find(b=>b!==a&&b.behavior==='엄호'&&distance(a,b)<128)
-    const guard=a.guarding&&angularDistance(a.angle,heading(a,enemy))<1.45
-    const block=!!protector&&this.interceptTime<=0
+    const block=blockable&&!!protector&&this.interceptTime<=0
     if(block)this.interceptTime=9
-    const bonus=this.lastBattle&&this.world.hostile.some(b=>b.job==='warrior')?6:0
-    let dealt=Math.max(3,Math.round(tell.damage+bonus-this.world.power.defense*.51))
+    let dealt=Math.max(3,Math.round(tell.damage-this.world.power.defense*.40))
     if(guard||block){
-      if(guard)a.counter=true
-      dealt=Math.round(dealt*(guard?.22:.47))
-      this.charge=Math.min(100,this.charge+14)
-      this.event({...a,kind:'guard',text:guard?'방어':'동료 엄호'})
+      if(guard){
+        a.counter=true
+        a.poise=Math.max(0,a.poise-(this.lastBattle?30:19))
+        if(a.poise===0){a.guardBreak=1.1;a.guarding=false}
+      }
+      dealt=Math.round(dealt*(guard?.30:.50))
+      this.charge=Math.min(100,this.charge+10)
+      this.event({...a,kind:'guard',text:a.guardBreak>0?'자세 붕괴':guard?'방어':'동료 엄호'})
     }
     if(dealt>=this.hp&&this.shield){
       this.shield=false
       this.world.shield=false
       this.event({...a,kind:'guard',text:'생명의 방벽'})
       a.invuln=.65
-      return
+      return 'hit'
     }
-    if(!dealt)return
     this.hp=Math.max(0,this.hp-dealt)
-    a.flash=.29
-    a.invuln=.44
-    const angle=heading(enemy,a)
-    a.vx=Math.cos(angle)*(guard?80:265)
-    a.vy=Math.sin(angle)*(guard?80:265)
+    a.flash=.25
+    a.invuln=.35
+    const angle=heading(source,a)
+    a.vx=Math.cos(angle)*(guard?64:242)
+    a.vy=Math.sin(angle)*(guard?64:242)
     this.event({...a,kind:'hit',text:'−'+dealt,angle})
-    if(this.hp!==0)return
-    if(this.lastBattle)this.world.finishActionBattle(false)
-    this.finish(false)
+    if(!this.hp){
+      if(this.lastBattle)this.world.finishActionBattle(false)
+      this.finish(false)
+    }
+    return guard?'guard':'hit'
+  }
+  private soldTurn(dt:number){
+    const sold=this.soldActor
+    const boss=this.boss
+    if(!sold||!boss)return
+    const event=sold.tick(dt,this.active,boss,this.bossPhase)
+    if(!event)return
+    if(event.kind==='strike'){
+      if(this.strike(event.tell,sold)==='parry')sold.interrupt()
+    }else if(event.kind==='player-heal'){
+      this.heal(event.amount)
+    }else if(event.kind==='boss-heal'){
+      const ceiling=this.bossPhase===1?boss.max:this.bossPhase===2?Math.floor(boss.max*.65):Math.floor(boss.max*.30)
+      boss.hp=Math.min(ceiling,boss.hp+event.amount)
+      this.world.enemy=boss.hp
+      this.event({...boss,kind:'heal',text:'+'+event.amount})
+    }else if(event.kind==='boss-hit'){
+      boss.marked=1.6
+      if(boss.exposed<=0)boss.exposed=.48
+      this.event({...sold,kind:'swing',angle:sold.angle})
+    }else if(event.kind==='notice'){
+      this.roomMessage=event.text
+      this.messageTime=2.6
+    }
   }
   private enemyTurn(e: Enemy,dt:number){
     const target=this.active
@@ -383,11 +534,27 @@ export class ActionRun {
     if(tell){
       if((tell.time-=dt)>0)return
       e.tell=undefined
-      const hp=this.hp
-      this.strike(tell,e)
-      if(e.type==='sovereign')e.exposed=this.hp===hp?1.6:1.05
-      if(e.type==='sovereign'&&tell.name==='사슬 돌진')this.steer(e,tell.angle,440,.33)
-      e.cooldown=spec.rest-(e.type==='sovereign'?(this.bossPhase-1)*.24:0)
+      const outcome=this.strike(tell,e)
+      if(e.type==='sovereign'){
+        if(outcome==='parry'||(outcome==='miss'&&distance(this.active,e)<310)){
+          const needed=this.bossPhase===1?1:2
+          this.cracks++
+          if(this.cracks>=needed){
+            this.cracks=0
+            e.exposed=outcome==='parry'?1.75:tell.opening??.8
+            this.event({...e,kind:'node',text:'갑주 개방'})
+          }else{
+            this.event({...e,kind:'guard',text:'갑주 균열'})
+          }
+        }else if(outcome==='hit'){
+          this.cracks=0
+        }
+        if(tell.lunge&&outcome!=='parry'){
+          const stride=Math.min(tell.lunge,Math.max(0,distance(this.active,e)-94))
+          this.move(e,Math.cos(tell.angle)*stride,Math.sin(tell.angle)*stride)
+        }
+      }
+      e.cooldown=tell.recovery??spec.rest
       e.retreat=e.type==='shade'?.7:e.type==='archer'?.55:0
       return
     }
@@ -406,15 +573,16 @@ export class ActionRun {
     }
     if(e.cooldown<=0&&(d<spec.range||e.type==='sovereign')){
       const boss=e.type==='sovereign'
-      const turn=e.pattern++
-      const ring=boss&&this.bossPhase>1&&turn%3===1
-      const ray=e.type==='archer'||(boss&&(d>260||turn%3===2))
-      const shape=ring?'ring':ray?'ray':'circle'
+      const pattern=boss?bossPattern(this.bossPhase,e.pattern++,d):undefined
+      const source=pattern?.origin==='target'?target:e
+      const ray=e.type==='archer'
       e.state='예고'
-      e.tell={x:ring?target.x:e.x,y:ring?target.y:e.y,angle:e.angle,shape,
-        range:ring?231:ray?(boss?575:448):spec.range+20,
-        time:spec.windup+(ring?.17:0),damage:spec.damage+(boss?(this.bossPhase-1)*5:0),
-        name:ring?'잿빛 파동':ray?(boss?'사슬 돌진':'별빛 조준'):boss?'왕좌의 징벌':spec.name}
+      e.tell={x:source.x,y:source.y,angle:e.angle,shape:pattern?.shape??(ray?'ray':'circle'),
+        range:pattern?.range??(ray?448:spec.range+20),
+        time:pattern?.windup??spec.windup,damage:pattern?.damage??spec.damage,
+        parryable:pattern?.parryable??true,width:pattern?.width,inner:pattern?.inner,
+        opening:pattern?.opening,recovery:pattern?.recovery,lunge:pattern?.lunge,
+        name:pattern?.name??(ray?'별빛 조준':spec.name)}
       return
     }
     e.state='추격'
@@ -480,6 +648,12 @@ export class ActionRun {
       b.invuln-=dt
       b.action-=dt
       b.flash-=dt
+      b.parry-=dt
+      b.parryLock-=dt
+      b.dodgeLock-=dt
+      b.guardBreak-=dt
+      if(!b.guarding)b.poise=Math.min(100,b.poise+25*dt)
+      b.skills.dna-=dt
       b.skills.q-=dt
       b.skills.e-=dt
       b.skills.r-=dt
@@ -488,17 +662,17 @@ export class ActionRun {
       b.vy*=Math.exp(-12*dt)
     }
     const b=this.active
-    b.guarding=guard&&b.dash<=0
+    b.guarding=(guard||b.parry>0)&&b.dash<=0&&b.guardBreak<=0
     if(b.dash>0){
       b.dash-=dt
       this.steer(b,b.angle,710,dt)
     }else{
       const moving=Math.hypot(axis.x,axis.y)
-      if((guard||b.action<=0)&&aim&&distance(b,aim)>20)b.angle=heading(b,aim)
+      if((b.guarding||b.action<=0)&&aim&&distance(b,aim)>20)b.angle=heading(b,aim)
       if(moving>.1){
         const angle=Math.atan2(axis.y,axis.x)
         if(!aim&&b.action<=0)b.angle=angle
-        this.move(b,Math.cos(angle)*speed[b.being.job]*dt*(guard?.46:1),Math.sin(angle)*speed[b.being.job]*dt*(guard?.46:1))
+        this.move(b,Math.cos(angle)*speed[b.being.job]*dt*(b.guarding?.46:1),Math.sin(angle)*speed[b.being.job]*dt*(b.guarding?.46:1))
       }
     }
     if(this.completedRoom&&b.x>=(this.roomIndex+1)*span+34){
@@ -520,10 +694,9 @@ export class ActionRun {
       if(ally!==b)this.allyTurn(ally,dt)
       if(this.finished)return
     }
-    if(this.lastBattle&&this.boss&&this.world.hostile.some(x=>x.job==='farmer')&&Math.floor(this.clock/5)>Math.floor((this.clock-dt)/5)){
-      this.boss.hp=Math.min(this.boss.max,this.boss.hp+5)
-      this.world.enemy=this.boss.hp
+    if(this.lastBattle){
+      this.soldTurn(dt)
+      this.world.hp=this.hp
     }
-    if(this.lastBattle)this.world.hp=this.hp
   }
 }

@@ -91,7 +91,7 @@ test('action mode accepts real input and opens a sealed passage',async({page})=>
   const aim=await canvasAim(page,scout)
   await page.mouse.move(aim.x,aim.y)
   await page.keyboard.press('q')
-  await expect(page.locator('.action-skills .skill').first()).not.toHaveClass(/ready/)
+  await expect(page.locator('.action-skills [data-key="Q"]')).not.toHaveClass(/ready/)
   await page.mouse.down()
   try {
     await expect(page.locator('.action-objective')).toContainText('봉인석 0 / 1',{timeout:4500})

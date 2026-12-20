@@ -7,15 +7,19 @@ import { animateHelix } from './helix.ts'
 import { ActionRun, type Event as ActionEvent, type Skill } from './action.ts'
 import { actionHud, actionLive } from './action-hud.ts'
 import { type Point } from './expeditions.ts'
+import { playCinema } from './cinematics.ts'
 import './style.css'
 
 const root=document.querySelector<HTMLElement>('#interface')!
 const game=document.querySelector<HTMLElement>('#game')!
 const sound=new Sound()
 const names=['루아','아린','노을']
-function freshWorld(){
+function freshWorld(previous?:number){
   const seed=new URLSearchParams(location.search).get('seed')
-  return new World(seed===null?crypto.getRandomValues(new Uint32Array(1))[0]:Number(seed)>>>0)
+  if(seed!==null)return new World(Number(seed)>>>0)
+  let value=crypto.getRandomValues(new Uint32Array(1))[0]
+  while(value===previous)value=crypto.getRandomValues(new Uint32Array(1))[0]
+  return new World(value)
 }
 const params=new URLSearchParams(location.search)
 const classic=params.get('mode')==='classic'
@@ -38,6 +42,10 @@ let currentMode=''
 let completed=false
 let completeDelay=0
 let checkpointRoom=0
+let checkpointClock=0
+let bufferedAttack=0
+let bufferedSkill=0
+let closeCinema:(()=>void)|undefined
 const held=new Set<string>()
 let pointer:Point|undefined
 let attacking=false
@@ -55,10 +63,12 @@ function clearInput(){
   held.clear()
   attacking=false
   guarding=false
+  bufferedAttack=0
+  bufferedSkill=0
 }
 function actionEvent(event:ActionEvent){
   scene.actionEffect(event)
-  const cues={swing:'attack',dash:'dash',hit:'impact',critical:'critical',guard:'defend',heal:'heal',node:'interact',phase:'phase',defeat:'defeat',victory:'ending'} as const
+  const cues={swing:'attack',dash:'dash',hit:'impact',critical:'critical',parry:'critical',guard:'defend',heal:'heal',node:'interact',phase:'phase',defeat:'defeat',victory:'ending'} as const
   sound.play(cues[event.kind])
   if(event.kind==='defeat'||event.kind==='victory'){
     completed=true
@@ -77,6 +87,7 @@ function prepareAction(){
     actionRun=new ActionRun(w,actionEvent)
     intro=actionRun.roomIndex===0
     checkpointRoom=w.expeditionRoom
+    checkpointClock=actionRun.clock
   }
   ui.training=ui.modal==='forge'&&!actionRun.lastBattle?[...actionRun.training]:undefined
 }
@@ -105,13 +116,31 @@ function syncHud(dt:number){
   const steps=Math.max(1,Math.ceil(dt/.025))
   const direction=axis()
   const aim=keepInput?pointerWorld():undefined
+  const step=dt/steps
   for(let i=0;i<steps&&!run.finished;i++){
-    if(attacking)run.command('attack',aim)
-    run.tick(dt/steps,direction,guarding,guarding?aim:undefined)
+    const keyboardGuard=held.has('KeyL')
+    if(direction.x||direction.y)run.face(direction)
+    if((held.has('KeyJ')||bufferedAttack>0)&&!keyboardGuard){
+      const cooldown=run.active.cooldown
+      run.command('attack')
+      if(run.active.cooldown>cooldown)bufferedAttack=0
+    }else if(attacking)run.command('attack',aim)
+    if(bufferedSkill>0){
+      const remaining=run.active.skills.dna
+      run.command('dna')
+      if(run.active.skills.dna>remaining)bufferedSkill=0
+    }
+    bufferedAttack-=step
+    bufferedSkill-=step
+    run.tick(step,direction,keyboardGuard||guarding,guarding?aim:undefined)
   }
   if(intro&&run.clock>6)hideIntro()
   if(checkpointRoom!==w.expeditionRoom){
     checkpointRoom=w.expeditionRoom
+    save()
+  }
+  if(run.lastBattle&&run.clock-checkpointClock>=2){
+    checkpointClock=run.clock
     save()
   }
   hudClock-=dt
@@ -129,6 +158,8 @@ function syncHud(dt:number){
 
 let resolution=0
 function refresh(redraw=true){
+  closeCinema?.()
+  closeCinema=undefined
   prepareAction()
   if(actionRun){
     scene.showAction(actionRun)
@@ -149,8 +180,25 @@ function refresh(redraw=true){
   if(portrait)scene.portrait(w.beings[ui.listener],portrait)
   if(ui.modal)root.querySelector<HTMLElement>('.modal button')?.focus({preventScroll:true})
   else if(w.phase==='birth'&&!classic)root.querySelector<HTMLInputElement>('#name')?.focus({preventScroll:true})
+  if(!classic&&w.phase==='ending'&&w.ending&&w.ending!=='defeat'&&!w.cinemaSeen)startCinema()
+}
+function startCinema(){
+  clearInput()
+  closeCinema?.()
+  closeCinema=playCinema(root,w,(being,canvas)=>scene.portrait(being,canvas),beat=>{
+    if(beat===0)sound.play('ending')
+    else if(beat===6)sound.play('signal')
+    else if(beat===2||beat===4)sound.play('evolve')
+  },()=>{
+    closeCinema=undefined
+    w.cinemaSeen=true
+    save()
+    refresh(false)
+    root.querySelector<HTMLElement>('[data-act=signal]')?.focus()
+  })
 }
 function save(){
+  actionRun?.checkpoint()
   try { sessionStorage.setItem(checkpoint,JSON.stringify(w.snapshot())) } catch {/* Play continues without storage. */}
 }
 function activate(action:string){
@@ -214,10 +262,11 @@ function activate(action:string){
       redraw=w.phase!=='battle'
       break
     case 'control':case 'free':w.choose(key==='control');cue='ending';redraw=true;break
+    case 'cinema':startCinema();return
     case 'signal':w.signal();cue='signal';redraw=true;break
     case 'restart':
       clearTimeout(resolution);root.classList.remove('resolving')
-      actionRun=undefined;clearInput();w=freshWorld();ui.active=[];ui.offer=0;ui.job=jobs[0];ui.name=names[0];redraw=true;break
+      actionRun=undefined;clearInput();w=freshWorld(w.seed);ui.active=[];ui.offer=0;ui.job=jobs[0];ui.name=names[0];redraw=true;break
   }
   sound.play(cue)
   save()
@@ -247,11 +296,23 @@ root.addEventListener('input',e=>{
 })
 const movementKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'])
 document.addEventListener('keydown',e=>{
-  if(e.isComposing)return
+  if(e.isComposing||closeCinema)return
   if(actionRun&&!ui.modal&&movementKeys.has(e.code)){
     e.preventDefault()
     held.add(e.code)
+    keepInput=false
     hideIntro()
+    return
+  }
+  if(actionRun&&!ui.modal&&(e.code==='KeyJ'||e.code==='KeyK'||e.code==='KeyL')){
+    e.preventDefault()
+    if(e.repeat)return
+    keepInput=false
+    held.add(e.code)
+    hideIntro()
+    if(e.code==='KeyJ')bufferedAttack=.18
+    else if(e.code==='KeyK')bufferedSkill=.20
+    else actionRun.parry(axis())
     return
   }
   if(e.repeat)return
@@ -267,7 +328,7 @@ document.addEventListener('keydown',e=>{
       activate('memory:'+(actionRun?.active.slot??0))
       return
     }
-    if(e.code==='KeyF'){
+    if(e.code==='KeyE'||e.code==='KeyF'){
       if(w.phase==='dusk')activate('advance')
       else if(w.phase==='eve')activate('battle')
       else if(actionRun){
@@ -287,7 +348,7 @@ document.addEventListener('keydown',e=>{
         activate('switch:'+(Number(e.code.at(-1))-1))
         return
       }
-      const skills:Record<string,Skill>={Space:'dodge',KeyQ:'q',KeyE:'e',KeyR:'r'}
+      const skills:Record<string,Skill>={Space:'dodge',KeyQ:'q',KeyH:'e',KeyR:'r'}
       const skill=skills[e.code]
       if(skill){
         e.preventDefault()
@@ -331,6 +392,7 @@ window.addEventListener('pointerup',event=>{
 })
 window.addEventListener('pointercancel',clearInput)
 window.addEventListener('keyup',e=>held.delete(e.code))
+window.addEventListener('pagehide',save)
 window.addEventListener('blur',clearInput)
 document.addEventListener('visibilitychange',clearInput)
 function fit(){
@@ -338,7 +400,7 @@ function fit(){
 }
 fit()
 window.addEventListener('resize',fit)
-document.addEventListener('fullscreenchange',()=>refresh(false))
+document.addEventListener('fullscreenchange',()=>{if(!closeCinema)refresh(false)})
 const scene=new Vista(()=>refresh())
 scene.actionTick=syncHud
 new Game({type:CANVAS,width:1600,height:900,backgroundColor:'#050819',parent:'world',scene:[scene],

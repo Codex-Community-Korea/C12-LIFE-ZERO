@@ -1,0 +1,102 @@
+.cinema {
+  --film-hue: #eba267;
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  box-sizing: border-box;
+  color: #ffe7c6;
+  background: radial-gradient(ellipse at 40% 45%, #101a3560, #040513d9 86%);
+  isolation: isolate;
+}
+#interface:has(> .cinema) > .screen { visibility: hidden; }
+.cinema[data-ending="freedom"] { --film-hue: #efb88a; }
+.cinema[data-ending="rescue"] { --film-hue: #ffd887; }
+.cinema[data-tone="echo"] { --film-hue: #b1bafb; }
+.cinema[data-tone="signal"] { --film-hue: #a6e3f9; }
+.cinema::before, .cinema::after {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  left: 0;
+  height: 59px;
+  background: #040611;
+  content: "";
+  pointer-events: none;
+}
+.cinema::before { top: 0; box-shadow: 0 4px 38px #080915ab; }
+.cinema::after { bottom: 0; box-shadow: 0 -4px 38px #080915ab; }
+.cinema-scene { position: absolute; inset: 59px 0; }
+.cinema-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 27% 62%, color-mix(in srgb, var(--film-hue) 26%, transparent), transparent 45%);
+}
+.cinema[data-tone="night"] .cinema-stage { background-color: #17162c58; }
+.cinema[data-tone="dawn"] .cinema-stage { background-color: #aa583424; }
+.cinema[data-tone="signal"] .cinema-stage { background-color: #051a384e; }
+.cinema-orb {
+  position: absolute;
+  top: 47%;
+  left: 39%;
+  width: 640px;
+  height: 640px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--film-hue) 40%, transparent), transparent 62%);
+  opacity: .62;
+}
+.cinema-cast {
+  position: absolute;
+  top: 25px;
+  bottom: 27px;
+  left: 70px;
+  width: 820px;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+}
+.cinema-cast figure {
+  position: relative;
+  flex: 0 1 670px;
+  min-width: 0;
+  margin: 0;
+  text-align: center;
+  transform-origin: bottom center;
+  animation: cinema-camera var(--shot-time) linear both;
+}
+.cinema-cast figure canvas {
+  display: block;
+  width: 100%;
+  max-height: 680px;
+  object-fit: contain;
+  filter: drop-shadow(0 18px 28px #020611bc) drop-shadow(0 0 27px color-mix(in srgb, var(--portrait-hue) 26%, transparent));
+}
+.cinema-cast[data-wide="true"] figure { flex-basis: 380px; }
+.cinema-cast[data-wide="true"] figure:nth-child(2) { align-self: end; translate: 0 -50px; }
+.cinema-cast figcaption { color: #fff0df; text-shadow: 0 2px 8px black; font-size: 20px; }
+.cinema-caption {
+  position: absolute;
+  top: 112px;
+  right: 76px;
+  width: 643px;
+  min-height: 495px;
+  padding: 45px 44px;
+  box-sizing: border-box;
+  background: linear-gradient(120deg, #090a1ddc, #111630c9 55%, #090a20b3);
+  border: 1px solid #f5c88952;
+  box-shadow: 0 22px 85px #04061663;
+}
+.cinema-type { color: var(--film-hue); font-size: 19px; letter-spacing: 4px; }
+.cinema-caption h2 { margin: 16px 0 0; font-size: 56px; }
+.cinema-words { margin-top: 60px; }
+.cinema-words small { color: var(--film-hue); font-size: 22px; }
+.cinema-words p { margin: 10px 0 0; color: #fff3e5; font: 35px/1.6 var(--serif); word-break: keep-all; }
+.cinema-controls { z-index: 2; position: absolute; right: 75px; bottom: 72px; display: flex; gap: 12px; }
+.cinema-controls button { min-height: 48px; padding: 7px 18px; font-size: 19px; }
+.cinema-controls button kbd { color: #f9dbac; font-size: 15px; }
+@keyframes cinema-camera { from { scale: 1.04; } to { scale: 1.13; } }
+@media (prefers-reduced-motion: reduce) {
+  .cinema-cast figure { animation: none; }
+}

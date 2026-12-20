@@ -1,7 +1,8 @@
 import { Math as PhaserMath, type GameObjects, type Scene } from 'phaser'
 import { canvas, glow, path, turbulence } from './art/paint.ts'
-import { foeName, type ActionRun, type Enemy, type Event } from './action.ts'
-import { affinities, randomStream, type Being } from './engine.ts'
+import { foeName, type ActionRun, type Enemy, type Event, type Strike } from './action.ts'
+import { appearance } from './dna-appearance.ts'
+import { randomStream, type Being } from './engine.ts'
 import { camp, ceiling, floor, span, type Point } from './expeditions.ts'
 
 type Sprite = GameObjects.Image
@@ -64,6 +65,8 @@ export class ActionStage {
   private reduced: boolean
   private texture: (key:string)=>string
   private actors: Actor[]
+  private soldArt?:Actor
+  private soldName?:GameObjects.Text
   private terrain: GameObjects.Graphics
   private layer: GameObjects.Graphics
   private overlay: GameObjects.Graphics
@@ -108,6 +111,11 @@ export class ActionStage {
       this.objects.push(result.body,result.floor)
       return result
     })
+    if(run.soldActor){
+      this.soldArt=actor(run.soldActor.being)
+      this.soldName=this.text(run.soldActor.x,run.soldActor.y,run.soldActor.being.name,16,0xffceb1).setDepth(11)
+      this.objects.push(this.soldArt.body,this.soldArt.floor,this.soldName)
+    }
     const random=randomStream(306)
     if(!reduced){
       for(let i=0;i<25;i++){
@@ -187,15 +195,14 @@ export class ActionStage {
     return {sprite,name}
   }
 
-  private tell(e:Enemy){
-    const t=e.tell
-    if(!t)return
+  private tell(t:Strike){
     const g=this.layer
     const glow=.22+.14*Math.sin(this.time*16)**2
-    const color=t.time<.22?0xffd19e:0xff7168
+    const color=t.parryable===false?(t.time<.2?0xffab9d:0xff544f):(t.time<.2?0xffde9a:0x8ddcff)
     if(t.shape==='ray'){
       const right={x:Math.cos(t.angle),y:Math.sin(t.angle)}
-      const across={x:right.y*43,y:-right.x*43}
+      const width=t.width??43
+      const across={x:right.y*width,y:-right.x*width}
       const a={x:t.x+across.x,y:t.y+across.y}
       const b={x:t.x-across.x,y:t.y-across.y}
       const c={x:b.x+right.x*t.range,y:b.y+right.y*t.range}
@@ -205,7 +212,7 @@ export class ActionStage {
       g.lineStyle(2,color,.91).strokePoints(corners,true)
       g.lineStyle(2,color,.46).lineBetween(t.x,t.y,t.x+right.x*t.range,t.y+right.y*t.range)
     }else if(t.shape==='ring'){
-      const band=t.range*.42
+      const band=t.range-(t.inner??t.range*.58)
       g.lineStyle(band,color,glow).strokeCircle(t.x,t.y,t.range-band/2)
       g.lineStyle(2,color,.84).strokeCircle(t.x,t.y,t.range).strokeCircle(t.x,t.y,t.range-band)
     }else{
@@ -222,6 +229,15 @@ export class ActionStage {
     sprite.setVisible(visible&&boss)
     name.setVisible(visible&&!boss)
     if(!visible)return
+    if(boss){
+      const stage=this.run.bossPhase
+      const texture=this.texture(stage===1?'merchant':'sovereign')
+      if(sprite.texture.key!==texture)sprite.setTexture(texture)
+      sprite.setDisplaySize(276+stage*26,228+stage*22)
+      const hue=[0,0xb795ff,0x83e9e6,0xf4ac87][stage]
+      g.lineStyle(1.8,hue,.62).strokeEllipse(e.x,e.y-95,130+stage*34,168+stage*25)
+      if(stage>1)g.lineStyle(2,hue,.33).strokeEllipse(e.x,e.y-98,188+stage*33,232+stage*17)
+    }
     const color=e.exposed>0?0xfff3c2:e.marked>0?0x93efcc:hues[e.type]
     const height=boss?177:e.radius*(e.type==='warden'?2.7:2.9)
     const bob=this.reduced?0:Math.sin(this.time*(e.state==='추격'?10:2.6)+e.id)*(e.state==='추격'?4:2.5)
@@ -258,7 +274,7 @@ export class ActionStage {
       g.fillStyle(color,.92).fillRect(x-25,top-15,50*e.hp/e.max,4)
     }
     name.setPosition(x,y-height-26).setDepth(8).setAlpha(e.state==='순찰'?.67:.94)
-    this.tell(e)
+    if(e.tell)this.tell(e.tell)
   }
 
   private drawProps(){
@@ -292,9 +308,9 @@ export class ActionStage {
   }
 
   effect(event:Event){
-    const colors={swing:0xffdb9e,dash:0x9fe9ff,hit:0xffaf9a,critical:0xffedac,guard:0xb8e9ff,
+    const colors={swing:0xffdb9e,dash:0x9fe9ff,hit:0xffaf9a,critical:0xffedac,parry:0x9efde9,guard:0xb8e9ff,
       heal:0xabffd6,node:0xffe1a4,phase:0xffcc9f,defeat:0xef9195,victory:0xc7ffb9}
-    const critical=event.kind==='critical'
+    const critical=event.kind==='critical'||event.kind==='parry'
     const label=event.text?this.text(event.x,event.y-66,event.text,critical?31:21,colors[event.kind]).setDepth(12):undefined
     this.fx.push({event,age:0,label})
     if(!this.reduced&&(critical||event.kind==='phase'))
@@ -317,7 +333,7 @@ export class ActionStage {
         const arc=(y:number,r:number,weight:number,color:number)=>{
           g.lineStyle(weight,color,alpha*.84).beginPath().arc(e.x,e.y-y,r,angle,angle+1.12).strokePath()
         }
-        arc(17,86+25*t,7*(1-t),0xffbc76)
+        arc(17,86+25*t,7*(1-t),e.hue===undefined?0xffbc76:e.hue)
         arc(17,93+25*t,2,0xfff1b8)
       }else if(e.kind==='dash'){
         const angle=e.angle??0
@@ -326,7 +342,7 @@ export class ActionStage {
           g.lineStyle(2,0x9bddff,alpha*.47).lineBetween(e.x+Math.cos(angle)*l,e.y-17+i*9+Math.sin(angle)*l,e.x,e.y-17+i*9)
         }
       }else{
-        const color=e.kind==='heal'||e.kind==='node'?0xa6ffd4:e.kind==='guard'?0xa6deff:0xffd98f
+        const color=e.kind==='heal'||e.kind==='node'||e.kind==='parry'?0xa6ffd4:e.kind==='guard'?0xa6deff:0xffd98f
         g.lineStyle(1.5,color,alpha*.62).strokeEllipse(e.x,e.y,24+t*205,12+t*94)
         for(let i=0;i<9;i++){
           const angle=(i*.97)+(e.angle??0)
@@ -352,7 +368,7 @@ export class ActionStage {
       const moving=Math.hypot(aura.x-c.x,aura.y-c.y)>dt*70
       const motion=this.reduced?0:Math.sin(this.time*(moving?15:4)+i*2)*(moving?4:1.8)
       const isLight=c.being.xp===0
-      const color=colorOf(affinities[c.being.dna.affinity].color)
+      const color=colorOf(appearance(c.being.dna).auraColor)
       aura.setPosition(c.x,c.y).setAlpha(active?.79:.42).setDepth(.5)
       body.setPosition(c.x,c.y-(isLight?27:7)+motion).setDepth(2+c.y/220)
         .setFlipX(Math.cos(c.angle)<0).setAngle(this.reduced?0:c.dash>0?Math.cos(c.angle)*13:c.action>0?Math.cos(c.angle)*7:0)
@@ -363,9 +379,24 @@ export class ActionStage {
         this.gem(this.layer,edge.x,edge.y,5,color)
       }
       if(c.guarding||(!active&&c.behavior==='엄호')){
-        this.overlay.lineStyle(2.5,0xa8e4ff,.76).beginPath()
+        this.overlay.lineStyle(c.parry>0?5:2.5,c.parry>0?0xffdd92:0xa8e4ff,.84).beginPath()
           .arc(c.x,c.y-17,39,c.angle-.95,c.angle+.95).strokePath()
       }
+    }
+    const sold=run.soldActor
+    if(sold&&this.soldArt&&this.soldName){
+      const {body,floor:aura}=this.soldArt
+      const y=sold.y-(sold.being.xp===0?27:7)
+      aura.setPosition(sold.x,sold.y).setAlpha(sold.hostile?.45:.75).setDepth(.5)
+      body.setPosition(sold.x,y).setFlipX(Math.cos(sold.angle)<0).setDepth(2+y/220)
+        .setAngle(this.reduced?0:sold.tell?-7:0).setAlpha(sold.hostile?.93:1)
+      this.soldName.setPosition(sold.x,y-body.displayHeight-19)
+      const color=sold.hostile?0xff9282:sold.state==='rescued'?0xb0ffe0:0xe3c0ff
+      this.layer.lineStyle(2,color,.76).strokeEllipse(sold.x,sold.y,66,24)
+      if(sold.warding&&run.boss){
+        this.overlay.lineStyle(1.4,0xbfacff,.58).lineBetween(sold.x,y-24,run.boss.x,run.boss.y-90)
+      }
+      if(sold.tell)this.tell(sold.tell)
     }
     for(const e of run.enemies)this.drawFoe(e)
     for(const [id, sheet] of this.foes){
