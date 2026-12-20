@@ -93,7 +93,7 @@ test('Creator navigates around a rock, follows a held pointer, stops, recalls an
   await expect(page.locator('.action-objective')).toContainText('이름나무')
 })
 
-test('HUD isolates pointer events, DNA and inventory pause play, Q combo and W E C D Space respond',async({page})=>{
+test('HUD isolates pointer events, DNA and inventory pause play, Q combo, W E D and Space respond while C and R stay inactive',async({page})=>{
   await page.goto('/?seed=297')
   await start(page)
   const before=await position(page)
@@ -142,6 +142,7 @@ test('HUD isolates pointer events, DNA and inventory pause play, Q combo and W E
   await expect.poll(async()=>Number(await state(page).getAttribute('data-dna')),poll).toBeGreaterThan(1)
   await elapse(page,.36)
   await page.keyboard.press('c')
+  await page.keyboard.press('r')
   await elapse(page,.24)
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toBeVisible()
@@ -150,7 +151,8 @@ test('HUD isolates pointer events, DNA and inventory pause play, Q combo and W E
     const save=JSON.parse(localStorage.getItem('life-zero:first:v1:?seed=297')!)
     return save.state.fieldSave.simulation.bodies.find((b:{slot:number})=>b.slot===-1).skills
   })
-  for(const name of ['q','dna','e'])expect(skills[name]).toBeGreaterThan(0)
+  for(const name of ['q','dna'])expect(skills[name]).toBeGreaterThan(0)
+  for(const name of ['e','r'])expect(skills[name]).toBeLessThanOrEqual(0)
   await page.keyboard.press('Escape')
   await page.keyboard.down('d')
   try{await expect(state(page)).toHaveAttribute('data-guard','true')}
@@ -229,4 +231,21 @@ test('three genuine New Games produce new birth portraits while Continue restore
   expect(new Set(games.map(faces=>faces[0].id)).size).toBe(3)
   expect(new Set(games.map(faces=>faces.map(f=>f.digest).join(','))).size).toBe(3)
   console.log('Distinct rendered birth portraits in 3 worlds:',new Set(games.flat().map(f=>f.digest)).size)
+})
+
+test('one ground click allows in-range defense but never pursues the next monster',async({page})=>{
+  await page.goto('/?seed=12')
+  await act(page,'start').click()
+  await act(page,'creator:female').click()
+  await page.locator('[data-movie-skip]').click()
+  for(let i=0;i<3;i++)await act(page,'birth').click()
+  await act(page,'chapter:0').click()
+  await expect(page.locator('.map-foe')).toHaveCount(2)
+  await page.mouse.click(640+1.04*(320-480),360+1.04*(630-473))
+  await arrive(page,320,630)
+  await expect.poll(()=>state(page).getAttribute('data-combo'),poll).not.toBe('0')
+  await expect.poll(()=>page.locator('.map-foe').count(),poll).toBe(1)
+  await elapse(page,.5)
+  expect(await position(page)).toEqual({x:320,y:630})
+  await expect(page.locator('.action-objective')).not.toContainText('자동 연격 중')
 })

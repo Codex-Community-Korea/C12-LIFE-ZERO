@@ -2,6 +2,7 @@ import { auraHue, bond, inspect, personalities, stage, stages, traits, type Bein
 import { appearance, appearanceNames as names } from './dna-appearance.ts'
 import { companionInstinct } from './companion.ts'
 import { creatorBeing } from './combat-values.ts'
+import { resonance } from './resonance.ts'
 import { role } from './story.ts'
 import { icon } from './icons.ts'
 import { escapeText as esc } from './view.ts'
@@ -17,21 +18,13 @@ const speciesGifts={
 
 function ability(w:World, b:Being) {
   const trait=b.dna.genes.trait
-  const {element}=appearance(b.dna)
-  // Show a single total where an elemental effect stacks with the skill.
-  const healing=(trait==='loyal'?8+Math.floor(bond(b)/19):0)+(element==='tide'?4:element==='bloom'?6:0)
-  const poise=(trait==='protective'?28:0)+(element==='stone'?18:0)
-  const [title,effect]={
-    fierce:['불꽃 폭발',element==='ember'?'불 속성 강타로 앞쪽 적에게 표식을 남겨요.':'앞쪽의 적을 강하게 때리고 표식을 남겨요.'],
-    protective:['수호 맹세','잠시 무적이 되고 다음 기본 공격을 강화해요.'],
-    loyal:['결속 치유','체력을 회복하고 앞쪽 적에게 표식을 남겨요.'],
-  }[trait]
-  const bonus=[healing&&`체력 +${healing}`,poise&&`자세 +${poise}`,element==='astral'&&'궁극기 충전 +13%',
-    element==='gale'&&'사거리 +29'].filter(Boolean)
+  const {label,reach,heal,poise,charge,invuln,mult}=resonance(b)
+  const effect=invuln?`${invuln}초 무적 · 다음 기본 공격 강화`:'앞쪽 적에게 표식을 남겨요.'
+  const bonus=[`피해 ×${mult}`,heal&&`체력 +${heal}`,poise&&`자세 +${poise}`,charge&&`공명 충전 +${charge}%`].filter(Boolean)
   const symbol=trait==='loyal'?'heal':trait==='fierce'?'warrior':'defend'
   return `<div class="dna-skill">
-    <strong>${icon(symbol)} ${title}${b.sold?'':`<kbd>${w.wasd?'K':'E'}</kbd><small>${bonus.join(' · ')}</small>`}</strong>
-    <p>${b.sold?'상인에게 보낸 뒤에는 함께 기술을 쓸 수 없어요.':effect}</p>
+    <strong>${icon(symbol)} ${label}${b.sold?'':`<kbd>${w.wasd?'K':'E'}</kbd><small>사거리 ${reach} · 재사용 5초</small>`}</strong>
+    <p>${b.sold?'상인에게 보낸 뒤에는 함께 기술을 쓸 수 없어요.':`${effect}<br><em>${bonus.join(' · ')}</em>`}</p>
   </div>`
 }
 

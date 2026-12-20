@@ -1,3 +1,4 @@
+import { resonance } from './resonance.ts'
 import { subject } from './korean.ts'
 import { attackDamage, creatorBeing, openingEnergy } from './combat-values.ts'
 import { bond, stage, stats, terms, type Being, type World } from './engine.ts'
@@ -41,6 +42,7 @@ function combatState(c:Companion){
   return {...state,skills:{...state.skills}}
 }
 export type SimulationSnapshot={
+  counterHold?:number
   reveal?:number
   drain?:number
   bossMark?:number
@@ -98,6 +100,7 @@ export class ActionRun {
   private chosen?: Companion
   private route:Point[]=[]
   private requested?: Point
+  private counterHold=0
   private focus?: Enemy|SoldCompanion
   get lockedTarget(){return this.focus}
   private recallTime=0
@@ -249,7 +252,7 @@ export class ActionRun {
   }
   private simulation():SimulationSnapshot{
     return {
-      bossMark:this.boss?.marked,reveal:this.reveal,drain:this.drain,
+      bossMark:this.boss?.marked,counterHold:this.counterHold,reveal:this.reveal,drain:this.drain,
       bodies:this.bodies.map(combatState),
       extras:this.enemies.filter(e=>e.type!=='sovereign'&&e.hp>0)
         .map(e=>({...e,tell:e.tell?{...e.tell}:undefined})),
@@ -289,6 +292,7 @@ export class ActionRun {
     if(Array.isArray(data.discoveries))this.scoutMarks=new Set(data.discoveries)
     this.shield=data.shield
     if(this.boss&&!this.confronting){
+      if(Number.isFinite(data.counterHold))this.counterHold=clamp(data.counterHold!,0,.32)
       if(Number.isFinite(data.reveal))this.reveal=clamp(data.reveal!,0,this.bossPhase===1?1.1:.9)
       if(Number.isFinite(data.drain))this.drain=clamp(data.drain!,0,100)
     }
@@ -338,6 +342,26 @@ export class ActionRun {
     this.pursue()
     return true
   }
+  // A ground command owns locomotion. Only clicking an opponent grants
+  // permission to chase. An unselected melee target never changes the path.
+  private defendInPlace(){
+    const b=this.active
+    // Sold lives require an explicit decision to strike the chain or call their name.
+    if(!this.world.adventure||this.confronting||this.route.length||b.action>0||b.cooldown>0||b.guarding||this.reveal>0)return
+    const target=this.enemies.filter(t=>t.hp>0&&distance(b,t)<=ranges[b.being.job]+t.radius&&clearLine(b,t,this.solids,1))
+      .sort((a,c)=>distance(a,b)-distance(c,b))[0]
+    if(target)this.autoStrike(target)
+  }
+  private autoStrike(target:Enemy|SoldCompanion){
+    if('type' in target&&target.type==='sovereign'){
+      // Leave the first moment of a parry opening for a deliberate skill.
+      if(this.counterHold>0||this.needsOpening)return
+    }
+    this.command('attack',target)
+  }
+  private barrier(e:Enemy){
+    return this.bossPhase===1?Math.floor(e.max*.65):this.bossPhase===2?Math.floor(e.max*.30):0
+  }
   private pursue(){
     const b=this.active
     const targets=this.targets()
@@ -356,7 +380,7 @@ export class ActionRun {
     }
     this.route=[]
     if(b.action<=0)b.angle=heading(b,target)
-    if(b.cooldown<=0&&this.reveal<=0&&(!chain||target.vulnerable>0))this.command('attack',target)
+    if(b.cooldown<=0&&this.reveal<=0&&(!chain||target.vulnerable>0))this.autoStrike(target)
   }
   recall(){
     this.releaseSeal()
@@ -392,6 +416,10 @@ export class ActionRun {
     return this.enemiesLeft===0
   }
   get boss(){return this.enemies.find(a=>a.type==='sovereign')}
+  get needsOpening(){
+    const boss=this.boss
+    return !!boss&&this.world.adventure&&boss.exposed<=0&&boss.hp<=this.barrier(boss)+1
+  }
   get training(){return this.selectedForWork}
   get markerPositions(){return this.rehearsal||this.forestBattle?[]:this.room.nodes.map(n=>({x:n.x+this.roomIndex*span,y:n.y+this.room.y}))}
   private get appealTarget(){
@@ -590,7 +618,8 @@ export class ActionRun {
     b.guarding=true
   }
   command(skill: Skill, aim?: Point, axis?: Point){
-    if(this.finished)return
+    // The old expedition skill slots remain serializable for v1 saves.
+    if(this.finished||this.world.adventure&&(skill==='e'||skill==='r'))return
     const b=this.active
     if(b.dash>0)return
     if(skill==='dodge'){
@@ -609,7 +638,8 @@ export class ActionRun {
       this.event({...b,kind:'dash',angle:b.angle})
       return
     }
-    if(b.guarding||(b.action>.13&&!(this.focus&&b.casting==='attack'&&skill!=='attack')))return
+    if(this.reveal>0&&this.world.adventure)return
+    if(b.guarding||(b.action>.13&&!(this.world.adventure&&b.casting==='attack'&&skill!=='attack')))return
     if(this.world.adventure){
       const targets=this.targets()
       if(this.focus&&targets.includes(this.focus))aim=this.focus
@@ -651,24 +681,19 @@ export class ActionRun {
       }
       const partner=this.selected.being
       const {trait}=partner.dna.genes
-      const {element}=appearance(partner.dna)
-      const reach=(element==='gale'?29:0)+(this.world.adventure?stage(partner)*7:0)
-      if(element==='tide'||element==='bloom')this.heal(element==='bloom'?6:4)
-      if(element==='stone')b.poise=Math.min(100,b.poise+18)
-      if(element==='astral')this.charge=Math.min(100,this.charge+13)
+      const effect=resonance(partner)
+      if(effect.heal)this.heal(effect.heal)
+      b.poise=Math.min(100,b.poise+effect.poise)
+      this.charge=Math.min(100,this.charge+effect.charge)
       b.skills.dna=this.world.adventure?5:trait==='fierce'?5.5:7.4
       b.action=.31
-      if(trait==='fierce')this.sweep(b,192+reach,element==='ember'?2.55:2.3,1.27,true,true)
-      else if(trait==='protective'){
-        b.invuln=.56
+      if(effect.invuln){
+        b.invuln=Math.max(b.invuln,effect.invuln)
         b.counter=true
-        b.poise=Math.min(100,b.poise+28)
         this.event({...b,kind:'guard',text:'보호 본능'})
-        this.sweep(b,143+reach,1.52,Math.PI,false)
-      }else{
-        this.heal(8+Math.floor(bond(partner)/19))
-        this.sweep(b,230+reach,1.72,.9,false,true)
       }
+      const arc=trait==='protective'?Math.PI:trait==='fierce'?1.27:.9
+      this.sweep(b,effect.reach,effect.mult,arc,trait==='fierce',trait!=='protective')
       return
     }
     if(skill==='q'){
@@ -726,12 +751,23 @@ export class ActionRun {
       }
       return
     }
+    // Resonance replaces a fourth action. A miss, a locked chain or a
+    // transforming boss never consumes the stored charge.
+    const charged=this.world.adventure&&this.charge>=100&&(b.casting==='q'||b.casting==='dna')
+    let spent=false
     for(const e of this.enemies){
       if(e.hp<=0||distance(e,b)>reach+e.radius||angularDistance(b.angle,heading(b,e))>arc)continue
       if(this.solids.some(s=>this.rayHit(s,b,heading(b,e),distance(b,e),s.r*.71)))continue
-      const amount=attackDamage(b.being,this.world.gear,mult,this.soldActor?.warding)
+      if(e.type==='sovereign'&&(this.reveal>0||this.needsOpening))continue
+      if(charged&&!spent){
+        spent=true
+        this.charge=0
+        this.heal(5+this.world.links.length*2+(this.world.awakened?5:0))
+        this.event({...b,kind:'node',text:'생명 공명'})
+      }
+      const amount=attackDamage(b.being,this.world.gear,mult*(charged?1.5:1),this.soldActor?.warding)
       if(mark)e.marked=3.1
-      this.damage(e,amount,b,critical)
+      this.damage(e,amount,b,critical||charged)
       if(this.finished)break
     }
   }
@@ -753,7 +789,8 @@ export class ActionRun {
         ?Math.round(14+Math.sqrt(amount)*2)+Number(critical)*3+reinforcement*4
         :Math.max(3,Math.round(2+Math.sqrt(amount)*.48)+Number(critical)+reinforcement-Number(!!this.soldActor?.warding)*2)
       e.exposed=0
-      const barrier=this.bossPhase===1?Math.floor(e.max*.65):this.bossPhase===2?Math.floor(e.max*.30):0
+      // Chip damage cannot finish a phase without a real opening.
+      const barrier=this.barrier(e)+Number(glancing)
       amount=Math.min(amount,Math.max(0,e.hp-barrier))
     }
     e.hp=Math.max(0,e.hp-amount)
@@ -948,6 +985,7 @@ export class ActionRun {
           this.cracks++
           if(this.cracks>=needed){
             this.cracks=0
+            this.counterHold=.32
             e.exposed=outcome==='parry'?1.75:precise?1.35:tell.opening??.8
             this.event({...e,kind:'node',text:'갑주 개방'})
           }else{
@@ -1180,6 +1218,7 @@ export class ActionRun {
     }
     this.clock+=dt
     this.reveal=Math.max(0,this.reveal-dt)
+    this.counterHold=Math.max(0,this.counterHold-dt)
     this.messageTime-=dt
     this.supportCooldown-=dt
     this.interceptTime-=dt
@@ -1213,8 +1252,9 @@ export class ActionRun {
     }else{
       const moving=Math.hypot(axis.x,axis.y)
       if((b.guarding||b.action<=0)&&aim&&distance(b,aim)>20)b.angle=heading(b,aim)
-      if(moving<=.1&&this.focus){
-        this.pursue()
+      if(moving<=.1){
+        if(this.focus)this.pursue()
+        else this.defendInPlace()
         if(this.finished)return
       }
       if(moving>.1){

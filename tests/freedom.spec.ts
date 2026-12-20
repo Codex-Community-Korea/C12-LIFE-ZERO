@@ -33,6 +33,15 @@ async function investigate(p:Page,x:number,y:number,reply=0){
   },{timeout:6500}).toBeLessThan(60)
   await press(p,'f')
   await expect(p.locator('.encounter-dialog')).toBeVisible()
+  if(await p.locator('.action-state').getAttribute('data-region')==='3'){
+    const before=await p.locator('.action-state').getAttribute('data-clock')
+    await press(p,'q')
+    await press(p,'w')
+    await press(p,'e')
+    await p.mouse.click(85,370)
+    await expect(p.locator('.encounter-dialog')).toBeVisible()
+    await expect(p.locator('.action-state')).toHaveAttribute('data-clock',before!)
+  }
   await click(p,'reply:'+reply)
 }
 async function visit(p:Page,day:number,node:number,reply=0){

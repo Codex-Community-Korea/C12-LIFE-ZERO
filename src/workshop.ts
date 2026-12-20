@@ -13,7 +13,7 @@ export function creatorStats(w:World,energy=openingEnergy(w)){
   const v=combatValues(w)
   return `<div class="creator-stats">
     ${keys.map(k=>`<span>${icon(k==='life'?'heart':k==='defense'?'defend':'warrior')}${stats[k]} <b data-stat="${k}">${v[k]}</b></span>`).join('')}
-    <span>${icon('star')}궁극기 충전 <b data-stat="energy">${energy}%</b></span>
+    <span>${icon('star')}공명 충전 <b data-stat="energy">${energy}%</b></span>
   </div>`
 }
 function changes(w:World,key:Gear,preview:boolean){

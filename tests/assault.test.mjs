@@ -103,7 +103,10 @@ test('manual skills override a locked swing, while partial armor still rewards a
   run.command('dna',boss)
   assert.equal(active.skills.dna,5)
   run.stop()
+  // Step out of range during recovery to avoid a new idle attack.
+  active.x=boss.x-260
   advance(run,30)
+  active.x=boss.x-110
   boss.exposed=.9
   const before=boss.hp
   run.command('attack',boss)
@@ -132,9 +135,9 @@ test('lock follows each contract into three boss forms; parries and skills rewar
           else if(tell.shape!=='ring'||distance(run.active,tell)>tell.inner-10)run.command('dodge',target,axis)
         }else if(run.confronting&&run.interactable?.kind==='appeal')run.interact()
         else if(near){
-          if(run.charge===100)run.command('r',target)
           run.command('q',target)
           run.command('dna',target)
+          if(!run.confronting&&run.boss.exposed>0)run.command('attack',target)
         }
       }
       advance(run)
@@ -154,4 +157,72 @@ test('leaving lock unattended is not a winning strategy',()=>{
   advance(run,60*90)
   assert.ok(run.finished)
   assert.equal(run.hp,0)
+})
+
+test('idle swings only land in reach, never pursue or override a ground order',()=>{
+  const run=runFor(game())
+  const hero=run.active
+  const origin={x:hero.x,y:hero.y}
+  assert.equal(run.attackTarget(run.roster[0]),false)
+  assert.equal(run.attackTarget(run.markerPositions[0]),false)
+  advance(run,30)
+  assert.equal(hero.combo,0)
+  const enemy=run.spawnFoe('shade',hero.x+90,hero.y)
+  run.enemies.push(enemy)
+  const health=enemy.hp
+  advance(run)
+  assert.ok(enemy.hp<health)
+  assert.equal(run.lockedTarget,undefined)
+  assert.equal(run.targetPoint,undefined)
+  assert.equal(distance(hero,origin),0)
+  run.navigate({x:hero.x,y:hero.y+125})
+  advance(run,27)
+  assert.ok(hero.y>origin.y+65)
+  assert.equal(hero.combo,1)
+  assert.equal(run.lockedTarget,undefined)
+})
+
+test('idle attacks cannot break a contract or complete an armored phase',()=>{
+  const sold=arena(3)
+  const victim=sold.soldActors[0]
+  victim.x=sold.active.x+90
+  victim.y=sold.active.y
+  victim.vulnerable=1
+  advance(sold,30)
+  assert.equal(victim.chains,victim.maxChains)
+  const run=arena(0)
+  advance(run,70)
+  const boss=run.boss
+  run.active.x=boss.x-115
+  run.active.y=boss.y
+  const barrier=Math.floor(boss.max*.65)
+  boss.hp=run.world.enemy=barrier+2
+  advance(run,40)
+  assert.equal(boss.hp,barrier+1)
+  assert.equal(run.bossPhase,1)
+  boss.exposed=1
+  advance(run,5)
+  assert.equal(boss.hp,barrier)
+  assert.equal(run.bossPhase,2)
+})
+
+test('stored resonance powers the first connected W or E, not a miss or a basic attack',()=>{
+  for(const key of ['q','dna']){
+    const run=runFor(game())
+    run.charge=100
+    run.command(key,{x:400,y:518})
+    advance(run,310)
+    assert.equal(run.charge,100)
+    run.hp-=40
+    const foe=run.spawnFoe('shade',run.active.x+105,run.active.y)
+    foe.hp=foe.max=500
+    run.enemies.push(foe)
+    run.command('attack',foe)
+    assert.equal(run.charge,100)
+    const hp=run.hp
+    run.command(key,foe)
+    assert.ok(run.charge<100)
+    assert.ok(run.hp>=hp+5)
+    assert.ok(foe.hp<400)
+  }
 })

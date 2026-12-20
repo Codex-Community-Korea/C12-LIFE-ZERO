@@ -63,7 +63,7 @@ export function companionInstinct(being: Being, active: Being) {
   else if (protective && pair >= 30) explanation = '함께한 기억 덕에 더 넓은 거리에서 엄호합니다.'
   else if (protective) explanation = '전열 가까이에서 공격을 대신 막을 준비를 합니다.'
   else if (bold) explanation = '맹렬한 기질로 먼저 추격해 빈틈을 노립니다.'
-  else if (curious) explanation = '가까운 흔적을 먼저 살피고 궁극기를 충전합니다.'
+  else if (curious) explanation = '가까운 흔적을 먼저 살피고 공명을 충전합니다.'
   else if (rested) explanation = '휴식 뒤에는 협공 간격이 짧아집니다.'
   else if (workedTogether) explanation = '함께 일한 동료를 빠르게 따라가 협공합니다.'
 

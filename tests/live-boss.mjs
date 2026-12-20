@@ -55,14 +55,14 @@ try{
       return {actor:point(actor),target:point(foe),duel:sold.length,slot:foe.id,
         tell:+(sold.length?foe.tellTime:tell?.until)||0,parry:sold.length||tell?.blockable==='true',
         open:+boss?.exposed,phase:+boss?.phase,hp:document.querySelector('.action-vitals span').textContent,
-        call:!!get('.action-interact'),ready:!!get('.skill.ready[data-key=R]'),
+        call:!!get('.action-interact'),basic:!!get('.skill.ready[data-key=Q]'),
         dash:!!get('.skill.ready[data-key=W]'),resonate:!!get('.skill.ready[data-key=E]'),
-        health:Number(document.querySelector('.action-boss span')?.textContent.match(/(\d+) \//)?.[1]),
+        health:Number(boss?.hp),
         beat:title?.dataset.beat,core:document.querySelector('.action-location span').textContent,
         clock:+actor.clock,parries:+actor.parries}
     })
     if(!state||state.victory)break
-    const {actor,target,duel,tell,parry,open,phase,call,ready,hp,slot}=state
+    const {actor,target,duel,tell,parry,open,phase,call,hp,slot}=state
     const dist=Math.hypot(actor.x-target.x,actor.y-target.y)
     const coords=p=>[640+(p.x-480)*1.04,360+(p.y-473)*1.04]
     const xy=coords({...target,y:target.y-15})
@@ -93,9 +93,9 @@ try{
       parryAt=time()
     }else if(call&&duel)await page.keyboard.press('f')
     else if(!duel&&!state.beat&&dist<190&&(!tell||tell>.26)){
-      if(ready)await page.keyboard.press('r')
-      else if(state.dash)await page.keyboard.press('w')
+      if(state.dash)await page.keyboard.press('w')
       else if(state.resonate)await page.keyboard.press('e')
+      else if(open>0&&state.basic)await page.keyboard.press('q')
     }
     if(tell>.5){
       const key=duel?'chains':phase+'-'+(parry?'guard':'dodge')

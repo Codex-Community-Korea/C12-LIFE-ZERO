@@ -169,3 +169,8 @@
 
 .story-return {position:absolute;top:24px;right:208px;color:#fff1bf;background:#181828cd;border:1px solid #f9d89c73;padding:9px 17px;border-radius:20px;font-size:17px;pointer-events:auto}
 .story-return:hover {background:#443658}
+
+.adventure .skill small {font-variant-numeric:tabular-nums}
+.adventure .skill:not(.ready) small {color:#fff0c7}
+.adventure .skill.resonant.ready {border-color:#ffdb77;box-shadow:inset 0 0 18px #ffbc492c}
+.adventure .skill.resonant.ready svg {stroke:#ffe692}

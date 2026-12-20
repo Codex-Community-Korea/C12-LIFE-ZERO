@@ -118,7 +118,7 @@ function simulate(start,slots){
           if(tell.parryable)run.parry(direction)
           else if(tell.shape!=='ring'||dist(tell)>tell.inner-10)run.command('dodge',target,direction)
         }else if(target.exposed>0){
-          if(run.charge>=100)run.command('r',target)
+          if(run.charge>=100)run.command('q',target)
           run.command('attack',target)
         }else if(run.hp<run.maxLife*.7)run.command('dna',target)
         const mob=run.enemies.find(e=>e.hp>0&&e!==target&&dist(e)<173)

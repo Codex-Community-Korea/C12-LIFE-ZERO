@@ -91,15 +91,50 @@ async function readCombat(page:Page){
       intro:!!get('.judgment-beat'),dash:!!get('.skill.ready[data-key=W]'),resonate:!!get('.skill.ready[data-key=E]'),open:Number(form?.exposed),form:Number(form?.phase),
       enemy:point(get('.map-foe')!),extra:get('.map-foe+.map-foe'),
       hp:document.querySelector('.action-vitals>div>span')!.textContent,
-      canCall:!!get('.action-interact'),ready:!!get('.skill.ready[data-key=R]'),
+      canCall:!!get('.action-interact'),basic:!!get('.skill.ready[data-key=Q]'),bossHP:Number(form?.hp),
       tell:tell?{...point(tell),time:Number(tell.until),parry:tell.blockable==='true',inner:Number(tell.inner)}:null}
   })
+}
+
+async function manualOpening(page:Page){
+  const cards=page.locator('.action-skills .skill')
+  expect(await cards.evaluateAll(els=>els.map(el=>el.getAttribute('data-key')))).toEqual(['Q','W','E'])
+  const start=await readCombat(page)
+  expect(start).not.toBeNull()
+  const boss=start!.enemy
+  // Aim past the boss. The Creator is still moving and has no locked target
+  // at the moment Q is pressed, so an idle swing cannot satisfy this check.
+  await page.mouse.click(...coords({x:boss.x+50,y:boss.y+120}))
+  await page.mouse.move(...coords(boss))
+  for(let i=0;i<35;i++){
+    await page.clock.runFor(65)
+    const c=await readCombat(page)
+    if(!c||distance(c,c.enemy)>183)continue
+    expect(c.bossHP).toBe(start!.bossHP)
+    await page.keyboard.press('q')
+    await page.clock.runFor(138)
+    const after=await readCombat(page)
+    expect(after!.bossHP).toBeLessThan(c.bossHP)
+    await checkCooldown(page,'Q',.35)
+    return
+  }
+  throw Error('Creator never reached manual attack range')
+}
+
+async function checkCooldown(page:Page,key:string,total:number){
+  const skill=page.locator('.skill[data-key='+key+']')
+  const value=Number(await skill.getAttribute('data-cooldown'))
+  expect(value).toBeGreaterThan(0)
+  expect(value).toBeLessThanOrEqual(total)
+  expect(await skill.locator('small').textContent()).toMatch(/\d+(?:\.\d+)?/)
 }
 
 async function judgment(page:Page,sold:number){
   const forms=new Set<number>()
   const acted=new Set<number>()
+  const checked=new Set<string>()
   let parries=0,elapsed=0,started=0,dodges=0,trace='',lastTarget=-1
+  if(!sold)await manualOpening(page)
   for(let frame=0;frame<3350;frame++){
     const c=await readCombat(page)
     if(!c){await page.clock.runFor(180);break}
@@ -138,12 +173,19 @@ async function judgment(page:Page,sold:number){
       }
       await page.clock.fastForward(166)
     }else{
-      if(!c.intro&&distance(c,c.enemy)<180&&(!tell||tell.time>.28)){
-        if(c.ready)await page.keyboard.press('r')
-        else if(c.dash)await page.keyboard.press('w')
+      if(!c.intro&&distance(c,c.enemy)<190&&(!tell||tell.time>.28)){
+        if(c.dash)await page.keyboard.press('w')
         else if(c.resonate)await page.keyboard.press('e')
+        else if(c.open>0&&c.basic)await page.keyboard.press('q')
       }
       await page.clock.fastForward(tell&&tell.time<.44?85:142)
+      if(!sold&&checked.size<2){
+        for(const key of ['W','E']){
+          if(checked.has(key)||!await page.locator('.skill[data-key='+key+']:not(.ready)').count())continue
+          await checkCooldown(page,key,key==='W'?3:5)
+          checked.add(key)
+        }
+      }
     }
   }
   console.log({sold,elapsed,started,parries,dodges,acted:[...acted],forms:[...forms]})
@@ -154,6 +196,7 @@ async function judgment(page:Page,sold:number){
   expect([...forms],trace).toEqual([1,2,3])
   expect(parries).toBeGreaterThanOrEqual(4)
   expect(dodges).toBeGreaterThanOrEqual(1)
+  if(!sold)expect([...checked].sort()).toEqual(['E','W'])
   await expect(page.locator('.choice-screen'),trace).toBeVisible()
   await page.clock.resume()
 }

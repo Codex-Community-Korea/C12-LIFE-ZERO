@@ -195,7 +195,7 @@ function syncHud(dt:number){
     // A queued cast takes priority only if it can actually fire. Repeating
     // an unavailable skill must never suppress the normal attack chain.
     const castFirst=adventure&&bufferedSkill>0&&queued!=='attack'&&queued!=='dodge'&&
-      run.active.skills[queued]<=0&&(queued!=='r'||run.charge>=100)
+      run.active.skills[queued]<=0
     if(!castFirst&&(held.has('KeyJ')||adventure&&!w.wasd&&held.has('KeyQ')||bufferedAttack>0)&&!keyboardGuard){
       const cooldown=run.active.cooldown
       run.command('attack',adventure?aim:undefined)
@@ -706,8 +706,8 @@ document.addEventListener('keydown',e=>{
         return
       }
       const mapping:Record<string,Skill>=w.wasd
-        ?{KeyQ:'q',KeyK:'dna',KeyE:'e',KeyR:'r'}
-        :{KeyW:'q',KeyK:'dna',KeyE:'dna',KeyC:'e',KeyR:'r'}
+        ?{KeyQ:'q',KeyK:'dna'}
+        :{KeyW:'q',KeyE:'dna'}
       const skill=mapping[code]
       if(skill){queued=skill;bufferedSkill=.21}
       return

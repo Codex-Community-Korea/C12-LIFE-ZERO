@@ -53,7 +53,7 @@ try{
       if(!b||!e||data('.judgment-beat')?.beat==='victory')return
       return {x:+e.x,y:+e.y-90,distance:Math.hypot(e.x-a.x,e.y-a.y),phase:+b.phase,
         until:+tell?.until||0,parry:tell?.blockable==='true',intro:!!data('.judgment-beat'),
-        skill:['R','W','E'].find(k=>data('.skill.ready[data-key='+k+']'))}
+        skill:['W','E',...(Number(b.exposed)>0?['Q']:[])].find(k=>data('.skill.ready[data-key='+k+']'))}
     })
     if(!state)break
     if(!forms.size)await page.mouse.click(...point(state))

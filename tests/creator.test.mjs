@@ -161,7 +161,8 @@ function duel(run){
         else if(boss.tell.shape!=='ring'||distance(run.active,boss.tell)>boss.tell.inner-10)
           run.command('dodge',boss,direction)
       }else if(boss.exposed>0){
-        if(run.charge>=100)run.command('r',boss)
+        if(run.active.skills.q<=0)run.command('q',boss)
+        else if(run.active.skills.dna<=0)run.command('dna',boss)
         run.command('attack',boss)
       }else if(run.hp<run.maxLife*.7)run.command('dna',boss)
       else if(!boss.tell&&d<166)run.command('attack',boss)

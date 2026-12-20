@@ -28,6 +28,7 @@ function cross(run,threshold){
   run.active.x=boss.x-110
   run.active.y=boss.y
   boss.exposed=1
+  run.active.cooldown=run.active.action=0
   run.command('attack',boss)
   assert.equal(boss.hp,Math.floor(terms.bossHp*threshold))
 }
@@ -54,7 +55,7 @@ test('each transformation draws from the remaining planet once, including across
       assert.equal(run.bossPhase,phase)
       assert.equal(run.reveal,previous.reveal)
       assert.equal(run.drain,previous.drain)
-      assert.deepEqual(run.enemies.map(e=>e.hp),previous.enemies.map(e=>e.hp))
+      assert.deepEqual(run.enemies.map(e=>e.hp),previous.enemies.filter(e=>e.hp>0).map(e=>e.hp))
     }
     run.world.finishActionBattle(false)
     const retry=World.restore(run.world.snapshot())

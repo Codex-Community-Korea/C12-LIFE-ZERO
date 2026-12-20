@@ -149,7 +149,7 @@ async function observe(page,name){
       const xy=el=>[+el.dataset.x,+el.dataset.y]
       return {time:+player.dataset.clock,creator:xy(player),companion:xy(card),
         action:card.querySelector('small').innerText,
-        energy:+document.querySelector('.action-vitals').innerText.match(/궁극기 충전\s*(\d+)/)[1]}
+        energy:+document.querySelector('.action-vitals').innerText.match(/공명 충전\s*(\d+)/)[1]}
     })
     trace.push(s)
     if(t===.8)await shot(page,name+'-field',0)

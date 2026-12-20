@@ -144,7 +144,7 @@ function eve(w:World) {
     <p>“상인은 내 수많은 얼굴 중 하나일 뿐.<br>창조주여, 네가 키운 생명도 내 질서에 복종할까?”</p>
     <p class="warning">${w.sold.length?`${w.sold.map(b=>escapeText(b.name)).join(' · ')}의 기척이 사슬 너머에서 느껴집니다.`:'세 동료가 당신 곁에 섭니다.'}</p>
     ${w.adventure?creatorStats(w):status(w)+power(w)}
-    <p class="tip">${w.adventure?`금빛은 ${w.wasd?'L':'D'} 패리, 붉은빛은 Space 회피. 갑주가 열리면 반격하세요.`:'모두의 생명이 하나로 이어집니다.<br>강한 공격은 방어하고, 약한 공격이 올 때 회복하세요.'}</p>
+    <p class="tip">${w.adventure?`적 클릭으로 자동 연격 · 금빛 ${w.wasd?'L':'D'} 패리 · 붉은빛 Space 회피. 갑주가 열려야 마무리할 수 있습니다.`:'모두의 생명이 하나로 이어집니다.<br>강한 공격은 방어하고, 약한 공격이 올 때 회복하세요.'}</p>
     <div class="actions">${button('forge',icon('forge')+'장비 강화','outline')}${primary('battle','결전 시작')}</div>
   </section>`
 }
@@ -218,16 +218,15 @@ function modal(w:World,ui:ViewState) {
     const keys=[
       [w.wasd?'WASD':'바닥 클릭','이동'],['적 클릭','추적 · 자동 연격'],
       [w.wasd?'L':'D','방어 · 패리'],['Space','회피'],
-      [w.wasd?'J':'Q','기본 공격'],[w.wasd?'Q':'W','빛살 돌진'],
-      [w.wasd?'K':'E',w.party.length?'동료 기술':'고독의 파동'],
-      [w.wasd?'E':'C','반격 자세'],['R','궁극기 · 충전 100%'],
+      [w.wasd?'J':'Q','수동 공격'],[w.wasd?'Q':'W','빛살 돌진 · 3초'],
+      [w.wasd?'K':'E',w.party.length?'동료 기술 · 5초':'고독의 파동 · 5초'],
       ['1 / 2 / 3','동료 선택'],[w.wasd?'C / X':'A / S','집결 / 정지'],
       ['F / T','조사 / 야영'],['M / N','지도 / 미니맵'],
       ['Tab','동료 정보'],['I','소지품 · 강화'],
     ]
     body=`<h2>${ui.modal==='pause'?'일시정지':'조작 방법'}</h2>
       <dl>${keys.map(([key,label])=>`<div><dt>${key}</dt><dd>${label}</dd></div>`).join('')}</dl>
-      <small>예고가 금빛으로 바뀔 때 방어하면 패리합니다. 붉은 공격은 피하세요.</small>
+      <small>멈추면 가까운 적을 자동 공격합니다. 공명 100%로 돌진이나 동료 기술을 맞히면 강화됩니다.</small>
       <div class="actions">${w.phase==='field'&&w.day===1&&!w.visiting?button('tutorial','전투 연습　H','outline'):''}${button('settings','설정','outline')}${button('home','타이틀로','outline')}${button('close','계속하기','outline')}</div>`
   }
   if(ui.modal==='forge')body=w.adventure?workshop(w,ui.energy,ui.receipt):`<h2>별빛 대장간</h2>${status(w)}
