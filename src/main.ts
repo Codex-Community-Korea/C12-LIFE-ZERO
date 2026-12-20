@@ -109,12 +109,19 @@ function clearInput(){
 }
 function actionEvent(event:ActionEvent){
   scene.actionEffect(event)
-  const cues={swing:'attack',dash:'dash',hit:'impact',critical:'critical',parry:'parry',guard:'defend',heal:'heal',node:'interact',phase:'phase',defeat:'defeat',victory:'ending'} as const
-  sound.play(cues[event.kind])
+  const cues={wave:'attack',swing:'attack',dash:'dash',hit:'impact',critical:'critical',parry:'parry',guard:'defend',heal:'heal',node:'interact',phase:'phase',defeat:'defeat',victory:'ending'} as const
+  const victory=adventure&&actionRun?.lastBattle&&event.kind==='victory'
+  if(victory)sound.setMode('ending')
+  sound.play(victory?'ascend':event.kind==='phase'&&adventure&&actionRun?.bossPhase===1?'entrance':cues[event.kind])
   if(lesson)return
   if(event.kind==='defeat'||event.kind==='victory'){
     completed=true
     completeDelay=(actionRun?.lastBattle||w.adventure)&&!matchMedia('(prefers-reduced-motion: reduce)').matches ? .45 : 0
+    if(victory){
+      if(completeDelay)completeDelay=1.9
+      const live=root.querySelector<HTMLElement>('#action-live')
+      if(live&&actionRun)live.innerHTML=actionLive(actionRun)
+    }
     clearInput()
     if(w.phase==='dusk'&&w.results.some(r=>r.gain.grew))sound.play('evolve')
   }
@@ -130,6 +137,7 @@ function prepareAction(){
     intro=!adventure&&actionRun.roomIndex===0
     footstep=0
     if(actionRun.confronting)sound.play('chains')
+    else if(actionRun.reveal&&!w.actionProgress)sound.play('entrance')
     if(adventure&&!actionRun.lastBattle&&!w.visiting&&!w.roaming&&actionRun.nodes.size===actionRun.room.nodes.length){
       ui.active=growthParty(w)
       ui.modal='camp'
@@ -203,6 +211,7 @@ function syncHud(dt:number){
   }
   lesson?.update()
   if(lesson&&run.finished){activate('lesson-end');return}
+  if(completed)return
   if(intro&&run.clock>6)hideIntro()
   if(checkpointRoom!==w.expeditionRoom){
     checkpointRoom=w.expeditionRoom
@@ -222,9 +231,14 @@ function syncHud(dt:number){
     hudClock=.075
     const live=root.querySelector<HTMLElement>('#action-live')
     if(live&&!live.matches(':has([data-act]:active)'))live.innerHTML=actionLive(run,lesson)
+    if(run.lastBattle&&adventure){
+      const location=root.querySelector('.action-location span')
+      const reading='DAY 07　·　LIFE CORE '+w.core+'%'
+      if(location&&location.textContent!==reading)location.textContent=reading
+    }
     const mode=run.lastBattle?'boss':run.enemies.some(e=>e.hp>0&&e.state!=='순찰')?'combat':'explore'
     if(mode!==currentMode||mode==='boss'){
-      sound.setMode(mode,run.lastBattle?run.bossPhase/3:undefined)
+      sound.setMode(mode,run.confronting?0:run.lastBattle?run.bossPhase/3:undefined)
       currentMode=mode
     }
   }
@@ -314,6 +328,7 @@ function fieldInteract(run:ActionRun){
   refresh(false)
 }
 function activate(action:string){
+  if(completed&&adventure)return
   const [key,arg]=action.split(':')
   if(lesson&&!['lesson-end','switch','sound','full'].includes(key))return
   ui.receipt=undefined
@@ -532,6 +547,7 @@ root.addEventListener('input',e=>{
 })
 const movementKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'])
 document.addEventListener('keydown',e=>{
+  if(completed&&adventure)return
   if(e.isComposing||closeCinema||e.ctrlKey||e.metaKey||e.altKey)return
   if(adventure&&ui.modal&&e.code==='Space'&&actionRun){
     e.preventDefault()

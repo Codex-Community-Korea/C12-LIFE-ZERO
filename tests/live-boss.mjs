@@ -38,10 +38,13 @@ try{
   const time=()=>Math.round((performance.now()-start)/100)/10
   const forms=new Set(),acted=new Set(),captures=new Set()
   let since=0,last
+  const story=new Map()
   while(time()<160){
     const state=await page.evaluate(()=>{
       const get=q=>document.querySelector(q)?.dataset
       const actor=get('.action-state')
+      const title=document.querySelector('.judgment-beat')
+      if(title?.dataset.beat==='victory')return {victory:true}
       if(!actor||!get('.map-foe'))return
       const point=el=>({x:+el.x,y:+el.y})
       const sold=[...document.querySelectorAll('.map-sold')].map(el=>el.dataset)
@@ -53,9 +56,10 @@ try{
         open:+boss?.exposed,phase:+boss?.phase,hp:document.querySelector('.action-vitals span').textContent,
         call:!!get('.action-interact'),ready:!!get('.skill.ready[data-key=R]'),heal:!!get('.skill.ready[data-key=W]'),
         extra:get('.map-foe+.map-foe')&&point(get('.map-foe+.map-foe')),
+        beat:title?.dataset.beat,core:document.querySelector('.action-location span').textContent,
         clock:+actor.clock,parries:+actor.parries}
     })
-    if(!state)break
+    if(!state||state.victory)break
     const {actor,target,duel,tell,parry,open,phase,call,ready,heal,extra,hp,slot}=state
     const dist=Math.hypot(actor.x-target.x,actor.y-target.y)
     const coords=p=>[640+(p.x-480)*1.04,360+(p.y-473)*1.04]
@@ -65,6 +69,11 @@ try{
       if(!forms.size)since=time()
       forms.add(phase)
       console.log({wall:time(),phase,hp,parries:state.parries,acted:[...acted]})
+    }
+    if(state.beat&&!story.has(state.beat)){
+      story.set(state.beat,state.core)
+      await page.waitForTimeout(680)
+      await page.screenshot({path:folder+'/reveal-'+state.beat+'.jpg',quality:94})
     }
     if(dist>126)await page.mouse.click(...xy,{button:'right'})
     else await page.mouse.move(...xy)
@@ -88,6 +97,15 @@ try{
     last=state
     await page.waitForTimeout(55)
   }
+  const fallen=page.locator('.judgment-beat[data-beat=victory]')
+  await fallen.waitFor({timeout:1600})
+  await page.waitForTimeout(680)
+  await page.screenshot({path:folder+'/victory.jpg',quality:94})
+  assert.deepEqual([...story.keys()],['1','2','3'])
+  const remaining=w.core-Math.ceil(w.core/4)
+  const levels=[...story.values()].map(label=>Number(label.match(/(\d+)%/)[1]))
+  assert.deepEqual(levels,[w.core,remaining,remaining-Math.ceil(remaining/2)])
+  console.log('core at reveal',levels)
   await page.locator('.choice-screen').waitFor({timeout:3500})
   const wall=time(),bossSeconds=Number((wall-since).toFixed(1))
   console.log({mask,saleOrder,gear:w.gear,wall,duelSeconds:since,bossSeconds,game:last.clock,hp:last.hp,parries:last.parries})

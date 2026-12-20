@@ -55,9 +55,10 @@
 - 셋째 밤에는 누구든 한 명당 생명 에너지 16에 보내거나 거절할 수 있습니다. 떠난 동료의 이름, 몸, 성장, 경험이 결전까지 이어집니다. 세 명을 모두 보내면 창조주는 홀로 싸우고 W는 스스로 회복하는 파동이 됩니다.
 - 여우는 정찰, 사슴은 엄호, 비룡은 근접 강타에 능합니다. 하늘가오리와 별올빼미는 더 멀리서 지원합니다. 정령은 유대 30과 신뢰 60부터 치유를 돕습니다. 유대 30과 신뢰 65 이상이며 이별의 충격을 이겨 낸 동료는 보스의 빈틈에 유대 표식을 남겨 반격을 돕습니다.
 - 결전에서 동료의 공격 직후 노출된 사슬을 공격하세요. 패리 후 가까이에서 F로 이름을 부를 수도 있습니다. 모든 사슬을 해결해야 상인과 싸울 수 있습니다.
+- 상인의 저울이 두 낫으로, 다시 붉은 날개로 바뀝니다. 변신할 때마다 별에 남은 생명 코어의 ¼, ½을 차례로 빼앗습니다. 변신 중에는 거리를 조절하세요. 재도전하면 결전 직전 코어로 돌아갑니다.
 - 보스의 푸른 공격은 금빛으로 변하는 순간 쳐내세요. 붉은 공격은 피하고, 고리의 안쪽은 안전합니다. 두 번째 형태부터는 두 번 대처해야 갑주가 열립니다. 열린 순간 강한 기술로 반격하세요. 패리 후 빈틈은 1.75초, 근거리에서 회피 동작으로 피하면 1.35초입니다. 유대 표식이 있을 때 치면 추가 피해를 줍니다.
 
-[창조의 성소와 공명](docs/screens/echo-resonance.jpg) · [별의 길](docs/screens/echo-map.jpg) · [두 별 잇기](docs/screens/echo-seal.jpg) · [세 동료의 귀환](docs/screens/echo-chains.jpg) · [개발 기록](docs/DEVLOG.md)
+[창조의 성소와 공명](docs/screens/echo-resonance.jpg) · [별의 길](docs/screens/echo-map.jpg) · [두 별 잇기](docs/screens/echo-seal.jpg) · [세 동료의 귀환](docs/screens/judgment-chains.jpg) · [결전 화면과 실측 기록](docs/JUDGMENT.md) · [개발 기록](docs/DEVLOG.md)
 
 <details>
 <summary>결말 조건과 저장 방식</summary>
@@ -93,7 +94,7 @@ LIFE_ZERO_PREVIEW=1 npm run test:e2e
 
 조작과 엔딩 경로만 재검사하려면 빌드 후 `LIFE_ZERO_PREVIEW=1 npm run test:e2e -- first-controls.spec.ts freedom.spec.ts journey.spec.ts`를 실행합니다. `journey.spec.ts`는 시드 12에서 세 자리의 판매 여부를 조합한 8가지 여정을 새 게임부터 진행합니다. 각 판매 자리와 사슬전 참여, 세 형태의 공략, 엔딩 종류와 별의 고갈을 확인합니다. 전투는 브라우저의 가상 시계를 사용합니다.
 
-프로덕션 미리보기 실행 중 `LIFE_ZERO_PORT=4173 node tests/pacing.mjs`는 새 게임부터 영상을 건너뛰지 않고 무판매 경로를 측정합니다. `LIFE_ZERO_PORT=4173 LIFE_ZERO_SALE_MASK=7 node tests/live-boss.mjs`로 별도 실시간 검사를 할 수 있습니다. 시드 58의 전원 판매 결전 직전 저장본을 별도 Chromium 컨텍스트에서 열고, 게임 시계를 조정하지 않고 마우스와 기술 키를 입력합니다. 캡처는 `test-results/live-boss/`에 저장합니다. 자동 입력의 소요 시간은 사람의 첫 플레이와 다를 수 있습니다.
+프로덕션 미리보기 실행 중 `LIFE_ZERO_PORT=4173 node tests/pacing.mjs`는 새 게임부터 영상을 건너뛰지 않고 무판매 경로를 측정합니다. `LIFE_ZERO_PORT=4173 LIFE_ZERO_SALE_MASK=7 node tests/live-boss.mjs`로 별도 실시간 검사를 할 수 있습니다. 판매 조합은 각 자리의 값 1, 2, 4를 더해 지정합니다. 0은 전원 유지, 7은 전원 판매입니다. 시드 58의 전원 판매 결전 직전 저장본을 별도 Chromium 컨텍스트에서 열고, 게임 시계를 조정하지 않고 마우스와 기술 키를 입력합니다. 캡처는 `test-results/live-boss/`에 저장합니다. 자동 입력의 소요 시간은 사람의 첫 플레이와 다를 수 있습니다.
 
 ## 삽화와 음원 교체
 

@@ -67,7 +67,7 @@ export function aftermath(w:World){
     <p>그곳엔 생명의 힘도, 이미 살아가는 이들도 있다.<br>함께 살아갈 것인가. 그들의 빛을 가져올 것인가.</p>
     <h3>LIFE ZERO II — THE LIFE HARVESTER</h3>${button('restart','처음으로')}</section>`
   if(w.phase==='choice')return `<section class="panel choice"><small>코어　${w.core}%</small><h2>마지막 권능</h2>
-    <p>${w.core?'남은 빛은 무너지는 별을 붙잡는 데 모두 쓰일 것이다.':'마지막 불씨까지 다 썼다.'} 이곳에선 다시 생명을 만들 수 없다.</p>
+    <p>${w.core?'이 별을 지키려면 남은 빛을 모두 써야 한다.':'별의 심장이 마지막으로 한 번 뛰었다.'} 이곳에선 다시 생명을 만들 수 없다.</p>
     <p>이 별의 마지막 하루를 누구의 뜻으로 남길까?</p>
     ${button('control','모든 생명의 운명을 정한다')}${button('free','각자의 길을 선택하게 한다')}</section>`
   if(i<0)return `<section class="panel narrative"><h2>빛이 꺼진 자리</h2><p>푸른 예고가 금빛으로 변할 때 적을 향해 ${w.wasd?'L':'D'}로 쳐내세요. 붉은 공격은 Space로 피하세요.</p>

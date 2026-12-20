@@ -4,11 +4,11 @@ import type { DNA } from './engine.ts'
 
 const tones = {
   step:[], select:[659], birth:[294,440,587,880], work:[330,494,659], forge:[185,740],
-  deal:[220,196,138], attack:[147,55], defend:[220,440], heal:[494,659,988],
+  deal:[220,196,138], attack:[], defend:[220,440], heal:[494,659,988],
   danger:[110,117,55], defeat:[196,165,110,73], ending:[294,370,440,587], signal:[523,392,784],
-  dash:[390], critical:[85,165,1175], impact:[104,50], skill:[262,392,698],
+  dash:[], critical:[85,165,1175], impact:[104,50], skill:[262,392,698],
   phase:[73,98,147,208], evolve:[196,294,392,587,784], interact:[440,660],
-  parry:[], q:[], dna:[], e:[], r:[], chains:[],
+  parry:[], q:[], dna:[], e:[], r:[], chains:[], entrance:[], ascend:[],
 }
 export type Cue = keyof typeof tones
 export type MusicMode = 'idle'|'title'|'birth'|'camp'|'merchant'|'ending'|'explore'|'combat'|'boss'
@@ -19,7 +19,8 @@ const percussion: Partial<Record<Cue,{ hz:number; gain:number; length:number }>>
   critical:{hz:1530,gain:.22,length:.29}, forge:{hz:2700,gain:.12,length:.23},
   phase:{hz:240,gain:.22,length:.68},
 }
-const scores: Record<MusicMode,{ pulse:number; chords:number[][]; floor:number; cutoff:number }> = {
+type Score={ pulse:number; chords:number[][]; floor:number; cutoff:number }
+const scores: Record<Exclude<MusicMode,'boss'>,Score> = {
   title:{pulse:.54,floor:.03,cutoff:550,chords:[[38,45,50,57,64],[34,41,53,57,62],[29,36,48,55,60],[36,43,52,55,62]]},
   birth:{pulse:.45,floor:.017,cutoff:880,chords:[[50,57,62,66,69],[47,54,59,62,66],[43,50,59,62,69],[45,52,57,62,64]]},
   camp:{pulse:.56,floor:.033,cutoff:420,chords:[[41,48,53,60,64],[45,52,57,60,64],[43,50,55,59,62],[36,43,52,55,60]]},
@@ -28,8 +29,16 @@ const scores: Record<MusicMode,{ pulse:number; chords:number[][]; floor:number; 
   idle:{pulse:.46,floor:.024,cutoff:540,chords:[[45,52,59,60,64],[41,48,55,57,60],[48,55,62,64,67],[43,50,57,59,62]]},
   explore:{pulse:.39,floor:.041,cutoff:730,chords:[[45,52,57,60,64],[48,55,60,64,67],[41,48,57,60,64],[43,50,55,59,62]]},
   combat:{pulse:.28,floor:.052,cutoff:360,chords:[[38,45,53,57,60],[34,41,50,53,57],[36,43,48,51,55],[33,40,46,52,57]]},
-  boss:{pulse:.237,floor:.064,cutoff:224,chords:[[33,40,46,48,57],[32,39,46,47,56],[29,36,43,44,53],[31,38,44,46,55]]},
 }
+// Rows are chord voicings in MIDI notes. Each phase starts its own first
+// measure and plays on the same audio clock as the rest of the score.
+const judgment:Score[]=[
+  {pulse:.334,floor:.036,cutoff:510,chords:[[38,45,50,53,57],[34,41,50,53,58],[41,48,53,57,60],[33,40,49,52,57]]},
+  {pulse:.253,floor:.052,cutoff:295,chords:scores.merchant.chords},
+  {pulse:.158,floor:.051,cutoff:335,chords:[[33,40,48,52,57],[32,39,47,51,56],[29,36,45,48,53],[28,35,44,47,52]]},
+  {pulse:.196,floor:.044,cutoff:440,chords:[[38,45,50,53,57],[34,41,46,50,53],[36,43,48,52,55],[33,40,49,52,57]]},
+]
+const movement=(energy:number)=>energy===0?0:energy<.5?1:energy<.84?2:3
 const freq = (midi:number) => 440*2**((midi-69)/12)
 
 // Clustered area hits land on the same frame. One transient carries each cluster.
@@ -51,6 +60,7 @@ export class Sound {
   private musicLevel?:GainNode
   private lastSound:Partial<Record<Cue,number>>={}
   private stride=0
+  private swing=0
   private master?:GainNode
   private fx?:GainNode
   private music?:GainNode
@@ -75,12 +85,16 @@ export class Sound {
 
   setMode(mode:MusicMode,intensity=.45){
     const energy=Math.max(0,Math.min(1,intensity))
-    if(this.mode===mode&&Math.abs(energy-this.intensity)<.06)return
-    const changed=this.mode!==mode
+    const changed=this.mode!==mode||mode==='boss'&&movement(energy)!==movement(this.intensity)
+    if(!changed&&Math.abs(energy-this.intensity)<.06)return
     this.mode=mode
     this.intensity=energy
     if(changed)this.step=0
     this.mix()
+  }
+
+  private get score(){
+    return this.mode==='boss'?judgment[movement(this.intensity)]:scores[this.mode]
   }
 
   toggle(){
@@ -181,7 +195,7 @@ export class Sound {
     const ctx=this.context
     if(!ctx||!this.music||!this.ambience)return
     const t=ctx.currentTime
-    const score=scores[this.mode]
+    const score=this.score
     this.music.gain.setTargetAtTime(.68+this.intensity*.16,t,.32)
     this.ambience.gain.gain.setTargetAtTime(score.floor,t,.65)
     this.ambience.filter.frequency.setTargetAtTime(score.cutoff,t,.75)
@@ -229,7 +243,7 @@ export class Sound {
     if(ctx.state==='running'){
       if(this.nextBeat<ctx.currentTime-.08)this.nextBeat=ctx.currentTime+.035
       while(this.nextBeat<ctx.currentTime+.16){
-        const score=scores[this.mode]
+        const score=this.score
         this.beat(this.nextBeat,score)
         this.nextBeat+=score.pulse
         this.step++
@@ -238,10 +252,73 @@ export class Sound {
     this.timer=window.setTimeout(()=>this.schedule(),80)
   }
 
-  private beat(time:number,score:typeof scores[MusicMode]){
+  private battleBeat(t:number,score:Score){
+    const phase=movement(this.intensity)
+    const bar=phase===0?6:phase===2?12:8
+    const step=this.step%bar
+    const measure=Math.floor(this.step/bar)
+    const c=score.chords[measure%score.chords.length]
+    const root=freq(c[0]), p=score.pulse
+    const drum=(hz:number,weight:number)=>{
+      this.note(this.music,'sine',hz,t,.27,weight,.39,.007)
+      this.texture(this.music,t,hz*4,.036,.11)
+    }
+    if(step===0){
+      this.note(this.music,'triangle',root,t,p*bar,.059,1,.045)
+      for(const n of c.slice(1,4))this.note(this.music,'sine',freq(n),t,p*(bar+1),.021,1,.34)
+    }
+    switch(phase){
+      // The three lights of the opening, separated by empty beats in 6/8.
+      case 0:{
+        if(step===0||step===3)drum(107,.058)
+        if(step===1||step===4||step===5&&measure%2){
+          const hz=freq(c[step===1?4:step===4?3:2]+12)
+          this.note(this.music,'sine',hz,t,1.85,.044,1,.042)
+          this.note(this.music,'sine',hz*2.01,t,.64,.01)
+          this.note(this.music,'sine',hz/2,t+p*.74,1.1,.017,1,.06)
+        }
+        break
+      }
+      // The merchant's bell over a 3+3+2 walking bass.
+      case 1:{
+        if(step===0||step===3||step===6){
+          const hz=freq(c[step===0?3:step===3?4:2]+12)
+          this.note(this.music,'sine',hz,t,1.38,.043)
+          this.note(this.music,'sine',hz*2.71,t,.41,.013,.986)
+          drum(step===0?119:143,step===0?.109:.074)
+        }else if(step%2)this.note(this.music,'triangle',freq(c[1]),t,.34,.055,1,.01)
+        break
+      }
+      // Collector: three short plucked notes per beat, answering in octaves.
+      case 2:{
+        const index=[0,1,2,1,3,1,0,2,4,1,3,2][step]
+        const hz=freq(c[index]+(step>=6&&measure%2?12:0))
+        this.note(this.music,'triangle',hz,t,.44,step%3?.032:.062,.99,.007)
+        if(step%6===0)drum(106,.113)
+        if(step%6===3)this.texture(this.music,t,1210,.087,.23)
+        if(step===5||step===11)this.note(this.music,'sine',hz*2,t,.67,.036,1,.025)
+        break
+      }
+      // False Creator: the opening melody in reverse over doubled brass.
+      case 3:{
+        if(step%2===0)drum(step%4===0?104:159,step%4===0?.113:.076)
+        else this.texture(this.music,t,2440,.052,.13)
+        if(step===0||step===2||step===5||step===7){
+          const hz=freq(c[step===0?3:step===2?4:step===5?3:2])
+          this.note(this.music,'triangle',hz,t,.93,.054,1,.059)
+          this.note(this.music,'sine',hz*2.007,t,.79,.033,1,.089)
+          this.note(this.music,'triangle',hz*.499,t,.65,.026,1,.041)
+        }
+        break
+      }
+    }
+  }
+
+  private beat(time:number,score:Score){
+    if(this.mode==='boss')return this.battleBeat(time,score)
     const step=this.step%8
     const chord=score.chords[Math.floor(this.step/8)%score.chords.length]
-    const danger=this.mode==='combat'||this.mode==='boss'
+    const danger=this.mode==='combat'
     const bass=freq(chord[0]-12)
     if(step===0){
       for(const pitch of chord.slice(0,3))
@@ -282,21 +359,6 @@ export class Sound {
       }
       if((this.step%32>=28)||(this.step%16===7))return
     }
-    if(this.mode==='boss'){
-      // Merchant's slow, interrupted bell becomes a pulse, then a broken crown motif.
-      if(this.step%16===0){
-        this.note(this.music,'sine',freq(chord[2]),time,2.7,.044)
-        this.note(this.music,'sine',freq(chord[2])*2.71,time,1.5,.016)
-      }
-      if(this.intensity>.6&&step%2===1){
-        this.note(this.music,'triangle',bass*4,time,.34,.037,.87)
-        if(this.intensity>.9)this.texture(this.music,time,2500,.052,.15)
-      }
-      if(this.intensity>.9&&(step===0||step===3||step===6)){
-        this.note(this.music,'triangle',freq(chord[step===3?2:3]+12),time,.82,.028,1,.08)
-        this.note(this.music,'sine',122,time,.23,.092,.37,.006)
-      }
-    }
     const melody=danger?[2,1,3,1,2,4,3,1]:[2,3,4,2,1,3,4,3]
     if(this.mode!=='idle'||step%2===0){
       const pitch=chord[melody[step]]+(step===5&&!danger?12:0)
@@ -318,12 +380,39 @@ export class Sound {
       case 'step':
         strike(this.stride++%2?122:105,0,.115,.036,.46)
         return
+      case 'attack':{
+        const up=this.swing++%2
+        strike(up?285:348,0,.135,.055,up?1.47:.38,'triangle')
+        strike(132,.02,.19,.079,.47)
+        this.texture(this.fx,time+.035,up?3540:2470,.106,.145)
+        return
+      }
+      case 'dash':
+        this.texture(this.fx,time+.041,1080,.129,.24)
+        strike(315,0,.16,.051,1.91)
+        strike(475,.045,.27,.037,.52)
+        return
       case 'parry':
-        this.texture(this.fx,time,3950,.24,.075)
-        strike(193,0,.17,.115,.55)
-        strike(1175,0,.48,.072)
-        strike(1770,.024,.42,.027)
-        strike(1568,.06,.73,.042)
+        this.texture(this.fx,time,3950,.21,.075)
+        strike(193,0,.17,.125,.55)
+        strike(1175,0,.48,.062)
+        strike(1760,.021,.42,.025)
+        strike(1568,.056,.73,.042)
+        strike(784,.115,.55,.033)
+        return
+      case 'entrance':
+        this.texture(this.fx,time,430,.20,1.12)
+        strike(138,0,1.46,.145,.32)
+        strike(294,.072,1.24,.065,.94,'triangle')
+        strike(798,.08,.9,.027,.96)
+        strike(110,.41,1.22,.072,.65)
+        return
+      case 'ascend':
+        strike(147,0,1.26,.111)
+        for(const [i,hz] of [294,440,587,740,880].entries()){
+          strike(hz,i*.085,1.18,.059)
+          strike(hz*2.003,i*.085,.52,.014)
+        }
         return
       case 'defend':
         strike(145,0,.2,.081,.71,'triangle')
@@ -378,7 +467,7 @@ export class Sound {
         this.texture(this.fx,time+.29,1950,.11,.84)
         break
     }
-    const compact=name==='dash'||name==='attack'||name==='impact'
+    const compact=name==='impact'
     tones[name].forEach((hz,i)=>this.note(this.fx,transient?'triangle':'sine',hz,time+i*(compact?.036:.103),
       compact?.26:name==='select'?.26:.92,transient?.091:.069,compact?.48:1))
   }

@@ -151,3 +151,18 @@
 .adventure .practice {display:flex;align-items:center;gap:10px;margin-top:14px;padding:8px 16px;font-size:21px;color:#d4fff4;border:1px solid #a5e9dd73;background:#091122dc;border-radius:6px;cursor:pointer}
 .adventure .practice:hover,.adventure .practice:focus-visible {background:#184149;border-color:#a5e9dd}
 .adventure:has(.practice[data-act=lesson-end]) [data-act=help] {display:none}
+
+/* The two bars occupy the space normally used by the HUD. Input still reaches the field. */
+.judgment-beat {position:absolute;inset:0;pointer-events:none;text-align:center;
+  background:linear-gradient(#05061aff 0 7%,#060820ac 13%,transparent 27% 70%,#050718b8 84%,#040516 94%);
+  color:var(--tone);text-shadow:0 2px 6px #030516,0 0 42px currentColor}
+.judgment-beat>div {position:absolute;top:53px;width:100%;display:grid;justify-items:center;gap:5px}
+.judgment-beat small {font:600 19px Georgia,serif;letter-spacing:.28em;text-transform:uppercase}
+.judgment-beat strong {font:600 48px var(--serif);letter-spacing:.12em;color:#fff6dd}
+.judgment-beat em {font:600 20px ui-monospace,monospace;letter-spacing:.06em}
+.judgment-beat p {position:absolute;bottom:55px;width:100%;font:28px var(--serif);color:#fff5df}
+.adventure .action-layout:has(.judgment-beat) :is(.action-location,.action-skills,.action-objective,.action-party,.action-map,.action-vitals,.action-message) {visibility:hidden}
+.adventure .action-boss[data-open=true] small:last-child {color:#a2ffe0}
+.adventure .action-boss[data-open=true] i {border-color:#a2ffe0;box-shadow:0 0 10px #94ffe344}
+.adventure .action-boss[data-phase="2"] strong {color:#aaffee}
+.adventure .action-boss[data-phase="3"] strong {color:#ffbbaf}

@@ -132,31 +132,76 @@ export function spirit(job:Job,s:number,tint:string) {
 export function sovereign(merchant:boolean) {
   const c=canvas(780,620)
   c.translate(390,302)
+  drawSovereign(c,merchant)
+  return c.canvas
+}
+
+function scales(c:Pen,t:number,wind:number,strike:number,open:number) {
+  const tilt=Math.sin(t*1.9)*.11+wind*.26-strike*.34
+  for(const sign of [-1,1]){
+    c.save()
+    c.scale(sign,1)
+    const y=-195+sign*tilt*316+open*143
+    const x=312-40*open
+    poly(c,[0,-153,x*.82,y-11,x+37,y-47,x,y+4,0,-130],dark,gold,3)
+    poly(c,[x-52,y-1,x+25,y-34,x,y-4],light)
+    star(c,x,y,21,light)
+    c.translate(x,y)
+    c.rotate(Math.sin(t*2+sign)*.08+sign*(strike-wind)*.24)
+    for(const side of [-1,1]){
+      poly(c,[0,0,side*75,200],undefined,gold,2.5)
+      for(let i=1;i<8;i++)ellipse(c,side*9.375*i,25*i,4,7,undefined,light,2)
+    }
+    path(c,'M-83 195 L-38 233 L0 245 L38 233 L83 195 Q0 218 -83 195Z','#321629',gold,4)
+    ellipse(c,0,195,81,14,'#28162e',light,3)
+    glow(c,0,166,88,'#ff993698')
+    path(c,'M0 197 Q-43 180 -5 116 Q-5 145 12 151 L26 126 Q42 189 0 197Z','#ffb342',light,2)
+    star(c,0,172,25,light)
+    star(c,0,251,18,gold)
+    c.restore()
+  }
+}
+
+// The original portrait uses the same paths as the active, jointed illustration.
+export function drawSovereign(c:Pen,merchant:boolean,motion?:{t:number;wind:number;strike:number;open:number}){
+  const {t,wind,strike,open}=motion??{t:0,wind:0,strike:0,open:0}
   const rnd=randomStream(240)
   const fire=merchant?'#ffcb77':'#ff607b'
   glow(c,0,-62,291,fire+'78')
-  halo(c,0,-59,196,fire)
-  halo(c,0,-59,215,'#ffc28499')
+  c.save()
+  c.translate(0,-59)
+  c.rotate(t*.18)
+  halo(c,0,0,196,fire)
+  c.rotate(-t*.44)
+  halo(c,0,0,215,'#ffc28499')
+  c.restore()
+  if(merchant&&motion)scales(c,t,wind,strike,open)
   const cloth=gradient(c,-160,260,['#1a1635','#342147','#0d1027','#160c23','#0a081600'])
   for(const side of [-1,1]) {
     c.save();c.scale(side,1)
     if(!merchant) {
       for(let i=0;i<16;i++){
-        const y=-289+i*28, x=271+Math.sin(i*.26)*100
+        const flap=motion?Math.sin(t*2-i*.14)*18-wind*36+strike*118+open*95:0
+        const y=-289+i*28+flap, x=271+Math.sin(i*.26)*100+flap*.27+wind*38-open*53
         path(c,`M71 -23 Q225 ${y+93} ${x} ${y} Q${x-40} ${y+140} 74 155Z`,cloth,'#9f5568',2)
         poly(c,[109,24,x-11,y+21,x-70,y+86],'#0b0b23')
       }
     }
     for(let i=0;i<28;i++) {
       const u=46+i*4
-      poly(c,[u,60,u+9,130,u+rnd()*97,120+rnd()*193],cloth)
+      const flutter=motion?Math.cos(i*.3+t*3)*20+wind*31-strike*36:0
+      poly(c,[u,60,u+9,130,u+rnd()*97+flutter,120+rnd()*193],cloth)
     }
     path(c,'M-9 -4 Q96 -44 157 5Q197 95 251 184L150 163 82 256 -12 208Z',cloth)
     path(c,'M74 -20L139 -26 194 -56 169 28 100 84Z','#332032',gold,3)
     path(c,'M38 48Q112 106 156 43L116 159Z','#0e0b23',gold,2)
     path(c,'M35 -103Q108 -141 127 -211Q140 -119 74 -68Z',dark,gold,4)
-    for(let k=0;k<19;k++)ellipse(c,177+k*7,17+Math.sin(k*.17)*62,5,8,undefined,gold,2)
+    for(let k=0;k<19;k++)ellipse(c,177+k*7,17+Math.sin(k*.17)*(62+wind*45-strike*22),5,8,undefined,gold,2)
     c.restore()
+  }
+  if(motion){
+    c.translate(0,Math.sin(t*2.1)*7-wind*23+strike*32+open*36)
+    c.rotate(open*.14)
   }
   path(c,'M-152 44Q-131 -144 -41 -180L0 -211 82 -149Q125 -78 151 55L0 135Z',cloth,gold,3)
   path(c,'M-98 -5Q-74 -100 0 -131Q83 -80 98 -5L0 84Z','#05071a','#945061',4)
@@ -172,5 +217,23 @@ export function sovereign(merchant:boolean) {
   halo(c,0,115,49,gold)
   glow(c,0,115,55,fire)
   star(c,0,115,37,light)
-  return c.canvas
+  if(motion){
+    glow(c,0,-22,91+wind*134,fire+'91',12+wind*14)
+    if(open){
+      glow(c,0,113,140,'#9dffedaa')
+      star(c,0,113,62,'#eafff9')
+    }
+    if(!merchant){
+      for(let i=-3;i<=3;i++){
+        const a=i*.335
+        const r=241+Math.sin(t*3+i)*12+wind*25-open*55
+        c.save()
+        c.translate(Math.sin(a)*r,-16-Math.cos(a)*r)
+        c.rotate(a)
+        poly(c,[0,-47,12,0,0,21,-12,0,0,-47],'#652142',gold,3)
+        star(c,0,-1,11,light)
+        c.restore()
+      }
+    }
+  }
 }

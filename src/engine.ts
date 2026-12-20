@@ -182,6 +182,7 @@ export class World {
   actionSold?: SoldSnapshot
   actionProgress?: { simulation?:import('./action.ts').SimulationSnapshot; elapsed:number; charge:number; pattern:number; bossX:number; bossY:number; cracks?:number; bossCooldown?:number; bossExposed?:number; bossTell?:Strike; slot:number; x:number; y:number }
   private battleFood?: number
+  battleCore?: number
 
   constructor(seed: number, adventure=false) {
     this.adventure=adventure
@@ -333,6 +334,7 @@ export class World {
   enterBattle() {
     if (this.phase !== 'eve') return
     this.battleFood = this.food
+    if(this.adventure)this.battleCore=this.core
     const slot = this.beings.findIndex(b => b.sold)
     if (!this.adventure && slot !== -1) {
       const b = this.beings[slot]
@@ -350,6 +352,7 @@ export class World {
     this.actionSoldGroup = undefined
     this.actionProgress = undefined
     this.food = this.battleFood!
+    if(this.adventure)this.core=this.battleCore??this.core
     this.round = 1
     this.enemy = terms.bossHp
     this.focus = false
@@ -360,7 +363,9 @@ export class World {
     this.phase = 'battle'
   }
   beginActionBattle() {
-    if (this.phase !== 'battle' || this.actionStarted) return
+    if (this.phase !== 'battle') return
+    if(this.adventure)this.battleCore??=this.core
+    if(this.actionStarted)return
     this.actionStarted = true
     if (this.enemy === terms.bossHp && this.encounter?.kind === 'revenge' &&
         this.hp === this.power.life - this.encounter.damage) {

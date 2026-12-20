@@ -1,3 +1,5 @@
+import { drawCollector } from './art/collector.ts'
+import { drawSovereign } from './art/figures.ts'
 import { Math as PhaserMath, type GameObjects, type Scene } from 'phaser'
 import { canvas, glow, path, turbulence } from './art/paint.ts'
 import { foeName, type ActionRun, type Companion, type Enemy, type Event, type Strike } from './action.ts'
@@ -78,6 +80,10 @@ export class ActionStage {
   private siteGlow?:Sprite
   private sunset?:Sprite
   private phaseAt=0
+  private impactAt=-1
+  private strokeAt=-1
+  private backlight?:Sprite
+  private lightPhase=-1
   private labels:GameObjects.Text[]=[]
   private lights:Sprite[]=[]
   private canvases=new Map<Sprite,CanvasRenderingContext2D>()
@@ -195,6 +201,13 @@ export class ActionStage {
       this.objects.push(scene.add.image(camp.x,camp.y-69,this.texture('merchant'))
         .setOrigin(.5,1).setDisplaySize(103,104).setDepth(1))
       this.objects.push(this.text(camp.x,camp.y-31,'별빛 대장간',17,0xffe7b9).setDepth(5))
+    }
+    if(run.world.adventure&&run.lastBattle){
+      this.backlight=scene.add.image(480,473,'spark').setDepth(-5.5)
+      this.dynamic(this.backlight,'judgment-sky',650,375)
+      this.backlight.setScale(2)
+      this.objects.push(this.backlight)
+      if(!run.reveal)this.phaseAt=-5
     }
     this.drawTerrain()
     this.update(0)
@@ -501,7 +514,10 @@ export class ActionStage {
     const boss=e.type==='sovereign'
     const sprite=this.scene.add.image(e.x,e.y,boss?this.texture('sovereign'):'warrior').setOrigin(.5,.83)
     const name=this.text(e.x,e.y,this.run.rehearsal?"그림자":foeName(e.type),boss?18:13,0xffe6cd)
-    if(boss)sprite.setDisplaySize(315,260)
+    if(boss&&this.run.world.adventure){
+      this.dynamic(sprite,'judgment-body',920,720)
+      sprite.setScale(.5).setOrigin(.5,.78)
+    }else if(boss)sprite.setDisplaySize(315,260)
     else sprite.setVisible(false)
     this.foes.set(e.id,{sprite,name})
     return {sprite,name}
@@ -549,22 +565,135 @@ export class ActionStage {
     }
   }
 
+  private judgmentLight(){
+    const {run,backlight:light}=this
+    if(!light)return
+    const won=run.world.phase==='choice'
+    const phase=won?4:run.confronting?0:run.bossPhase
+    if(phase!==this.lightPhase){
+      this.lightPhase=phase
+      const c=this.canvases.get(light)!
+      const ink=['#b194ff','#ffbc53','#47ffdd','#ff534e','#fff5b8'][phase]
+      c.clearRect(0,0,650,375)
+      c.fillStyle=['#160b3638','#35102830','#04273782','#400f3280','#fff2c228'][phase]
+      c.fillRect(0,0,650,375)
+      glow(c,325,48,322,ink+'78',162)
+      glow(c,325,266,261,ink+'39',97)
+      const mask=c.createRadialGradient(325,191,100,325,191,360)
+      mask.addColorStop(0,'#0a032300')
+      mask.addColorStop(1,'#04041ecc')
+      c.fillStyle=mask
+      c.fillRect(0,0,650,375)
+      for(const side of [-1,1]){
+        for(let i=0;i<9;i++){
+          const x=325+side*(80+100*Math.sin(i*7.1))
+          const dest=x+side*(160+75*Math.cos(i*4))
+          const beam=c.createLinearGradient(0,0,0,265)
+          beam.addColorStop(0,ink+'1c')
+          beam.addColorStop(1,ink+'00')
+          c.fillStyle=beam
+          c.beginPath()
+          c.moveTo(x,0);c.lineTo(x+side*12,0);c.lineTo(dest+side*36,270);c.lineTo(dest,270);c.fill()
+        }
+      }
+    }
+    if(this.reduced)return
+    const duration=phase===1?1.8:1.55
+    const swell=run.reveal>0?Math.sin(Math.PI*run.reveal/duration):0
+    const hit=run.world.shake?Math.max(0,1-(this.time-this.impactAt)/.17):0
+    const camera=this.scene.cameras.main
+    camera.setZoom(1.3+swell*.085+hit*.014+(won?.052:0))
+    if(run.boss&&swell)this.cameraX+=bound(run.boss.x-this.cameraX,-60,60)*swell*.025
+    this.cameraX=bound(this.cameraX,-20+480-16*swell,480+20+16*swell)
+    light.setAlpha(.78+.16*swell+.045*Math.sin(this.time*2))
+  }
+
+  private paintBoss(e:Enemy,sprite:Sprite){
+    const {run,layer:g}=this
+    const phase=run.bossPhase
+    const t=this.reduced?0:this.time
+    const won=run.world.phase==='choice'
+    const finish=won?bound((this.time-(this.finishedAt??this.time))/1.7,0,1):0
+    const p=this.reduced?1:bound((this.time-this.phaseAt)/.75,0,1)
+    const wind=e.tell?this.reduced?.38:bound(1-e.tell.time/1.2,0,1):0
+    const strike=this.reduced?0:bound(1-(t-this.strokeAt)/.34,0,1)
+    const open=Number(e.exposed>0)
+    const color=[0,0xffc978,0x7effdf,0xff746c][phase]
+    const lift=phase===2?2:5
+    const y=e.y+Math.sin(t*2.6)*lift-wind*6+strike*7+open*9
+    const sweep=1-Math.pow(1-p,3)
+    const recoil=this.reduced?0:Math.max(0,e.flash)
+    const fade=1-bound(finish*2,0,1)
+    sprite.setPosition(e.x,y-55*finish).setScale(.5*(.6+.4*sweep)*(1+recoil*.32))
+      .setAlpha(fade*(.16+.84*sweep)*(1-recoil*2))
+      .setDepth(2+e.y/220).setAngle((strike*8-wind*5+recoil*22)*Math.cos(e.angle))
+    if(this.repaint){
+      const c=this.canvases.get(sprite)!
+      c.clearRect(0,0,c.canvas.width,c.canvas.height)
+      c.save()
+      c.translate(460,720*.78)
+      c.scale(2,2)
+      if(phase===2)drawCollector(c,t,wind,strike,!!open,run.world.core)
+      else{
+        c.translate(0,phase===1?-101:-115)
+        const size=phase===1?.39:.433
+        c.scale(size,size)
+        drawSovereign(c,phase===1,{t,wind,strike,open})
+      }
+      c.restore()
+    }
+    g.fillStyle(0x040619,.48*fade).fillEllipse(e.x,e.y+3,190-wind*38,44-wind*9)
+    g.lineStyle(1.8,open?0xaaffed:color,fade*(.44+wind*.47)).strokeEllipse(e.x,e.y,174+wind*52,53+wind*20)
+    if(!won&&!this.reduced&&run.reveal>0){
+      const a=run.reveal/(phase===1?1.8:1.55)
+      for(let i=0;i<32;i++){
+        const angle=i*2.4+t*1.6
+        const radius=(42+250*a)*(.72+.1*(i%4))
+        const x=e.x+Math.cos(angle)*radius,y=e.y-194*(1-a)+Math.sin(angle)*radius*.38
+        this.gem(g,x,y,3+i%5,color,Math.sin(a*Math.PI))
+      }
+    }
+    if(won&&!this.reduced){
+      const flash=1-Math.abs(finish-.24)*1.32
+      const mist=0xffeabd
+      const beam=70*Math.sin(finish*Math.PI)
+      for(const width of [2,1,.45,.1]){
+        g.lineStyle(beam*width,mist,.13*flash/(1+width)).lineBetween(e.x,e.y,e.x,0)
+      }
+      for(let i=-1;i<=1;i++){
+        const x=e.x+i*beam*.82,y=e.y-finish*(i?450:615)
+        g.lineStyle(1.5,0xfffbe1,flash*.6).lineBetween(e.x,e.y,x,y)
+        this.gem(this.overlay,x,y,9,0xfffbe1,flash)
+      }
+      g.lineStyle(3,mist,flash).strokeEllipse(e.x,e.y,970*finish,360*finish)
+      for(let i=0;i<63;i++){
+        const angle=i*2.4+finish*.47
+        const radius=finish*(122+(i*79)%324)
+        const x=e.x+Math.cos(angle)*radius,y=e.y-77+Math.sin(angle)*radius*.58-finish*110
+        this.gem(this.overlay,x,y,(2+i%6)*flash,i%4?mist:0xafffec,1-finish**3)
+      }
+    }
+  }
+
   private drawFoe(e:Enemy){
     const g=this.overlay
     const {sprite,name}=this.foeSprite(e)
     const boss=e.type==='sovereign'
-    const visible=this.run.enemies.includes(e)&&e.hp>0&&!this.run.confronting
+    const finale=boss&&this.run.world.adventure
+    const won=finale&&this.run.world.phase==='choice'
+    const visible=this.run.enemies.includes(e)&&(this.run.world.phase==='choice'?won:e.hp>0)&&!this.run.confronting
     sprite.setVisible(visible&&boss)
     name.setVisible(visible&&!boss)
     if(!visible)return
     if(boss){
       const stage=this.run.bossPhase
       const texture=this.texture(stage===1?'merchant':'sovereign')
-      if(sprite.texture.key!==texture)sprite.setTexture(texture)
+      if(finale)this.paintBoss(e,sprite)
+      else if(sprite.texture.key!==texture)sprite.setTexture(texture)
       const rise=this.run.world.adventure&&!this.reduced?bound((this.time-this.phaseAt)/.78,0,1):1
       const wave=Math.sin(rise*Math.PI)
       const windup=e.tell&&!this.reduced?Math.min(1,e.tell.time*4):0
-      sprite.setDisplaySize((276+stage*26)*(1-.13*wave+.044*windup),(228+stage*22)*(1+.15*wave-.06*windup))
+      if(!finale)sprite.setDisplaySize((276+stage*26)*(1-.13*wave+.044*windup),(228+stage*22)*(1+.15*wave-.06*windup))
       const hue=[0,0xb795ff,0x83e9e6,0xf4ac87][stage]
       if(rise<1){
         this.layer.lineStyle(2.5,hue,1-rise).strokeEllipse(e.x,e.y,40+530*rise,22+204*rise)
@@ -575,9 +704,9 @@ export class ActionStage {
           this.gem(this.layer,x,y,10,hue,wave)
         }
       }
-      g.lineStyle(1.8,hue,.62).strokeEllipse(e.x,e.y-95,130+stage*34,168+stage*25)
-      if(stage>1)g.lineStyle(2,hue,.33).strokeEllipse(e.x,e.y-98,188+stage*33,232+stage*17)
-      if(stage>1&&this.run.world.adventure){
+      if(!finale)g.lineStyle(1.8,hue,.62).strokeEllipse(e.x,e.y-95,130+stage*34,168+stage*25)
+      if(stage>1&&!finale)g.lineStyle(2,hue,.33).strokeEllipse(e.x,e.y-98,188+stage*33,232+stage*17)
+      if(stage===3&&finale&&!won){
         const t=this.reduced?0:this.time
         for(let i=0;i<8;i++){
           const a=t*.4+i*tau/8
@@ -592,6 +721,7 @@ export class ActionStage {
         }
       }
     }
+    if(won)return
     const color=e.exposed>0?0xfff3c2:e.marked>0?0x93efcc:hues[e.type]
     const height=boss?177:e.radius*(e.type==='warden'?2.7:2.9)
     const bob=this.reduced?0:Math.sin(this.time*(e.state==='추격'?10:2.6)+e.id)*(e.state==='추격'?4:2.5)
@@ -599,7 +729,7 @@ export class ActionStage {
     g.fillStyle(0x050410,.72).fillEllipse(x,e.y,e.radius*2.3,e.radius*.56)
     g.lineStyle(1.4,color,e.tell?.91:.46).strokeEllipse(x,e.y,e.radius*2.2,e.radius*.64)
     const turn=this.reduced?0:e.exposed>0?4:e.tell?-6*Math.min(1,e.tell.time*5):Math.sin(this.time)*1.5
-    sprite.setPosition(x,y+2).setDepth(2+y/220).setAlpha(e.flash>0 ? .68:1).setAngle(turn)
+    if(!finale)sprite.setPosition(x,y+2).setDepth(2+y/220).setAlpha(e.flash>0 ? .68:1).setAngle(turn)
     if(!boss){
       const facing=Math.cos(e.angle)>0?1:-1
       const top=y-height
@@ -667,7 +797,7 @@ export class ActionStage {
   }
 
   effect(event:Event){
-    const colors={swing:0xffdb9e,dash:0x9fe9ff,hit:0xffaf9a,critical:0xffedac,parry:0x9efde9,guard:0xb8e9ff,
+    const colors={wave:0xffe2a6,swing:0xffdb9e,dash:0x9fe9ff,hit:0xffaf9a,critical:0xffedac,parry:0x9efde9,guard:0xb8e9ff,
       heal:0xabffd6,node:0xffe1a4,phase:0xffcc9f,defeat:0xef9195,victory:0xc7ffb9}
     const critical=event.kind==='critical'||event.kind==='parry'
     const discovery=event.kind==='node'&&event.text&&this.run.room.labels?.includes(event.text)
@@ -691,6 +821,9 @@ export class ActionStage {
       label.setY(baseline)
     }
     if(event.kind==='phase')this.phaseAt=this.time
+    if(event.kind==='wave'&&!this.run.confronting)this.strokeAt=this.time
+    if(this.run.lastBattle&&this.run.world.adventure&&
+      (critical||event.kind==='hit'&&event.x===this.run.boss?.x))this.impactAt=this.time
     const source=event as Event & Partial<Companion>
     const partner=source.casting==='dna'?this.run.selected?.being:undefined
     this.fx.push({event,age:0,label,baseline,element:partner&&appearance(partner.dna).element})
@@ -789,6 +922,28 @@ export class ActionStage {
       const alpha=Math.min(1,(1-t)*2)
       label?.setPosition(e.x,effect.baseline-(this.reduced?0:t*(this.run.world.adventure?12:40))).setAlpha(alpha)
       if(this.reduced)return true
+      if(e.kind==='wave'&&e.strike){
+        const q=e.strike
+        const ink=e.hue??(q.parryable===false?0xff7856:0xb4eaff)
+        const p=1-(1-t)**3
+        const k=1-p
+        if(q.shape==='ray'){
+          const dx=Math.cos(q.angle),dy=Math.sin(q.angle)
+          for(const n of [-1,0,1]){
+            const offset=n*(q.width??43)*p
+            const u=q.x-dy*offset,v=q.y+dx*offset
+            this.layer.lineStyle(n?3:14,ink,k*.95).lineBetween(u,v,u+dx*q.range,v+dy*q.range)
+          }
+        }else{
+          const r=q.inner??0
+          this.layer.lineStyle(3+12*k,ink,.8*k).strokeCircle(q.x,q.y,r+(q.range-r)*p)
+          for(let i=0;i<15;i++){
+            const a=i*tau/15,d=r+(q.range-r)*(.7+.1*(i%4))*p
+            this.gem(this.layer,q.x+Math.cos(a)*d,q.y+Math.sin(a)*d,9*k,ink,k)
+          }
+        }
+        return true
+      }
       if(e.kind==='swing'){
         if(this.run.world.adventure){
           this.flourish(effect,t)
@@ -850,6 +1005,7 @@ export class ActionStage {
       const targetY=473+bound((run.active.y-485)*.056,-12,12)
       this.cameraY+=(targetY-this.cameraY)*(1-Math.exp(-dt*4.4))
     }
+    if(this.backlight)this.judgmentLight()
     this.scene.cameras.main.centerOn(this.cameraX,this.cameraY)
     this.layer.clear()
     this.overlay.clear()

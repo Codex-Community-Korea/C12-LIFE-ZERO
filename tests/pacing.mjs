@@ -69,7 +69,7 @@ try{
   while(await mail.isEnabled())await mail.click()
   await press('Escape')
   await click('battle')
-  await page.locator('.action-boss').waitFor()
+  await page.locator('.action-boss').waitFor({state:'attached'})
   report.bossStart=stamp()
   const forms=new Set()
   while(stamp()-report.bossStart<360){

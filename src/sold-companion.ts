@@ -102,6 +102,7 @@ export class SoldCompanion {
       if(this.state==='resisted')return '사슬 파괴'
       if(this.pause>0)return '기억을 되찾는 중'
       if(this.vulnerable>0)return '사슬 노출'
+      if(this.tell)return this.duelSkill(this.tell.shape==='ray')
     }
     return labels[this.state]
   }
@@ -186,6 +187,12 @@ export class SoldCompanion {
       if (this.cooldown>0) return
       this.state = 'bound'
       this.cooldown = 1
+      if(this.duel){
+        const line=this.being.memories.some(m=>m.event==='loss')?'다른 아이들도 이렇게 아팠을까?':
+          bond(this.being)>=30?'우리, 함께였잖아. 어서 피해!':
+          this.being.memories.some(m=>m.event==='talk')?'그 목소리… 기억해. 피해!':'몸이 말을 듣지 않아. 피해!'
+        return {kind:'notice',text:this.being.name+'  “'+line+'”'}
+      }
       return {kind:'notice',text:this.being.name+'의 사슬이 다시 조여 옵니다.'}
     }
     if (this.state==='resisted') {
@@ -255,19 +262,40 @@ export class SoldCompanion {
     return fierce?2.9:3.6
   }
 
+  // Derive visible text from the original companion, never from a saved HUD string.
+  private duelSkill(ray:boolean){
+    const {element}=appearance(this.being.dna)
+    const action=this.being.job==='farmer'?'별씨 사격':
+      this.being.job==='miner'?(ray?'결정 관통':'결정 파쇄'):(ray?'섬광 찌르기':'회전 베기')
+    return appearanceNames.element[element]+' · '+action
+  }
+
   private beginAttack(player: SoldPlayer) {
     const job = this.being.job
     const {species,element}=appearance(this.being.dna)
     const ray=job==='farmer'||(this.duel&&(species==='celestial'||species==='manta'))
     const heavy=this.duel&&species==='dragon'
     const name=job==='farmer'?'묶인 별씨':job==='miner'?'사슬 결정':'빼앗긴 칼날'
+    const power=stats(this.being)
+    let range=job==='farmer'?240:ray?198:job==='miner'?122:117
+    let damage=9+Math.floor(power.attack*.71)+(heavy?3:0)
+    if(this.duel){
+      // Keep the same shared wind-up lane. Training and elemental resonance
+      // shape the one telegraphed strike, never an extra unannounced attack.
+      range+=stage(this.being)*3+(element==='gale'?11:0)
+      if(element==='ember')damage++
+      if(job==='miner')damage+=Math.min(2,Math.floor(power.defense/4))
+      if(job==='farmer')damage+=Math.min(2,Math.floor(power.recovery/6))
+      // Familiar voices let them pull a blow even before the chain is broken.
+      const restraint=clamp(Math.floor(this.relationship(player)/20),0,4)
+      damage-=restraint
+    }
     this.angle = heading(this,player)
     this.tell = {
       x:this.x,y:this.y,angle:this.angle,shape:ray?'ray':'circle',
-      range:job==='farmer'?240:ray?198:job==='miner'?122:117,
+      range,
       time:heavy?.98:this.being.dna.personality===2?.91:.72,
-      damage:9+Math.floor(stats(this.being).attack*.71)+(heavy?3:0),
-      name:this.duel?appearanceNames.element[element]+' · '+name:name,parryable:true,
+      damage,name:this.duel?this.duelSkill(ray):name,parryable:true,
     }
   }
 

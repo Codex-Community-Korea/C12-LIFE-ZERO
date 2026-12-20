@@ -39,6 +39,24 @@ export function actionHud(run:ActionRun, introductory:boolean,lesson?:Lesson){
     <div class="action-keys"><kbd>WASD</kbd> 이동 <kbd>J</kbd> 공격 <kbd>K</kbd> DNA 기술 <kbd>L</kbd> 패리·방어 <kbd>Space</kbd> 회피 <kbd>E</kbd> 상호작용 <kbd>Tab</kbd> DNA</div>
   </div>`
 }
+// In-world title cards follow simulation time, including pause and reload.
+function judgment(run:ActionRun){
+  const {world:w,bossPhase:phase,reveal}=run
+  const victory=run.finished&&w.phase==='choice'
+  if(!w.adventure||!run.lastBattle||run.confronting||(!victory&&!reveal))return ''
+  const cost=run.drain?'코어 '+(w.core+run.drain)+'% → '+w.core+'%':w.core?'LIFE CORE '+w.core+'%':'고갈된 코어'
+  const line=phase===1?(w.merchantSeal?'그 인장을 알아본 건 너뿐이었지.':w.sold.length?'사슬을 끊어도 계약은 남는다.':'하나도 팔지 않았다니. 그럼 네 목숨은?'):
+    !run.drain?'별이 비었다면 내 심장을 쓰겠다.':phase===2?'이 별의 숨을 거두마.':'다시, 내가 창조주다.'
+  const farewell=w.sold.length===3?'세 이름을 불렀다. 이제 사슬 소리가 들리지 않았다.':
+    w.sold.length?'돌아오지 않은 이름까지, 하나씩 불렀다.':'세 개의 작은 숨이 내 숨을 따라왔다.'
+  const color=victory?'#ffecb4':['#ffd697','#91ffed','#ffa8ad'][phase-1]
+  return `<div class="judgment-beat" data-beat="${victory?'victory':phase}" style="--tone:${color};opacity:${victory?1:Math.min(1,reveal*4)}">
+    <div><small>${victory?'VII　·　심판의 끝':run.bossName}</small>
+    <strong>${victory?'마지막 심장박동':run.bossTitle}</strong>
+    <em>${victory?'':cost}</em></div>
+    <p>${victory?farewell:'“'+line+'”'}</p></div>`
+}
+
 export function actionLive(run:ActionRun,lesson?:Lesson){
   const tip=lesson?.hint
   const {adventure,wasd,day}=run.world
@@ -50,6 +68,7 @@ export function actionLive(run:ActionRun,lesson?:Lesson){
   const percent=(n:number,max:number)=>Math.max(0,Math.min(100,Math.floor(100*n/max)))
   const actionLabel=!lesson&&run.interactable
   const sold=run.soldActor
+  const pending=run.confronting&&run.soldActors.find(a=>a.tell)
   const look=appearance((partner??active).being.dna)
   const traitLabel={loyal:'결속의 맥박',fierce:'맹렬한 폭발',protective:'수호의 맹세'}[(partner??active).being.dna.genes.trait]
   const allyCards=run.roster.map(b=>{
@@ -87,7 +106,7 @@ export function actionLive(run:ActionRun,lesson?:Lesson){
     ${run.markerPositions.map((p,i)=>run.nodes.has(i)?'':mark(p,'node','봉인석')).join('')}</div>`
   return `<div class="action-state" data-region="${run.region}" data-room="${run.roomIndex}" data-clock="${run.clock.toFixed(2)}" data-x="${Math.round(active.x)}" data-y="${Math.round(active.y)}" data-guard="${active.guarding}" data-dash="${active.dash>0}" data-active="${partner?.slot??-1}" data-creator="${adventure?run.world.creator:''}" data-parry="${run.parries}" data-parries="${run.parries}"
     data-combo="${active.comboTime>0?(active.combo||3):0}" data-dna="${Math.max(0,active.skills.dna).toFixed(2)}">
-    ${minimap}<div class="action-objective">${tip?`<strong>${tip[0]===6?"✓":tip[0]+" / 5"}　${tip[1]}</strong><small>${tip[2]}</small>`:run.confronting?`<strong>사슬에 매인 이름　${run.soldActors.filter(s=>s.resolved).length} / ${run.soldActors.length}</strong><small>공격 직후 사슬을 치거나 ${guard} 패리 후 가까이서 F로 이름을 부르세요.</small>`:boss?`<div class="action-boss" data-phase="${run.bossPhase}" data-exposed="${Math.max(0,boss.exposed).toFixed(3)}">
+    ${judgment(run)}${minimap}<div class="action-objective">${tip?`<strong>${tip[0]===6?"✓":tip[0]+" / 5"}　${tip[1]}</strong><small>${tip[2]}</small>`:run.confronting?`<strong>사슬에 매인 이름　${run.soldActors.filter(s=>s.resolved).length} / ${run.soldActors.length}</strong><small>${pending?escapeText(pending.being.name)+'　·　'+escapeText(pending.tell!.name)+'　·　'+guard+' 패리':'공격 직후 사슬을 치거나 '+guard+' 패리 후 가까이서 F로 이름을 부르세요.'}</small>`:boss?`<div class="action-boss" data-phase="${run.bossPhase}" data-open="${boss.exposed>0}" data-exposed="${Math.max(0,boss.exposed).toFixed(3)}">
       <strong>${run.bossTitle}<small class="boss-english">${run.bossName}</small></strong><span>${run.bossPhase}형태 · ${boss.hp} / ${boss.max}</span>
       <i><b style="width:${percent(boss.hp,boss.max)}%"></b></i>
       ${run.bossPhase>1?`<div class="boss-cracks" aria-label="갑주 균열 ${run.cracks} / 2"><b class="${run.cracks?'filled':''}"></b><b class="${boss.exposed>0?'filled':''}"></b></div>`:''}
@@ -95,7 +114,7 @@ export function actionLive(run:ActionRun,lesson?:Lesson){
         data-x="${boss.tell.x}" data-y="${boss.tell.y}" data-angle="${boss.tell.angle}" data-range="${boss.tell.range}"
         data-inner="${boss.tell.inner??0}" data-blockable="${boss.tell.parryable!==false}">
         ${boss.tell.name} · ${boss.tell.parryable===false?(boss.tell.shape==='ring'?'중앙 안전 · Space 회피':'Space 회피'):guard+' 패리'}</small>`:
-        `<small>${boss.exposed>0?(adventure?'갑주 개방 · Q 또는 R로 강타하세요':'갑주 개방 · J / K로 반격하세요'):(adventure?(run.bossPhase>1?'두 번 연속 ':'')+guard+' 패리 또는 근접 회피 · 붉은 공격은 Space':'갑주 보호 · 패리하거나 가까이에서 피하세요')}</small>`}</div>`:
+        `<small>${boss.exposed>0?(adventure?'갑주 개방 '+boss.exposed.toFixed(1)+'초　·　'+(boss.marked>0?'표식 +4　·　':'')+(run.charge>=100&&active.skills.r<=0?'R 궁극기':active.skills.q<=0?'Q 돌진':'좌클릭 반격'):'갑주 개방 · J / K로 반격하세요'):(adventure?(run.bossPhase>1?'두 번 연속 ':'')+guard+' 패리 또는 근접 회피 · 붉은 공격은 Space':'갑주 보호 · 패리하거나 가까이에서 피하세요')}</small>`}</div>`:
       adventure?`<strong>${seal?(seal.keeper?escapeText(seal.keeper.being.name)+(seal.scout?' · 지름길 발견':' · 첫 별을 지키는 중'):'분신이 첫 별을 지킵니다'):''}${seal?'':!run.world.visiting&&day===5&&run.objectiveOpen&&!run.nodes.size?'무너진 둥지에서 작은 울음이 들려옵니다':guide(run.world,run.nodes)??'밤을 준비하세요'}</strong>
       <small>${seal?'빛을 따라 두 번째 별에서 F　·　'+(wasd?'C':'A')+' 해제':near&&hazard?(hazard.warning?'곧 맥동합니다':'붉은 맥동')+' · '+guard+' 방어로 흡수 · F 조사':fighting?'좌클릭 연격 · '+guard+' 패리 · Space 회피':run.world.day===1&&!run.world.visiting&&!run.nodes.size?(wasd?'WASD 이동':'우클릭 이동 · 길게 눌러 따라가기')+'　·　F 조사':!actionLabel&&!canCamp(run.world,run.nodes)?'가까이에서 F로 조사하세요':''}</small>`:
       `<strong>${run.roomIndex+1} / ${run.chapter.rooms.length} · ${run.room.name}</strong><small>${status}</small>`}</div>

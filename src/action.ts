@@ -11,7 +11,7 @@ import { clearLine, findRoute } from './navigation.ts'
 import { adventureExpeditions, camp, ceiling, expeditions, floor, obstacles, span, throne, type Foe, type Point } from './expeditions.ts'
 
 export type Skill = 'attack' | 'dodge' | 'dna' | 'q' | 'e' | 'r'
-export type Event = Point & { kind: 'swing'|'dash'|'hit'|'critical'|'parry'|'guard'|'heal'|'node'|'phase'|'defeat'|'victory'; text?: string; angle?: number; hue?: number }
+export type Event = Point & { kind: 'wave'|'swing'|'dash'|'hit'|'critical'|'parry'|'guard'|'heal'|'node'|'phase'|'defeat'|'victory'; text?: string; angle?: number; hue?: number; strike?:Strike }
 export type Strike = { shape: 'circle'|'ray'|'ring'; x: number; y: number; angle: number; range: number; time: number; damage: number; name: string; parryable?: boolean; width?:number; inner?:number; opening?:number; recovery?:number; lunge?:number }
 type Body = Point & { vx: number; vy: number; angle: number; radius: number; flash: number }
 export type Companion = Body & { casting?:Skill|'interact'; being: Being; slot: number; cooldown: number; dash: number; invuln: number; action: number; guarding: boolean;
@@ -41,6 +41,8 @@ function combatState(c:Companion){
   return {...state,skills:{...state.skills}}
 }
 export type SimulationSnapshot={
+  reveal?:number
+  drain?:number
   bossMark?:number
   bodies:ReturnType<typeof combatState>[]
   extras:Enemy[]
@@ -88,6 +90,8 @@ export class ActionRun {
   hitstop = 0
   shield: boolean
   bossPhase = 1
+  reveal = 0
+  drain = 0
   cracks = 0
   soldActor?:SoldCompanion
   soldActors:SoldCompanion[]=[]
@@ -221,6 +225,10 @@ export class ActionRun {
       }
       if(world.adventure){
         this.soldActors=createConfrontation(world,boss)
+        if(!this.confronting&&!restore){
+          this.reveal=1.8
+          boss.cooldown=this.reveal
+        }
         if(this.confronting&&!restore){
           const first=this.soldActors[0]
           this.roomMessage=first.being.name+(first.state==='revenge'?'  “내 값은 얼마였어?”':'  “그 목소리… 기억나요.”')
@@ -238,7 +246,7 @@ export class ActionRun {
   }
   private simulation():SimulationSnapshot{
     return {
-      bossMark:this.boss?.marked,
+      bossMark:this.boss?.marked,reveal:this.reveal,drain:this.drain,
       bodies:this.bodies.map(combatState),
       extras:this.enemies.filter(e=>e.type!=='sovereign'&&e.hp>0)
         .map(e=>({...e,tell:e.tell?{...e.tell}:undefined})),
@@ -277,6 +285,10 @@ export class ActionRun {
     this.recallTime=data.recall
     if(Array.isArray(data.discoveries))this.scoutMarks=new Set(data.discoveries)
     this.shield=data.shield
+    if(this.boss&&!this.confronting){
+      if(Number.isFinite(data.reveal))this.reveal=clamp(data.reveal!,0,1.8)
+      if(Number.isFinite(data.drain))this.drain=clamp(data.drain!,0,100)
+    }
     if(this.boss&&Number.isFinite(data.bossMark))this.boss.marked=clamp(data.bossMark!,0,3.1)
   }
   get selected(){return this.world.adventure?this.chosen:this.active}
@@ -687,7 +699,7 @@ export class ActionRun {
     }
     if(earn)this.charge=Math.min(100,this.charge+(critical?16:9)+(this.world.awakened?7:0))
     this.event({...e,kind:critical?'critical':'hit',text:String(amount),angle})
-    this.hitstop=critical?.070:.033
+    this.hitstop=e.type==='sovereign'&&this.world.adventure?(critical?.098:.058):critical?.070:.033
     if(e.type!=='sovereign')return
     this.world.enemy=e.hp
     if(e.hp===0){
@@ -698,14 +710,29 @@ export class ActionRun {
     const phase=this.form(e.hp)
     if(phase===this.bossPhase)return
     this.bossPhase=phase
+    if(this.world.adventure){
+      // The HP barrier can only be crossed once per phase. Persist both the
+      // drained planet and remaining reveal so a reload can't repeat the cost.
+      this.drain=Math.ceil(this.world.core/(phase===2?4:2))
+      this.world.core-=this.drain
+      this.reveal=1.55
+    }
     e.tell=undefined
-    e.cooldown=1.36
+    e.cooldown=this.reveal||1.36
     e.exposed=0
     e.pattern=0
     this.cracks=0
     this.roomMessage=this.bossTitle+' · '+(phase===2?'큰 고리 안쪽이나 바깥쪽으로 피하세요.':'붉은 폭발은 피하고 푸른 판결을 패리하세요.')
-    this.messageTime=4.3
+    this.messageTime=this.world.adventure?0:4.3
     this.enemies.push(this.spawnFoe(phase===2?'stalker':'shade',e.x-123,clamp(e.y+95,ceiling+25,floor-25)))
+    if(this.world.adventure){
+      // No hidden attacks from an old summon during the transformation.
+      for(const extra of this.enemies)if(extra!==e){
+        extra.tell=undefined
+        extra.cooldown=this.reveal+.56
+      }
+      this.checkpoint()
+    }
     this.event({...e,kind:'phase',text:this.bossTitle})
   }
   private form(hp:number){return hp<=Math.floor(terms.bossHp*.3)?3:hp<=Math.floor(terms.bossHp*.65)?2:1}
@@ -787,6 +814,7 @@ export class ActionRun {
     this.event({...sold,kind:rescue?'heal':'node',text:sold.label})
     if(rescue)this.heal(12)
     if(!this.confronting&&this.boss){
+      this.reveal=1.8
       this.boss.cooldown=2.2
       this.event({...this.boss,kind:'phase',text:this.bossTitle})
     }
@@ -799,6 +827,7 @@ export class ActionRun {
     if(!event)return
     if(event.kind==='strike'){
       const result=this.strike(event.tell,sold)
+      if(this.world.adventure)this.event({...sold,kind:'wave',strike:event.tell,hue:parseInt(appearance(sold.being.dna).auraColor.slice(1),16)})
       if(this.world.adventure&&result!=='parry')this.event({...sold,kind:'node',text:'사슬 노출'})
       if(result==='parry'){
         sold.interrupt()
@@ -828,6 +857,10 @@ export class ActionRun {
     const spec=foes[e.type]
     const d=distance(e,target)
     const desperate=this.world.adventure&&this.world.core<38&&e.type!=='sovereign'
+    if(this.reveal>0&&!e.tell){
+      e.cooldown=Math.max(0,e.cooldown-dt)
+      return
+    }
     e.cooldown-=dt*(desperate?1.22:1)
     e.exposed-=dt
     e.marked-=dt
@@ -837,6 +870,7 @@ export class ActionRun {
       e.tell=undefined
       const outcome=this.strike(tell,e)
       if(e.type==='sovereign'){
+        if(this.world.adventure)this.event({...e,kind:'wave',strike:tell,hue:outcome==='parry'?0xffefaa:undefined})
         if(outcome==='parry'||(outcome==='miss'&&distance(this.active,e)<310)){
           const precise=this.world.adventure&&outcome==='miss'&&target.dash>0
           if(precise){
@@ -1078,6 +1112,7 @@ export class ActionRun {
       return
     }
     this.clock+=dt
+    this.reveal=Math.max(0,this.reveal-dt)
     this.messageTime-=dt
     this.supportCooldown-=dt
     this.interceptTime-=dt
