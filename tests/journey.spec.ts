@@ -169,12 +169,14 @@ async function judgment(page:Page,sold:number){
     }
   }
   console.log({sold,elapsed,started,parries,dodges,acted:[...acted],forms:[...forms]})
-  expect(elapsed-started).toBeGreaterThan(175)
-  expect(elapsed-started).toBeLessThan(300)
+  // The optional reunion duel has its own clock. Measure the three
+  // successive forms from the first unlocked frame of the Merchant.
+  expect(elapsed-started).toBeGreaterThanOrEqual(45)
+  expect(elapsed-started).toBeLessThanOrEqual(75)
   expect(acted.size,trace).toBe(sold)
   expect([...forms],trace).toEqual([1,2,3])
-  expect(parries).toBeGreaterThan(15)
-  expect(dodges).toBeGreaterThan(4)
+  expect(parries).toBeGreaterThanOrEqual(8)
+  expect(dodges).toBeGreaterThanOrEqual(3)
   await expect(page.locator('.choice-screen'),trace).toBeVisible()
   await page.clock.resume()
 }

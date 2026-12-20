@@ -192,7 +192,9 @@ test('each of eight sale subsets preserves all appearances, cannot bypass chains
     }
     const start=resumed.clock
     duel(resumed)
-    t.diagnostic('sale mask '+mask+' • chains '+start.toFixed(1)+' s • boss '+(resumed.clock-start).toFixed(1)+' s')
+    const seconds=resumed.clock-start
+    t.diagnostic('sale mask '+mask+' • chains '+start.toFixed(1)+' s • boss '+seconds.toFixed(1)+' s')
+    assert.ok(seconds>=45&&seconds<=75,'the three unbound forms take 45–75 seconds at this equipment level')
     resumed.world.choose(false)
     assert.equal(resumed.world.ending,mask?'freedom':'rescue')
   }
@@ -248,4 +250,32 @@ test('day five remains winnable without life energy, summons, or equipment',()=>
   assert.ok(run.hp>0)
   run.checkpoint()
   assert.equal(reload(run).enemiesLeft,0)
+})
+
+test('an active dodge grants charge and a saved bond mark boosts exactly one opening',()=>{
+  const run=runFor(prepare(0,14))
+  const boss=run.boss
+  run.active.x=boss.x-105
+  run.active.y=boss.y
+  boss.tell={x:boss.x,y:boss.y,angle:Math.PI,shape:'circle',range:169,damage:26,time:.01,parryable:true}
+  const original=run.charge
+  run.command('dodge',boss)
+  advance(run,1)
+  assert.equal(run.charge,original+8)
+  assert.equal(boss.exposed,1.35)
+  advance(run,19)
+  boss.marked=1
+  run.checkpoint()
+  const marked=reload(run),plain=reload(run)
+  assert.equal(marked.boss.marked,1)
+  plain.boss.marked=0
+  for(const r of [marked,plain]){
+    r.command('attack',r.boss)
+    assert.equal(r.boss.exposed,0)
+    const after=r.boss.hp
+    advance(r,29)
+    r.command('attack',r.boss)
+    assert.equal(r.boss.hp,after)
+  }
+  assert.equal(plain.boss.hp-marked.boss.hp,4)
 })

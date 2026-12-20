@@ -149,7 +149,7 @@ async function observe(page,name){
       const xy=el=>[+el.dataset.x,+el.dataset.y]
       return {time:+player.dataset.clock,creator:xy(player),companion:xy(card),
         action:card.querySelector('small').innerText,
-        energy:+document.querySelector('.action-vitals').innerText.match(/에너지\s*(\d+)/)[1]}
+        energy:+document.querySelector('.action-vitals').innerText.match(/궁극기 충전\s*(\d+)/)[1]}
     })
     trace.push(s)
     if(t===.8)await shot(page,name+'-field',0)
@@ -223,7 +223,7 @@ try {
     portrait:'SHA-256 of canvas.toDataURL() string, same Chromium context before and after reload.',
     frames:'Two helix canvas digests ~470 ms apart.',
     entry,chromium:browser.version(),counts,worlds,
-    comparison:'Both routes sell slot 2 only. paired trains 0 and 1 and chooses harmonies. alone trains 1 and 2 and chooses ore. Trace begins upon entering day 4 without movement.',
+    comparison:'Both routes sell slot 2 only. paired trains 0 and 1 and chooses harmonies. alone trains 1 and 2 and gathers Life Energy. Trace begins upon entering day 4 without movement.',
     initial:paired.initial,
     paired:{...paired,initial:undefined},
     alone:{...alone,initial:undefined},

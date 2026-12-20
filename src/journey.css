@@ -47,6 +47,8 @@
 .adventure .action-keys {bottom:43px;right:48px;left:auto;font-size:20px}
 .adventure .action-interact {bottom:141px;background:#090f23db}
 .adventure .action-message {top:164px;max-width:850px;text-align:center;font-size:21px;white-space:normal}
+.adventure:has(.encounter-dialog) .action-message {visibility:hidden}
+.adventure .action-sold ~ .action-message {top:auto;bottom:204px;padding:7px 17px}
 .adventure .action-sold {top:95px;display:grid;gap:5px;font-size:18px}
 .adventure .action-screen {background:linear-gradient(#060b22e6,transparent 21%,transparent 79%,#05091cf2)}
 .adventure .action-screen:after {opacity:.43}
@@ -144,3 +146,8 @@
   .smith-note.forged,.night-reward {animation:smith-spark .52s ease-out both}
   @keyframes smith-spark {from {transform:translateY(7px);opacity:.25;text-shadow:0 0 24px gold} to{opacity:1}}
 }
+
+.guidebook .actions:has([data-act=tutorial]) button {min-width:166px;font-size:23px}
+.adventure .practice {display:flex;align-items:center;gap:10px;margin-top:14px;padding:8px 16px;font-size:21px;color:#d4fff4;border:1px solid #a5e9dd73;background:#091122dc;border-radius:6px;cursor:pointer}
+.adventure .practice:hover,.adventure .practice:focus-visible {background:#184149;border-color:#a5e9dd}
+.adventure:has(.practice[data-act=lesson-end]) [data-act=help] {display:none}

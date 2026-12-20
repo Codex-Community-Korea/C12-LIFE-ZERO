@@ -1,3 +1,4 @@
+import { Lesson } from './tutorial.ts'
 import { CANVAS, Game } from 'phaser'
 import { World, jobs, type Gear, type Job, type Move } from './engine.ts'
 import { Sound, type Cue } from './audio.ts'
@@ -74,6 +75,7 @@ readOptions()
 const ui:ViewState={job:jobs[w.beings.length%3],name:names[w.beings.length%3],active:[],offer:0,listener:0,modal:null,sound:true,action:!classic}
 let reopening:string|undefined
 let actionRun:ActionRun|undefined
+let lesson:Lesson|undefined
 let hudClock=0
 let currentMode=''
 let completed=false
@@ -109,6 +111,7 @@ function actionEvent(event:ActionEvent){
   scene.actionEffect(event)
   const cues={swing:'attack',dash:'dash',hit:'impact',critical:'critical',parry:'parry',guard:'defend',heal:'heal',node:'interact',phase:'phase',defeat:'defeat',victory:'ending'} as const
   sound.play(cues[event.kind])
+  if(lesson)return
   if(event.kind==='defeat'||event.kind==='victory'){
     completed=true
     completeDelay=(actionRun?.lastBattle||w.adventure)&&!matchMedia('(prefers-reduced-motion: reduce)').matches ? .45 : 0
@@ -198,13 +201,15 @@ function syncHud(dt:number){
     bufferedSkill-=step
     run.tick(step,direction,keyboardGuard||guarding,guarding||keyboardGuard&&adventure?aim:undefined)
   }
+  lesson?.update()
+  if(lesson&&run.finished){activate('lesson-end');return}
   if(intro&&run.clock>6)hideIntro()
   if(checkpointRoom!==w.expeditionRoom){
     checkpointRoom=w.expeditionRoom
     save()
   }
   const discovered=run.region
-  if(adventure&&run.active.x>170&&!w.discoveries.includes(discovered)){
+  if(!lesson&&adventure&&run.active.x>170&&!w.discoveries.includes(discovered)){
     w.discoveries.push(discovered)
     save()
   }
@@ -216,7 +221,7 @@ function syncHud(dt:number){
   if(hudClock<=0){
     hudClock=.075
     const live=root.querySelector<HTMLElement>('#action-live')
-    if(live&&!live.matches(':has([data-act]:active)'))live.innerHTML=actionLive(run)
+    if(live&&!live.matches(':has([data-act]:active)'))live.innerHTML=actionLive(run,lesson)
     const mode=run.lastBattle?'boss':run.enemies.some(e=>e.hp>0&&e.state!=='순찰')?'combat':'explore'
     if(mode!==currentMode||mode==='boss'){
       sound.setMode(mode,run.lastBattle?run.bossPhase/3:undefined)
@@ -246,7 +251,7 @@ function refresh(redraw=true){
   root.classList.toggle('field-pointer',!!actionRun&&adventure&&!ui.modal)
   const custom=['settings','talk','camp','listen'].includes(ui.modal??'')
   root.innerHTML=adventure&&w.phase==='title'?titleScreen(hasSave(),choosing):
-    view(w,custom?{...ui,modal:null}:ui,w.phase,actionRun?actionHud(actionRun,intro):undefined)
+    view(w,custom?{...ui,modal:null}:ui,w.phase,actionRun?actionHud(actionRun,intro,lesson):undefined)
   if(custom){
     root.firstElementChild?.setAttribute('inert','')
     root.insertAdjacentHTML('beforeend',ui.modal==='settings'?settingsScreen(volume,w.wasd,w.shake,music):
@@ -280,6 +285,7 @@ function startCinema(){
   })
 }
 function save(){
+  if(lesson)return
   if(adventure&&w.phase==='title')return
   actionRun?.checkpoint()
   try { (adventure?localStorage:sessionStorage).setItem(checkpoint,JSON.stringify(w.snapshot())) } catch {/* Play continues without storage. */}
@@ -309,10 +315,31 @@ function fieldInteract(run:ActionRun){
 }
 function activate(action:string){
   const [key,arg]=action.split(':')
+  if(lesson&&!['lesson-end','switch','sound','full'].includes(key))return
   ui.receipt=undefined
   let cue:Cue='select'
   let redraw=false
   switch(key){
+    case 'tutorial':
+      if(!adventure||w.day!==1||!actionRun||w.visiting||w.phase!=='field')return
+      clearInput()
+      save()
+      ui.modal=null
+      lesson=new Lesson(actionRun,actionEvent)
+      actionRun=lesson.run
+      checkpointClock=hudClock=footstep=0
+      break
+    case 'lesson-end':
+      if(!lesson)return
+      clearInput()
+      actionRun=lesson.field
+      actionRun.roomMessage=lesson.done?'연습 완료 · 동료와 함께 성소를 탐색하세요':'성소로 돌아왔습니다'
+      actionRun.messageTime=2
+      cue=lesson.done?'heal':'select'
+      lesson=undefined
+      checkpointClock=footstep=actionRun.clock
+      hudClock=0
+      break
     case 'start':
       if(adventure)choosing=true
       else {w.start();cue='birth';redraw=true}
@@ -378,7 +405,7 @@ function activate(action:string){
           run.releaseSeal()
           run.roomMessage=w.journal.at(-1)??''
           run.messageTime=3.3
-          actionEvent({...run.active,kind:'heal',text:'기억 획득'})
+          actionEvent({...run.active,kind:'heal',text:run.region===3?(+arg===1?'생명 에너지 +8':run.witness?'유대 +15':'결전 충전 +8%'):'기억 획득'})
         }else if(canCamp(w,run.nodes)&&(run.nodes.size===run.room.nodes.length||w.day===4)){
           w.roaming=false
           currentMode='camp'
@@ -511,6 +538,11 @@ document.addEventListener('keydown',e=>{
     return
   }
   if(adventure&&ui.modal&&!e.repeat){
+    if(e.code==='KeyF'&&(ui.modal==='talk'||ui.modal==='camp')){
+      const buttons=root.querySelectorAll<HTMLButtonElement>(ui.modal==='talk'?'[data-act^="reply:"]':'[data-act=work]')
+      if(buttons.length===1){e.preventDefault();buttons[0].click()}
+      return
+    }
     if(ui.modal==='memory'){
       if(e.code==='KeyV'){
         e.preventDefault()
@@ -533,6 +565,12 @@ document.addEventListener('keydown',e=>{
   }
   if(adventure&&actionRun&&!ui.modal){
     const run=actionRun
+    if(e.code==='KeyH'||(lesson&&(e.code==='Escape'||e.code==='KeyF'&&lesson.done))){
+      e.preventDefault()
+      if(!e.repeat)activate(lesson?'lesson-end':'tutorial')
+      return
+    }
+    if(lesson&&['KeyF','KeyT','KeyM','Tab','KeyI'].includes(e.code)){e.preventDefault();return}
     if(e.code!=='Escape'){
       const code=e.code
       const moving=w.wasd&&movementKeys.has(code)

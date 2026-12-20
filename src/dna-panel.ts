@@ -26,7 +26,7 @@ function ability(w:World, b:Being) {
     protective:['수호 맹세','잠시 무적이 되고 다음 기본 공격을 강화해요.'],
     loyal:['결속 치유','체력을 회복하고 앞쪽 적에게 표식을 남겨요.'],
   }[trait]
-  const bonus=[healing&&`체력 +${healing}`,poise&&`자세 +${poise}`,element==='astral'&&'에너지 +13%',
+  const bonus=[healing&&`체력 +${healing}`,poise&&`자세 +${poise}`,element==='astral'&&'궁극기 충전 +13%',
     element==='gale'&&'사거리 +29'].filter(Boolean)
   const symbol=trait==='loyal'?'heal':trait==='fierce'?'warrior':'defend'
   return `<div class="dna-skill">
@@ -62,7 +62,7 @@ function details(w:World,b:Being){
   return `<div class="dna-record">
     <div class="gene-id"><strong>타고난 DNA</strong><code>${g.id}</code></div>
     <dl>
-      <dt>기본값</dt><dd>공격력 ${d.attack}　방어력 ${d.defense}　생명력 ${d.life}</dd>
+      <dt>기본값</dt><dd>공격력 ${d.attack}　방어력 ${d.defense}　체력 ${d.life}</dd>
       <dt>기질</dt><dd>${mind.trait} · ${role[g.talent].name} 적성${g.gift?' · 천부적 재능':''}</dd>
       <dt>성장</dt><dd>${traits[d.trait]} · 활동당 경험치 ${g.growth} · 누적 ${g.growth*b.xp}</dd>
       <dt>외형</dt><dd>${names.silhouette[look.silhouette]} · ${names.aura[look.aura]} 오라

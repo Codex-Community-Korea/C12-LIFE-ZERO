@@ -69,7 +69,7 @@ function birth(w:World,ui:ViewState) {
     <div class="siblings">${w.beings.map(b=>`<span style="color:${affinities[b.dna.affinity].color}">${icon(b.job)}${escapeText(b.name)}</span>`).join('')}</div>
   </aside>
   <section class="panel birth">
-    <h2>생명의 탄생</h2><p>${w.adventure?'LIFE CORE　'+w.core+'%　·　탄생에 6%를 씁니다.':['텅 빈 별의 창조주여, 첫 빛에 이름과 소명을 주세요.','여섯째 밤, 이 별을 빼앗으러 지배자가 찾아옵니다.','세 빛의 힘을 모아 다가올 결전에 대비하세요.'][i]}</p>
+    <h2>생명의 탄생</h2><p>${w.adventure?'동료 탄생　·　별의 코어 '+w.core+'% → '+(w.core-6)+'%':['텅 빈 별의 창조주여, 첫 빛에 이름과 소명을 주세요.','여섯째 밤, 이 별을 빼앗으러 지배자가 찾아옵니다.','세 빛의 힘을 모아 다가올 결전에 대비하세요.'][i]}</p>
     <label for="name">이름 <small>최대 8자</small></label>
     <input id="name" type="text" maxlength="8" autocomplete="off" spellcheck="false" placeholder="이름을 지어 주세요" value="${escapeText(ui.name)}">
     ${w.adventure?`<div class="traits">
@@ -82,7 +82,7 @@ function birth(w:World,ui:ViewState) {
       <div><span>기본</span>생명 ${d.life}　공격 ${d.attack}　방어 ${d.defense}</div>
     </div>`}
     <label>직업 <small>${w.adventure?'추천 · '+role[d.genes.talent].name+' 선택 시 활동 보너스':'같은 직업도 선택 가능'}</small></label>
-    <div class="jobs">${jobs.map(j=>button('job:'+j,`${icon(j)}<b>${role[j].name}</b><small>${w.adventure&&j==='warrior'?'훈련으로 공격력 성장':role[j].effect}</small>`,ui.job===j?'chosen':'')).join('')}</div>
+    <div class="jobs">${jobs.map(j=>button('job:'+j,`${icon(j)}<b>${role[j].name}</b><small>${w.adventure?{warrior:'공격력 성장',farmer:'식량 수확 · 치유',miner:'생명 에너지 채취 · 방어'}[j]:role[j].effect}</small>`,ui.job===j?'chosen':'')).join('')}</div>
     ${primary('birth',i===2?'세상으로 나아가기':'생명 불어넣기',!ui.name.trim())}
   </section>`
 }
@@ -124,14 +124,14 @@ function field(w:World,ui:ViewState){
 }
 function escSale(w:World){
   const last=w.journal.at(-1)
-  return escapeText(last??'')+'　·　금화 '+w.gold
+  return escapeText(last??'')+'　·　생명 에너지 '+w.funds
 }
 function merchant(w:World) {
   return `<section class="panel narrative">
     <div class="kicker">셋째 밤 · 경계의 상인</div>
     <h2>생명의 값</h2>
-    <p>“이 별을 지키려면 힘이 필요하겠지.<br>작은 빛 하나에 금화 ${terms.price}개. 무구 넷을 벼릴 돈이야.”</p>
-    <p class="warning">${w.adventure?(w.sold.length?escSale(w):'모두 떠나보낼 수도 있습니다. 결전에서 그들의 사슬을 직접 끊어야 합니다.'):'넘긴 동료는 떠나고, 그 힘은 상인에게 귀속됩니다.'}</p>
+    <p>${w.adventure&&w.merchantSeal?`“인장을 봤어도 값은 같네.<br>하나에 생명 에너지 ${terms.price}. 거래할 텐가?”`:w.adventure?`“작은 빛 하나에 생명 에너지 ${terms.price}.<br>자네의 검을 네 번 벼릴 힘이지.”`:`“이 별을 지키려면 힘이 필요하겠지.<br>작은 빛 하나에 금화 ${terms.price}개. 무구 넷을 벼릴 돈이야.”`}</p>
+    <p class="warning">${w.adventure?(w.sold.length?escSale(w):'떠나보낸 동료는 결전에서 사슬에 묶여 돌아옵니다.'):'넘긴 동료는 떠나고, 그 힘은 상인에게 귀속됩니다.'}</p>
     <div class="offers">${w.beings.map((b,i)=>button('offer:'+i,
       icon(b.job)+`<b>${escapeText(b.name)}</b><span>${role[b.job].name} · ${stages[stage(b)]}</span><em>${w.canSell(i)?'거래 검토':b.sold?'계약 완료':'첫 생명 보호'}</em>`,'',!w.canSell(i))).join('')}</div>
     ${primary('refuse',w.sold.length?'거래를 마친다':'거래 거절')}
@@ -144,7 +144,7 @@ function eve(w:World) {
     <p>“상인은 내 수많은 얼굴 중 하나일 뿐.<br>창조주여, 네가 키운 생명도 내 질서에 복종할까?”</p>
     <p class="warning">${w.sold.length?`${w.sold.map(b=>escapeText(b.name)).join(' · ')}의 기척이 사슬 너머에서 느껴집니다.`:'세 동료가 당신 곁에 섭니다.'}</p>
     ${w.adventure?creatorStats(w):status(w)+power(w)}
-    <p class="tip">${w.adventure?`금빛 예고는 ${w.wasd?'L':'D'}로 패리, 붉은 예고는 Space로 회피하세요. 갑주가 열리면 반격하세요.`:'모두의 생명이 하나로 이어집니다.<br>강한 공격은 방어하고, 약한 공격이 올 때 회복하세요.'}</p>
+    <p class="tip">${w.adventure?`금빛은 ${w.wasd?'L':'D'} 패리, 붉은빛은 Space 회피. 갑주가 열리면 반격하세요.`:'모두의 생명이 하나로 이어집니다.<br>강한 공격은 방어하고, 약한 공격이 올 때 회복하세요.'}</p>
     <div class="actions">${button('forge',icon('forge')+'장비 강화','outline')}${primary('battle','결전 시작')}</div>
   </section>`
 }
@@ -219,7 +219,7 @@ function modal(w:World,ui:ViewState) {
       [w.wasd?'WASD':'우클릭','이동'],[w.wasd?'J':'좌클릭','기본 공격'],
       [w.wasd?'L':'D','방어 · 패리'],['Space','회피'],
       ['Q','돌진 공격'],[w.wasd?'K':'W',w.party.length?'동료 기술':'고독의 파동'],
-      ['E','반격 자세'],['R','궁극기 · 에너지 100%'],
+      ['E','반격 자세'],['R','궁극기 · 충전 100%'],
       ['1 / 2 / 3','동료 선택'],[w.wasd?'C / X':'A / S','집결 / 정지'],
       ['F / T','조사 / 야영'],['M / N','지도 / 미니맵'],
       ['Tab','동료 정보'],['I','소지품 · 강화'],
@@ -227,7 +227,7 @@ function modal(w:World,ui:ViewState) {
     body=`<h2>${ui.modal==='pause'?'일시정지':'조작 방법'}</h2>
       <dl>${keys.map(([key,label])=>`<div><dt>${key}</dt><dd>${label}</dd></div>`).join('')}</dl>
       <small>예고가 금빛으로 바뀔 때 방어하면 패리합니다. 붉은 공격은 피하세요.</small>
-      <div class="actions">${button('settings','설정','outline')}${button('home','타이틀로','outline')}${button('close','계속하기','outline')}</div>`
+      <div class="actions">${w.phase==='field'&&w.day===1&&!w.visiting?button('tutorial','전투 연습　H','outline'):''}${button('settings','설정','outline')}${button('home','타이틀로','outline')}${button('close','계속하기','outline')}</div>`
   }
   if(ui.modal==='forge')body=w.adventure?workshop(w,ui.energy,ui.receipt):`<h2>별빛 대장간</h2>${status(w)}
     <p>한 번에 광석 4개를 씁니다. 모자란 만큼 금화로 지불합니다.<br>강화는 누적되며 모든 동료가 효과를 공유합니다.</p>
@@ -241,7 +241,7 @@ function modal(w:World,ui:ViewState) {
   if(ui.modal==='sale'){
     const b=w.beings[ui.offer]
     body=`<h2>돌이킬 수 없는 거래</h2><p>“${w.adventure?['제가 먼저 가서 길을 살필게요. 뒤따라오실 거죠?','저녁은 거르지 마세요. 제 몫도 챙겨 뒀어요.','저 문 닫히면 다시는 못 여는 거죠?','얼마나 먼 곳이에요? 거기서도 집이 보일까요?','…이제 제 이름은 부르지 마세요.'][b.dna.personality]:'저 없이도 괜찮겠어요?'}”　― ${escapeText(b.name)}</p>
-      <p>금화 ${terms.price}개를 받고 동료를 떠나보냅니다.<br>이별은 동료들의 신뢰를 낮춥니다.</p>
+      <p>${w.adventure?`생명 에너지　${w.funds} → ${w.funds+terms.price} (+${terms.price})<br>${escapeText(b.name)} 신뢰　${b.trust} → ${Math.max(0,b.trust-20)}${w.party.length>1?'　·　남은 동료 신뢰 −10':''}`:`금화 ${terms.price}개를 받고 동료를 떠나보냅니다.<br>이별은 동료들의 신뢰를 낮춥니다.`}</p>
       <p class="warning">셋째 밤의 선택은 결전에서 되돌아옵니다.</p>
       <div class="actions">${button('close','다시 생각하기','outline')}${primary('sell','계약 체결')}</div>`
   }

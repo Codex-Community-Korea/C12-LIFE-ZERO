@@ -37,7 +37,7 @@ export interface DNA {
   defense: number
   readonly genes: ReturnType<typeof genome>
 }
-type Memory = { day: number; event: 'work' | 'rest' | 'sold' | 'loss' | 'talk'; line?:string; companion?: number }
+type Memory = { day: number; event: 'work' | 'rest' | 'sold' | 'loss' | 'talk'; line?:string; companion?: number; shared?:boolean }
 export interface Being {
   adventure?: boolean
   readonly dna: DNA
@@ -68,7 +68,8 @@ export function genomes(seed: number): DNA[] {
 }
 export const stage = (b: Being) => Math.min(3, Math.floor(b.xp * b.dna.genes.growth / 100))
 export const bond = (b: Being, companion?: number) => Math.min(100, 15 * b.memories.filter(m =>
-  m.event === 'work' && m.companion !== undefined && (companion === undefined || m.companion === companion)).length)
+  ((m.event === 'work' && m.companion !== undefined) || (m.event === 'talk' && m.shared)) &&
+  (companion === undefined || m.companion === companion)).length)
 export function inspect(b: Being) {
   const { genes } = b.dna
   const recent = b.memories.at(-1)?.event
@@ -130,6 +131,7 @@ export class World {
   shake = true
   wasd = false
   awakened = false
+  merchantSeal = false
   fireDay = 0
   resolve = 0
   journal: string[] = []
@@ -309,6 +311,8 @@ export class World {
     }
     this.tomorrow()
   }
+  // In the adventure both v1 balances are interchangeable Life Energy.
+  // Keep the saved fields and debit order so older checkpoints load losslessly.
   get funds() { return this.ore + this.gold }
   get forgeCost(){
     const ore=Math.min(this.ore,terms.gearCost)

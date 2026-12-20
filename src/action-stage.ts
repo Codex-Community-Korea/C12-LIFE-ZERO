@@ -240,10 +240,14 @@ export class ActionStage {
       c.restore()
     }
     if(Math.abs(Math.cos(h.angle))>.08)body.setFlipX(Math.cos(h.angle)<0)
-    body.setPosition(h.x,h.y).setDepth(2.1+h.y/220)
+    // The tall boss can cover the entire player when a lunge crosses their
+    // feet. Keep the Creator under warnings but above combatants in the finale.
+    const finale=this.run.lastBattle
+    body.setPosition(h.x,h.y).setDepth(finale?6.5:2.1+h.y/220)
       .setAlpha(h.flash>0?.66:h.dash>0?.78:1)
-    const g=this.layer
-    g.fillStyle(0x03031a,.49).fillEllipse(h.x,h.y,58,20)
+    const g=finale?this.overlay:this.layer
+    this.layer.fillStyle(0x03031a,.49).fillEllipse(h.x,h.y,58,20)
+    if(finale)g.lineStyle(4,0x140f26,.85).strokeEllipse(h.x,h.y,57,19)
     g.lineStyle(1.6,0xffd790,.9).strokeEllipse(h.x,h.y,57,19)
     this.gem(g,h.x+Math.cos(h.angle)*37,h.y+Math.sin(h.angle)*15,5,0xffdfaa)
     if(h.guarding)this.overlay.lineStyle(h.parry>0?5:2.5,h.parry>0?0xffdd92:0xa8e4ff,.84)
@@ -270,6 +274,54 @@ export class ActionStage {
     floor.setPosition(x,y).setDepth(.5).setAlpha(.58)
     if(Math.abs(Math.cos(angle))>.08)body.setFlipX(Math.cos(angle)<0)
     body.setPosition(x,y-hover).setDepth(2+y/220).setAngle(flying?pace*7*Math.sin(angle):0)
+  }
+
+  private lifeRift(x:number,y:number,t:number){
+    const g=this.layer,cy=y-56+3*Math.sin(t*2.4)
+    const gap=15+3*Math.cos(t*2.4)
+    const left=0x78ffec,right=0xe7a5ff
+    g.fillStyle(0x10091e,.65).fillEllipse(x,y,97,23)
+    g.lineStyle(1.6,left,.85).strokeEllipse(x,y,95,22)
+    for(const side of [-1,1]){
+      const hue=side<0?left:right
+      // Interlocking, tilted arcs surround the fracture. The ground is
+      // reserved for the warning pulse and the player's movement marker.
+      const orbit=Array.from({length:33},(_,i)=>{
+        const a=i*tau/32
+        return {x:x+38*Math.cos(a)+side*12*Math.sin(a),y:cy+34*Math.sin(a)}
+      })
+      g.lineStyle(1.35,hue,.56).strokePoints(vectors(orbit),true)
+      for(let j=0;j<5;j++){
+        const a=t*side+j*tau/5
+        this.gem(g,x+38*Math.cos(a)+side*12*Math.sin(a),cy+34*Math.sin(a),3.7,hue)
+      }
+      const rim=vectors([
+        {x:x+11,y:cy-51},{x:x+side*gap-3,y:cy-15},
+        {x:x+side*(gap+6)+2,y:cy-8},{x:x+side*(gap-3),y:cy+14},
+        {x:x+side*(gap-5)+3,y:cy+23},{x:x-9,y:cy+49},
+      ])
+      g.fillStyle(0x160f36,.96).fillPoints(rim,true)
+      g.lineStyle(9,hue,.16).strokePoints(rim)
+      g.lineStyle(2.5,hue,.98).strokePoints(rim)
+      for(let j=0;j<9;j++){
+        const u=(j*.117+t*.31)%1
+        const px=x+side*(23+u*33+Math.sin(j*3+t)*10)
+        this.gem(g,px,cy+45-u*83,1.5+j%3,hue,Math.sin(u*Math.PI)*.87)
+      }
+    }
+    this.gem(g,x,cy,13+Math.sin(t*3)*3,0xaab6ff)
+    this.gem(g,x,cy,9,0xffffff)
+    g.lineStyle(1,0xfafcfe,.86).lineBetween(x-13,cy,x+13,cy)
+    for(const b of this.run.roster){
+      if(b.behavior!=='빛 잇기'&&b.behavior!=='균열 감지')continue
+      const hue=colorOf(appearance(b.being.dna).auraColor)
+      const lift=b.behavior==='빛 잇기'?21:13
+      for(let n=0;n<13;n++){
+        const u=(n/13+t*.54)%1
+        const py=(1-u)*(b.y-28)+u*cy-lift*Math.sin(u*Math.PI)
+        this.gem(g,b.x+(x-b.x)*u,py,2.6,hue,Math.sin(u*Math.PI))
+      }
+    }
   }
 
   private landmarks(){
@@ -302,11 +354,14 @@ export class ActionStage {
       }
       this.siteGlow?.setPosition(x,y-21)
       this.siteName?.setPosition(x,y+25)
-      const near=Math.hypot(x-run.active.x,y-run.active.y)<200
+      const distance=Math.hypot(x-run.active.x,y-run.active.y)
+      const near=distance<200
       const zone=run.hazard
       const color=zone?.danger?0xff523e:zone?.warning?0xffb455:0x87ffed
       const lift=y-28+Math.sin(t*2.6)*4
-      if(near)this.siteName?.setText(zone?.danger?'침식':zone?.warning?'맥동':seal?'두 번째 별':site.label)
+      // At interaction range the F prompt already names the site. Keep the
+      // Creator's silhouette unobstructed and leave the warning ring visible.
+      if(near&&distance>=77)this.siteName?.setText(zone?.danger?'침식':zone?.warning?'맥동':seal?'두 번째 별':site.label)
         .setColor(zone?.danger?'#ffb295':zone?.warning?'#ffcf8e':'#c6fff2').setVisible(true)
       this.siteGlow?.setAlpha(.54+.18*Math.sin(t*2.6))
       if(zone){
@@ -323,16 +378,21 @@ export class ActionStage {
           g.fillStyle(0xff6a49,.72).fillTriangle(cx-6,cy,cx+6,cy,cx,cy-32-8*Math.sin(j))
         }
       }
-      g.fillStyle(0x030a1b,.68).fillEllipse(x,y,47,16)
-      g.lineStyle(1.25,color,.77).strokeEllipse(x,y,48,16)
-      for(let j=0;j<6;j++){
-        const a=j*tau/6+t
-        this.gem(g,x+Math.cos(a)*26,lift+Math.sin(a)*8,3,color,.72)
+      if(run.region===3){
+        this.siteGlow?.setPosition(x,y-55).setScale(1.02,.92)
+        this.lifeRift(x,y,t)
+      }else{
+        g.fillStyle(0x030a1b,.68).fillEllipse(x,y,47,16)
+        g.lineStyle(1.25,color,.77).strokeEllipse(x,y,48,16)
+        for(let j=0;j<6;j++){
+          const a=j*tau/6+t
+          this.gem(g,x+Math.cos(a)*26,lift+Math.sin(a)*8,3,color,.72)
+        }
+        this.gem(g,x,lift,16,0x101e3b)
+        this.gem(g,x,lift,13,color)
+        g.fillStyle(0x0e3559,.67).fillTriangle(x,lift-12,x+8,lift,x,lift+13)
+        this.gem(g,x-2,lift-5,5,0xf5fff2)
       }
-      this.gem(g,x,lift,16,0x101e3b)
-      this.gem(g,x,lift,13,color)
-      g.fillStyle(0x0e3559,.67).fillTriangle(x,lift-12,x+8,lift,x,lift+13)
-      this.gem(g,x-2,lift-5,5,0xf5fff2)
     }
     if(run.targetPoint){
       const {x,y}=run.targetPoint
@@ -440,7 +500,7 @@ export class ActionStage {
     if(this.foes.has(e.id))return this.foes.get(e.id)!
     const boss=e.type==='sovereign'
     const sprite=this.scene.add.image(e.x,e.y,boss?this.texture('sovereign'):'warrior').setOrigin(.5,.83)
-    const name=this.text(e.x,e.y,foeName(e.type),boss?18:13,0xffe6cd)
+    const name=this.text(e.x,e.y,this.run.rehearsal?"그림자":foeName(e.type),boss?18:13,0xffe6cd)
     if(boss)sprite.setDisplaySize(315,260)
     else sprite.setVisible(false)
     this.foes.set(e.id,{sprite,name})

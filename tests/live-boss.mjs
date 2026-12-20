@@ -6,7 +6,10 @@ import assert from 'node:assert/strict'
 import { World,jobs } from '../src/engine.ts'
 import { growthParty } from '../src/journey.ts'
 
-const folder='test-results/live-boss'
+const mask=Number(process.env.LIFE_ZERO_SALE_MASK??7)
+assert.ok(Number.isInteger(mask)&&mask>=0&&mask<=7)
+const saleOrder=[2,0,1].filter(i=>mask&(1<<i))
+const folder='test-results/live-boss'+(mask===7?'':'-'+mask)
 await mkdir(folder,{recursive:true})
 const w=new World(58,true)
 w.start()
@@ -14,7 +17,10 @@ jobs.forEach((job,i)=>w.birth(['루아','아린','노을'][i],job))
 for(let day=1;day<=6;day++){
   w.work(growthParty(w))
   w.advance()
-  if(day===3)for(const i of [2,0,1])w.bargain(i)
+  if(day===3){
+    for(const i of saleOrder)w.bargain(i)
+    if(w.phase==='merchant')w.bargain(null)
+  }
 }
 w.forge('blade')
 for(let i=0;i<5;i++)w.forge('mail')
@@ -32,7 +38,7 @@ try{
   const time=()=>Math.round((performance.now()-start)/100)/10
   const forms=new Set(),acted=new Set(),captures=new Set()
   let since=0,last
-  while(time()<420){
+  while(time()<160){
     const state=await page.evaluate(()=>{
       const get=q=>document.querySelector(q)?.dataset
       const actor=get('.action-state')
@@ -83,8 +89,10 @@ try{
     await page.waitForTimeout(55)
   }
   await page.locator('.choice-screen').waitFor({timeout:3500})
-  console.log({wall:time(),bossSeconds:time()-since,game:last.clock,hp:last.hp,parries:last.parries})
+  const wall=time(),bossSeconds=Number((wall-since).toFixed(1))
+  console.log({mask,saleOrder,gear:w.gear,wall,duelSeconds:since,bossSeconds,game:last.clock,hp:last.hp,parries:last.parries})
   assert.deepEqual([...forms],[1,2,3])
-  assert.equal(acted.size,3)
+  assert.equal(acted.size,saleOrder.length)
+  assert.ok(bossSeconds>=45&&bossSeconds<=75)
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

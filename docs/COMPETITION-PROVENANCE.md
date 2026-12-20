@@ -15,6 +15,8 @@ AI를 사용하는 작업은 **OpenAI ChatGPT, OpenAI Codex, OpenAI 생성 모�
 
 ## 자산과 라이선스
 
+- 진행 시간 조정, 전투 연습, 균열과 두 인장은 OpenAI Codex로 기존 게임에 추가했다. 균열과 빛 연결은 Phaser Graphics로 그리며 기존 전투 애니메이션과 합성음을 재사용한다. `docs/screens/pace-*.jpg`는 프로덕션 빌드의 Playwright 캡처다. 새 외부 음원, 모델, 이미지, 글꼴이나 의존성을 추가하지 않았다.
+
 - [LIFE ZERO Art Pack 01](../art-pack-01/LIFE_ZERO_Art_Pack_01)은 팀이 공급한 OpenAI ImageGen 원화다. 별도 제3자 이용허락은 명시되어 있지 않다.
 - [성장 프레임 처리](../src/art/growth.ts)와 [DNA 초상 합성](../src/dna-portrait.ts)은 대회 중 작성한 코드다. 원본 PNG를 그대로 두고 게임 화면에서 성장 프레임과 DNA 레이어를 합성한다.
 - 대체 배경·캐릭터·아이콘과 음향은 저장소의 Canvas 드로잉, SVG 아이콘, Web Audio 합성 코드에서 생성한다. 게임 캡처는 Chromium에서 직접 실행한 화면이다.

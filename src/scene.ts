@@ -220,7 +220,7 @@ export class Vista extends Scene {
     this.actionRun=run
     this.actionTime=undefined
     this.actionStage=new ActionStage(this,run,key=>this.texture(key),b=>this.being(b,0,0,.52,false,true),this.reduced)
-    if(!this.reduced)camera.fadeIn(470,6,8,20)
+    if(!this.reduced)camera.fadeIn(run.world.adventure?280:470,6,8,20)
   }
   actionEffect(event:ActionEvent){this.actionStage?.effect(event)}
   actionPoint(x:number,y:number){return this.cameras.main.getWorldPoint(x,y)}

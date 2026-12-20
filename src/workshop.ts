@@ -13,7 +13,7 @@ export function creatorStats(w:World,energy=openingEnergy(w)){
   const v=combatValues(w)
   return `<div class="creator-stats">
     ${keys.map(k=>`<span>${icon(k==='life'?'heart':k==='defense'?'defend':'warrior')}${stats[k]} <b data-stat="${k}">${v[k]}</b></span>`).join('')}
-    <span>${icon('star')}${w.phase==='eve'?'시작 ':''}에너지 <b data-stat="energy">${energy}%</b></span>
+    <span>${icon('star')}궁극기 충전 <b data-stat="energy">${energy}%</b></span>
   </div>`
 }
 function changes(w:World,key:Gear,preview:boolean){
@@ -29,15 +29,14 @@ export function receipt(w:World,key:Gear){
 }
 export function workshop(w:World,energy?:number,notice?:string){
   const cost=w.forgeCost
-  const price=[cost.ore?'광석 '+cost.ore:'',cost.gold?'금화 '+cost.gold:'','코어 '+cost.core+'%'].filter(Boolean).join(' + ')
-  const locked=w.phase==='battle'?'결전 중에는 강화할 수 없습니다':w.core<cost.core?'코어 부족':w.funds<terms.gearCost?'재료 '+(terms.gearCost-w.funds)+'개 부족':''
+  const price=`생명 에너지 ${terms.gearCost} + 코어 ${cost.core}%`
+  const locked=w.phase==='battle'?'결전 중 강화 불가':w.core<cost.core?'코어 부족':w.funds<terms.gearCost?'생명 에너지 '+(terms.gearCost-w.funds)+' 부족':''
   return `<h2>별빛 대장간</h2>
     ${creatorStats(w,energy)}
     <div class="supplies">
-      <span>${icon('farmer')}식량 <b>${w.food}</b><small>모닥불에서 나누기</small></span>
-      <span>${icon('ore')}광석 <b>${w.ore}</b><small>장비 강화 재료</small></span>
-      <span>${icon('gold')}금화 <b>${w.gold}</b><small>부족한 광석 대신 사용</small></span>
-      <span>${icon('dawn')}코어 <b>${w.core}%</b><small>성장 · 강화 · 각성</small></span>
+      <span>${icon('ore')}생명 에너지 <b data-resource="life">${w.funds}</b><small>창조주의 장비 강화</small></span>
+      <span>${icon('dawn')}코어 <b data-resource="core">${w.core}%</b><small>성장과 강화에 쓰는 별의 수명</small></span>
+      <span>${icon('farmer')}식량 <b data-resource="food">${w.food}</b><small>모닥불에서 나누기</small></span>
     </div>
     <div class="forge-price"><span>강화 비용　<b>${price}</b></span><em>${locked}</em></div>
     <div class="smith-list">${(Object.keys(items) as Gear[]).map(key=>{

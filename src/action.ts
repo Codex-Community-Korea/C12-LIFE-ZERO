@@ -6,6 +6,7 @@ import { bossNames, bossPattern, bossTitles } from './boss-patterns.ts'
 import { createConfrontation, createSoldCompanion, type SoldCompanion } from './sold-companion.ts'
 import { companionInstinct, formationAround } from './companion.ts'
 import { echoSite } from './echoes.ts'
+import { riftGoal } from './rift.ts'
 import { clearLine, findRoute } from './navigation.ts'
 import { adventureExpeditions, camp, ceiling, expeditions, floor, obstacles, span, throne, type Foe, type Point } from './expeditions.ts'
 
@@ -40,6 +41,7 @@ function combatState(c:Companion){
   return {...state,skills:{...state.skills}}
 }
 export type SimulationSnapshot={
+  bossMark?:number
   bodies:ReturnType<typeof combatState>[]
   extras:Enemy[]
   charge:number
@@ -125,7 +127,7 @@ export class ActionRun {
   releaseSeal(){this.sealSlot=undefined}
   get region(){return this.lastBattle?7:this.world.region}
   get optionalSite(){
-    if(!this.world.adventure||this.lastBattle)return
+    if(this.rehearsal||!this.world.adventure||this.lastBattle)return
     return echoSite(this.world)
   }
   get hazard(){
@@ -143,7 +145,9 @@ export class ActionRun {
   private completedRoom = false
   private interceptTime = 0
 
-  constructor(world: World, notify: (event: Event) => void) {
+  readonly rehearsal:boolean
+  constructor(world: World, notify: (event: Event) => void, rehearsal=false) {
+    this.rehearsal=rehearsal
     this.world = world
     this.lastBattle = world.phase==='battle'
     this.chapter = this.lastBattle ? throne : (world.adventure?adventureExpeditions[world.region-1]:expeditions[world.day-1])
@@ -234,6 +238,7 @@ export class ActionRun {
   }
   private simulation():SimulationSnapshot{
     return {
+      bossMark:this.boss?.marked,
       bodies:this.bodies.map(combatState),
       extras:this.enemies.filter(e=>e.type!=='sovereign'&&e.hp>0)
         .map(e=>({...e,tell:e.tell?{...e.tell}:undefined})),
@@ -272,6 +277,7 @@ export class ActionRun {
     this.recallTime=data.recall
     if(Array.isArray(data.discoveries))this.scoutMarks=new Set(data.discoveries)
     this.shield=data.shield
+    if(this.boss&&Number.isFinite(data.bossMark))this.boss.marked=clamp(data.bossMark!,0,3.1)
   }
   get selected(){return this.world.adventure?this.chosen:this.active}
   get confronting(){return this.world.adventure&&this.soldActors.some(actor=>!actor.resolved)}
@@ -324,7 +330,7 @@ export class ActionRun {
   }
   get boss(){return this.enemies.find(a=>a.type==='sovereign')}
   get training(){return this.selectedForWork}
-  get markerPositions(){return this.room.nodes.map(n=>({x:n.x+this.roomIndex*span,y:n.y+this.room.y}))}
+  get markerPositions(){return this.rehearsal?[]:this.room.nodes.map(n=>({x:n.x+this.roomIndex*span,y:n.y+this.room.y}))}
   private get appealTarget(){
     return this.soldActors.filter(actor=>actor.canAppeal(this.active,this.bossPhase))
       .sort((a,b)=>distance(this.active,a)-distance(this.active,b))[0]
@@ -448,6 +454,16 @@ export class ActionRun {
     this.roomFood=this.world.food
     this.roomLife=this.hp
     this.roomShield=this.shield
+  }
+  spawnPractice(){
+    if(!this.rehearsal||this.enemiesLeft)return
+    const a=this.active
+    const next=this.enemies.length>0
+    const foe=this.spawnFoe('stalker',next?a.x+(a.x<700?155:-155):425,next?a.y:422)
+    foe.max=foe.hp=25
+    this.enemies=[foe]
+    this.event({...foe,kind:'node'})
+    return foe
   }
   private spawnFoe(type:Foe,x:number,y:number):Enemy{
     const spec=foes[type]
@@ -653,7 +669,11 @@ export class ActionRun {
       }
       if(!earn){e.marked=Math.max(e.marked,.35);return}
       const reinforcement=e.marked>0?1:0
-      amount=Math.max(3,Math.round(2+Math.sqrt(amount)*.48)+Number(critical)+reinforcement-Number(!!this.soldActor?.warding)*2)
+      // Only the Creator can spend this opening. Reward a timely riposte,
+      // a spell or an ally's mark without bypassing a phase with stacked gear.
+      amount=this.world.adventure
+        ?Math.round(9+Math.sqrt(amount)*2)+Number(critical)*3+reinforcement*4
+        :Math.max(3,Math.round(2+Math.sqrt(amount)*.48)+Number(critical)+reinforcement-Number(!!this.soldActor?.warding)*2)
       e.exposed=0
       const barrier=this.bossPhase===1?Math.floor(e.max*.65):this.bossPhase===2?Math.floor(e.max*.30):0
       amount=Math.min(amount,Math.max(0,e.hp-barrier))
@@ -818,11 +838,16 @@ export class ActionRun {
       const outcome=this.strike(tell,e)
       if(e.type==='sovereign'){
         if(outcome==='parry'||(outcome==='miss'&&distance(this.active,e)<310)){
+          const precise=this.world.adventure&&outcome==='miss'&&target.dash>0
+          if(precise){
+            this.charge=Math.min(100,this.charge+8)
+            this.event({...target,kind:'node',text:'회피 +8'})
+          }
           const needed=this.bossPhase===1?1:2
           this.cracks++
           if(this.cracks>=needed){
             this.cracks=0
-            e.exposed=outcome==='parry'?1.75:tell.opening??.8
+            e.exposed=outcome==='parry'?1.75:precise?1.35:tell.opening??.8
             this.event({...e,kind:'node',text:'갑주 개방'})
           }else{
             this.event({...e,kind:'guard',text:'갑주 균열'})
@@ -928,6 +953,15 @@ export class ActionRun {
       return
     }
     if(this.world.adventure&&b.action>0&&b.behavior==='치유')return
+    if(this.region===3&&this.optionalSite?.available){
+      const goal=riftGoal(this.world,b.being,this.selected?.being,a,this.optionalSite)
+      if(goal){
+        b.behavior=goal.behavior
+        if(distance(b,goal)>12)this.follow(b,goal,followSpeed+26,dt)
+        else b.angle=heading(b,this.optionalSite)
+        return
+      }
+    }
     if(healing&&this.hp<this.maxLife*(attuned?.67:.58)&&this.supportCooldown<=0){
       this.heal(9+Math.floor(stats(b.being).recovery*.43))
       this.supportCooldown=16

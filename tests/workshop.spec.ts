@@ -22,6 +22,11 @@ test('adventure workshop shows the current first hit, exact upgrades, materials 
   await page.keyboard.press('i')
   const modal=page.getByRole('dialog')
   const check=async()=>{
+    await expect(modal.locator('[data-resource=life]')).toHaveText(String(w.funds))
+    await expect(modal.locator('[data-resource=core]')).toHaveText(w.core+'%')
+    await expect(modal.locator('[data-resource=food]')).toHaveText(String(w.food))
+    await expect(modal.locator('.forge-price')).toContainText('생명 에너지 4 + 코어 3%')
+    await expect(modal).not.toContainText(/금화|광석/)
     for(const [stat,n] of Object.entries(combatValues(w)))await expect(modal.locator('[data-stat='+stat+']')).toHaveText(String(n))
     expect(await modal.evaluate(el=>el.scrollWidth<=el.clientWidth&&el.scrollHeight<=el.clientHeight)).toBe(true)
   }

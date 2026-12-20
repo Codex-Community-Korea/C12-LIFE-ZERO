@@ -63,11 +63,11 @@ export function settingsScreen(volume: number, wasd: boolean, shake: boolean, mu
 }
 
 const creation: Beat[] = [
-  { seconds: 4, tone: 'echo', shot: 'void', line: '시간도, 죽음도 없던 때.\n깨어 있는 의식은 오직 하나였다.' },
-  { seconds: 4, tone: 'echo', shot: 'creator', speaker: '창조주', line: '나는 오랫동안 내 목소리만 들었다.\n그날, 낯선 심장 소리가 들렸다.' },
-  { seconds: 5, tone: 'night', shot: 'planet', line: '소리의 끝에 죽어 가는 별이 있었다.\n갈라진 땅 아래, 작은 빛이 뛰고 있었다.' },
-  { seconds: 5, tone: 'dawn', shot: 'core', heading: 'LIFE CORE', line: '별이 품은 생명의 힘.\n한번 나누어 주면 다시 채울 수 없다.' },
-  { seconds: 5, tone: 'dawn', shot: 'birth', speaker: '창조주', line: '심장이 세 번 뛰었다.\n손바닥 위에, 서로 다른 세 빛이 눈을 떴다.' },
+  { seconds: 3.5, tone: 'echo', shot: 'void', line: '시간도, 죽음도 없던 때.\n깨어 있는 의식은 오직 하나였다.' },
+  { seconds: 3.5, tone: 'echo', shot: 'creator', speaker: '창조주', line: '나는 오랫동안 내 목소리만 들었다.\n그날, 낯선 심장 소리가 들렸다.' },
+  { seconds: 4, tone: 'night', shot: 'planet', line: '소리의 끝에 죽어 가는 별이 있었다.\n갈라진 땅 아래, 작은 빛이 뛰고 있었다.' },
+  { seconds: 4, tone: 'dawn', shot: 'core', heading: 'LIFE CORE', line: '별이 품은 생명의 힘.\n한번 나누어 주면 다시 채울 수 없다.' },
+  { seconds: 4, tone: 'dawn', shot: 'birth', speaker: '창조주', line: '심장이 세 번 뛰었다.\n손바닥 위에, 서로 다른 세 빛이 눈을 떴다.' },
 ]
 
 export function playOpening(host: HTMLElement, creator: 'male'|'female', audio:(cue:Cue)=>void, done:()=>void) {
