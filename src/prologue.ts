@@ -37,7 +37,7 @@ export function titleScreen(canContinue: boolean, select = false) {
     </div>`
 }
 
-export function settingsScreen(volume: number, wasd: boolean, shake: boolean) {
+export function settingsScreen(volume: number, wasd: boolean, shake: boolean, music=100) {
   return `<div class="shade origin-settings">
     <section class="panel modal" role="dialog" aria-modal="true" aria-label="설정">
       <h2>설정</h2>
@@ -45,6 +45,10 @@ export function settingsScreen(volume: number, wasd: boolean, shake: boolean) {
       <label for="volume">전체 음량
         <input type="range" min="0" max="100" value="${volume}" id="volume">
         <output for="volume" id="volume-value">${volume}%</output>
+      </label>
+      <label for="music">음악
+        <input type="range" min="0" max="100" value="${music}" id="music">
+        <output for="music" id="music-value">${music}%</output>
       </label>
       <div>조작 방식
         <button type="button" data-act="preset:mouse" aria-pressed="${!wasd}">마우스 이동</button>

@@ -1,6 +1,6 @@
 import { Math as PhaserMath, type GameObjects, type Scene } from 'phaser'
 import { canvas, glow, path, turbulence } from './art/paint.ts'
-import { foeName, type ActionRun, type Enemy, type Event, type Strike } from './action.ts'
+import { foeName, type ActionRun, type Companion, type Enemy, type Event, type Strike } from './action.ts'
 import { appearance } from './dna-appearance.ts'
 import { drawCreator } from './art/creator.ts'
 import { drawFamiliar, familiarWidth, familiarHeight } from './art/familiars.ts'
@@ -9,9 +9,9 @@ import { stage, randomStream, type Being } from './engine.ts'
 import { camp, ceiling, floor, span, type Point } from './expeditions.ts'
 
 type Sprite = GameObjects.Image
-type Actor = { body: Sprite; floor: Sprite }
+type Actor = { body: Sprite; floor: Sprite; stride?:number; pace?:number }
 type Sheet = { sprite: Sprite; name: GameObjects.Text }
-type Effect = { event: Event; age: number; label?: GameObjects.Text; baseline:number }
+type Effect = { event: Event; age: number; label?: GameObjects.Text; baseline:number; element?:ReturnType<typeof appearance>['element'] }
 
 const hues = { stalker:0xd48bff, archer:0x9fedff, warden:0xf6b978, shade:0xde8bc5, sovereign:0xffcf81 }
 const colorOf = (color: string) => parseInt(color.slice(1),16)
@@ -70,6 +70,14 @@ export class ActionStage {
   private actors: Actor[]
   private soldArt:(Actor & {name:GameObjects.Text})[]=[]
   private hero?:Sprite
+  private steps=0
+  private pace=0
+  private echoes:Sprite[]=[]
+  private trail:Point[]=[]
+  private siteName?:GameObjects.Text
+  private siteGlow?:Sprite
+  private sunset?:Sprite
+  private phaseAt=0
   private labels:GameObjects.Text[]=[]
   private lights:Sprite[]=[]
   private canvases=new Map<Sprite,CanvasRenderingContext2D>()
@@ -111,11 +119,11 @@ export class ActionStage {
         return this.text(x,y+30,name,16,0xffebb9).setDepth(9)
       })
       this.lights=run.markerPositions.map(({x,y},i)=>{
-        const hot=(run.world.day===1&&i===2)||run.world.day===3||(run.world.day===6&&i===0)
+        const hot=(run.region===1&&i===2)||run.region===3||(run.region===6&&i===0)
         return scene.add.image(x,y-34,hot?'ash':'moon').setScale(.76,.63).setAlpha(.43).setDepth(-2.5)
       })
       this.objects.push(...this.labels,...this.lights)
-      if(run.world.day===3&&!run.lastBattle){
+      if(run.region===3&&!run.lastBattle&&run.region===run.world.day){
         const p=run.markerPositions[1]
         this.objects.push(scene.add.image(p.x,p.y,this.texture('merchant')).setOrigin(.5,.82).setDisplaySize(136,117).setDepth(1))
       }
@@ -123,6 +131,23 @@ export class ActionStage {
       this.dynamic(this.hero,'creator-rig',480,426)
       this.hero.setScale(.334).setOrigin(.5,356/426)
       this.objects.push(this.hero)
+      const site=run.optionalSite
+      if(site&&!run.lastBattle){
+        this.siteName=this.text(site.x,site.y+22,site.label,15,0xc6fff2).setDepth(10)
+        this.siteGlow=scene.add.image(site.x,site.y-21,'moon').setScale(.55,.47).setDepth(-2.8)
+        this.objects.push(this.siteName,this.siteGlow)
+      }
+      if(!reduced){
+        for(let j=0;j<3;j++){
+          const echo=scene.add.image(0,0,'creator-rig').setOrigin(.5,356/426).setScale(.334).setVisible(false)
+          this.echoes.push(echo)
+          this.objects.push(echo)
+        }
+        const moon=run.region===4||run.region===6
+        this.sunset=scene.add.image(490,235,run.lastBattle||run.region===5?'ash':moon?'moon':'sun')
+          .setScale(4.3,1.8).setDepth(-5)
+        this.objects.push(this.sunset)
+      }
     }else for(let i=firstPanel;i<=lastPanel;i++){
       const panel=scene.add.image((i+.5)*span,450,art).setFlipX(i%2!==0).setDepth(-8)
       const scale=Math.max(990/panel.height,(span+(run.lastBattle?320:1))/panel.width)
@@ -189,7 +214,21 @@ export class ActionStage {
   private drawHero(body:Sprite,dt:number){
     const h=this.run.active
     if(!this.run.finished)this.finishedAt=undefined
-    const speed=dt?Math.hypot(body.x-h.x,body.y-h.y)/dt:0
+    const distance=dt?Math.min(42,Math.hypot(body.x-h.x,body.y-h.y)):0
+    if(!this.reduced&&dt){
+      this.steps+=distance*tau/79
+      this.pace+=(Math.min(distance/dt,250)-this.pace)*(1-Math.exp(-dt*19))
+      if(h.dash>0){
+        this.trail.unshift({x:body.x,y:body.y})
+        this.trail.length=Math.min(this.trail.length,10)
+      }else this.trail.splice(-2,2)
+      this.echoes.forEach((shadow,i)=>{
+        const past=this.trail[i*3]
+        shadow.setVisible(!!past)
+        if(past)shadow.setPosition(past.x,past.y).setFlipX(Math.cos(h.angle)<0)
+          .setAlpha((3-i)*.115).setDepth(1.8-i*.01)
+      })
+    }
     const c=this.canvases.get(body)!
     if(this.repaint){
       c.clearRect(0,0,c.canvas.width,c.canvas.height)
@@ -197,10 +236,11 @@ export class ActionStage {
       c.translate(240,356)
       c.scale(2,2)
       const result=this.finishedAt===undefined?undefined:this.run.hp>0?'victory':'defeat'
-      drawCreator(c,this.run.world.creator,h,this.reduced?0:this.time,speed,result,this.time-(this.finishedAt??0))
+      drawCreator(c,this.run.world.creator,h,this.reduced?0:this.time,this.pace,result,this.time-(this.finishedAt??0),this.steps)
       c.restore()
     }
-    body.setPosition(h.x,h.y).setDepth(2.1+h.y/220).setFlipX(Math.cos(h.angle)<0)
+    if(Math.abs(Math.cos(h.angle))>.08)body.setFlipX(Math.cos(h.angle)<0)
+    body.setPosition(h.x,h.y).setDepth(2.1+h.y/220)
       .setAlpha(h.flash>0?.66:h.dash>0?.78:1)
     const g=this.layer
     g.fillStyle(0x03031a,.49).fillEllipse(h.x,h.y,58,20)
@@ -210,32 +250,99 @@ export class ActionStage {
       .beginPath().arc(h.x,h.y-31,45,h.angle-1,h.angle+1).strokePath()
   }
 
-  private drawAnimal(actor:Actor,b:Being,x:number,y:number,angle:number,moving:boolean,active:boolean,i:number){
+  private drawAnimal(actor:Actor,b:Being,x:number,y:number,angle:number,dt:number,active:boolean,i:number){
     const {body,floor}=actor
     const c=this.canvases.get(body)
     const t=this.reduced?0:this.time+i*.7
+    const moved=this.reduced||!dt?0:Math.min(42,Math.hypot(floor.x-x,floor.y-y))
+    const pace=actor.pace=dt?(actor.pace??0)*.58+Math.min(1,moved/dt/120)*.42:0
+    const stride=actor.stride=(actor.stride??i)+moved*tau/62
     const flying=stage(b)===0||!['fox','stag','dragon'].includes(appearance(b.dna).species)
     if(c&&this.repaint){
       c.clearRect(0,0,c.canvas.width,c.canvas.height)
       c.save()
       c.translate(c.canvas.width/2,c.canvas.height)
-      drawFamiliar(c,b,t,moving?1:0,active?1:0)
+      drawFamiliar(c,b,t,pace,active?1:0,stride)
       c.restore()
     }
-    const hover=flying?10+Math.sin(t*3)*4:moving?Math.abs(Math.sin(t*8))*3:0
+    const hover=flying?10+Math.sin(t*3)*4:0
     this.layer.fillStyle(0x070519,.58).fillEllipse(x,y,body.displayWidth*.58,15)
     floor.setPosition(x,y).setDepth(.5).setAlpha(.58)
-    body.setPosition(x,y-hover).setDepth(2+y/220).setFlipX(Math.cos(angle)<0).setAngle(active?5:0)
+    if(Math.abs(Math.cos(angle))>.08)body.setFlipX(Math.cos(angle)<0)
+    body.setPosition(x,y-hover).setDepth(2+y/220).setAngle(flying?pace*7*Math.sin(angle):0)
   }
 
   private landmarks(){
     const {run,layer:g}=this
     const t=this.reduced?0:this.time
+    const site=run.optionalSite
+    this.siteName?.setVisible(false)
+    this.siteGlow?.setVisible(!!site?.available)
+    if(site?.available){
+      const seal=run.seal
+      const {x,y}=seal??site
+      if(seal){
+        const tone=seal.ready?0xffdf8c:0x9ee4fb
+        for(const radius of [31,42]){
+          g.lineStyle(2,tone,.77).strokeEllipse(site.x,site.y,radius*2,radius*.84)
+          for(let i=0;i<8;i++){
+            const angle=i*Math.PI/4+t*(radius===31?1:-1)
+            this.gem(g,site.x+radius*Math.cos(angle),site.y+radius*.42*Math.sin(angle),3,tone)
+          }
+        }
+        if(!seal.keeper){
+          g.lineStyle(2,tone,.76).strokeCircle(site.x,site.y-56,10)
+          g.fillStyle(tone,.4).fillTriangle(site.x,site.y-48,site.x-17,site.y-8,site.x+17,site.y-8)
+        }
+        // A string of motes marks the second plate without drawing a wall.
+        for(let i=0;i<19;i++){
+          const u=(i/19+t*.16)%1
+          this.gem(g,site.x+(x-site.x)*u,site.y+(y-site.y)*u-28*Math.sin(u*Math.PI),2.7,tone,.76)
+        }
+      }
+      this.siteGlow?.setPosition(x,y-21)
+      this.siteName?.setPosition(x,y+25)
+      const near=Math.hypot(x-run.active.x,y-run.active.y)<200
+      const zone=run.hazard
+      const color=zone?.danger?0xff523e:zone?.warning?0xffb455:0x87ffed
+      const lift=y-28+Math.sin(t*2.6)*4
+      if(near)this.siteName?.setText(zone?.danger?'침식':zone?.warning?'맥동':seal?'두 번째 별':site.label)
+        .setColor(zone?.danger?'#ffb295':zone?.warning?'#ffcf8e':'#c6fff2').setVisible(true)
+      this.siteGlow?.setAlpha(.54+.18*Math.sin(t*2.6))
+      if(zone){
+        const {r,danger,warning}=zone
+        g.fillStyle(color,danger?.37:warning?.17:.03).fillCircle(x,y,r)
+        g.lineStyle(danger?4:2,color,danger||warning?.98:.28).strokeCircle(x,y,r)
+        if(warning){
+          const progress=bound((run.clock%4.5-2.87)/1.15,0,1)
+          g.lineStyle(4,color,.88).strokeCircle(x,y,progress*r)
+        }
+        if(danger)for(let j=0;j<9;j++){
+          const a=tau*j/9
+          const cx=x+Math.cos(a)*r*.8,cy=y+Math.sin(a)*r*.8
+          g.fillStyle(0xff6a49,.72).fillTriangle(cx-6,cy,cx+6,cy,cx,cy-32-8*Math.sin(j))
+        }
+      }
+      g.fillStyle(0x030a1b,.68).fillEllipse(x,y,47,16)
+      g.lineStyle(1.25,color,.77).strokeEllipse(x,y,48,16)
+      for(let j=0;j<6;j++){
+        const a=j*tau/6+t
+        this.gem(g,x+Math.cos(a)*26,lift+Math.sin(a)*8,3,color,.72)
+      }
+      this.gem(g,x,lift,16,0x101e3b)
+      this.gem(g,x,lift,13,color)
+      g.fillStyle(0x0e3559,.67).fillTriangle(x,lift-12,x+8,lift,x,lift+13)
+      this.gem(g,x-2,lift-5,5,0xf5fff2)
+    }
     if(run.targetPoint){
       const {x,y}=run.targetPoint
       const pulse=1+Math.sin(t*8)*.14
       g.lineStyle(1.8,0x95fdeb,.86).strokeEllipse(x,y,41*pulse,20*pulse)
       this.gem(g,x,y,6,0xbcffec)
+      for(const side of [-1,1]){
+        const edge=x+side*27*pulse
+        this.overlay.fillStyle(0xbdffec,.86).fillTriangle(edge,y-6,edge,y+6,edge-side*7,y)
+      }
     }
     run.markerPositions.forEach(({x,y},i)=>{
       const done=run.nodes.has(i)
@@ -247,10 +354,15 @@ export class ActionStage {
       g.lineStyle(1.5,lit,pulse).strokeEllipse(x,y,101,39)
       if(!done)this.gem(g,x,y-6+Math.sin(t*3)*3,7.4,lit)
       if(this.reduced)return
-      if(run.world.day===1&&i===0){
+      if(run.region===1&&i===0){
         const phase=(t*.7)%1
         g.lineStyle(1.8,0xa2ffff,1-phase).strokeEllipse(x,y,104*phase,42*phase)
+        for(let j=0;j<11;j++){
+          const dx=Math.sin(j*2.3+t)*34,dy=Math.cos(j*3.5+t*.7)*12
+          g.lineStyle(1,0xe6fffa,.25+.21*Math.sin(t*4+j)).lineBetween(x+dx,y+dy,x+dx+10,y+dy)
+        }
       }
+      if(done) return
       for(let j=0;j<11;j++){
         const p=(t*.35+j*.195)%1
         const u=x+Math.sin(1.2*j+t*1.8)*33
@@ -337,7 +449,7 @@ export class ActionStage {
 
   private tell(t:Strike){
     const g=this.layer
-    const glow=.22+.14*Math.sin(this.time*16)**2
+    const glow=this.reduced?.3:.22+.14*Math.sin(this.time*12)**2
     const color=t.parryable===false?(t.time<.2?0xffab9d:0xff544f):(t.time<.2?0xffde9a:0x8ddcff)
     if(t.shape==='ray'){
       const right={x:Math.cos(t.angle),y:Math.sin(t.angle)}
@@ -351,6 +463,14 @@ export class ActionStage {
       g.fillStyle(color,glow).fillPoints(corners,true)
       g.lineStyle(2,color,.91).strokePoints(corners,true)
       g.lineStyle(2,color,.46).lineBetween(t.x,t.y,t.x+right.x*t.range,t.y+right.y*t.range)
+      if(this.run.world.adventure){
+        for(let n=0;n<5;n++){
+          const d=t.range*(n+(this.reduced?.5:(this.time*1.7)%1))*.2
+          const x=t.x+right.x*d,y=t.y+right.y*d
+          for(const s of [-1,1])
+            g.lineStyle(2.6,color,.92).lineBetween(x,y,x-right.x*12+s*across.x*.31,y-right.y*12+s*across.y*.31)
+        }
+      }
     }else if(t.shape==='ring'){
       const band=t.range-(t.inner??t.range*.58)
       g.lineStyle(band,color,glow).strokeCircle(t.x,t.y,t.range-band/2)
@@ -358,6 +478,14 @@ export class ActionStage {
     }else{
       g.fillStyle(color,glow).fillCircle(t.x,t.y,t.range)
       g.lineStyle(2,color,.84).strokeCircle(t.x,t.y,t.range)
+    }
+    if(this.run.world.adventure){
+      // Independent timing dial at the attack origin. Gold marks the parry window.
+      const p=bound(1-t.time,0,1)
+      const dial=this.overlay
+      dial.lineStyle(4,0x141227,.68).strokeCircle(t.x,t.y,24)
+      if(p>0)dial.lineStyle(3,color,.96).beginPath().arc(t.x,t.y,24,-Math.PI/2,tau*p-Math.PI/2).strokePath()
+      this.gem(dial,t.x,t.y-24,t.time<.2?7:4,color)
     }
   }
 
@@ -373,8 +501,20 @@ export class ActionStage {
       const stage=this.run.bossPhase
       const texture=this.texture(stage===1?'merchant':'sovereign')
       if(sprite.texture.key!==texture)sprite.setTexture(texture)
-      sprite.setDisplaySize(276+stage*26,228+stage*22)
+      const rise=this.run.world.adventure&&!this.reduced?bound((this.time-this.phaseAt)/.78,0,1):1
+      const wave=Math.sin(rise*Math.PI)
+      const windup=e.tell&&!this.reduced?Math.min(1,e.tell.time*4):0
+      sprite.setDisplaySize((276+stage*26)*(1-.13*wave+.044*windup),(228+stage*22)*(1+.15*wave-.06*windup))
       const hue=[0,0xb795ff,0x83e9e6,0xf4ac87][stage]
+      if(rise<1){
+        this.layer.lineStyle(2.5,hue,1-rise).strokeEllipse(e.x,e.y,40+530*rise,22+204*rise)
+        for(let n=0;n<14;n++){
+          const a=n*tau/14+rise*.75
+          const x=e.x+Math.cos(a)*(110+rise*94),y=e.y-97+Math.sin(a)*(103+rise*104)
+          this.layer.lineStyle(4,hue,wave*.77).lineBetween(x,y,x-Math.cos(a)*56*wave,y-Math.sin(a)*56*wave)
+          this.gem(this.layer,x,y,10,hue,wave)
+        }
+      }
       g.lineStyle(1.8,hue,.62).strokeEllipse(e.x,e.y-95,130+stage*34,168+stage*25)
       if(stage>1)g.lineStyle(2,hue,.33).strokeEllipse(e.x,e.y-98,188+stage*33,232+stage*17)
       if(stage>1&&this.run.world.adventure){
@@ -398,7 +538,8 @@ export class ActionStage {
     const x=e.x,y=e.y+bob
     g.fillStyle(0x050410,.72).fillEllipse(x,e.y,e.radius*2.3,e.radius*.56)
     g.lineStyle(1.4,color,e.tell?.91:.46).strokeEllipse(x,e.y,e.radius*2.2,e.radius*.64)
-    sprite.setPosition(x,y+2).setDepth(2+y/220).setAlpha(e.flash>0 ? .68:1).setAngle(e.tell?-4:0)
+    const turn=this.reduced?0:e.exposed>0?4:e.tell?-6*Math.min(1,e.tell.time*5):Math.sin(this.time)*1.5
+    sprite.setPosition(x,y+2).setDepth(2+y/220).setAlpha(e.flash>0 ? .68:1).setAngle(turn)
     if(!boss){
       const facing=Math.cos(e.angle)>0?1:-1
       const top=y-height
@@ -470,25 +611,112 @@ export class ActionStage {
       heal:0xabffd6,node:0xffe1a4,phase:0xffcc9f,defeat:0xef9195,victory:0xc7ffb9}
     const critical=event.kind==='critical'||event.kind==='parry'
     const discovery=event.kind==='node'&&event.text&&this.run.room.labels?.includes(event.text)
-    const shownInHud=this.run.world.adventure&&(event.kind==='phase'||discovery)
+    // The chain diamonds and actor name already show this state. Floating
+    // the same message over the name hid the face and the parry countdown.
+    const chainFeedback=event.text?.startsWith('사슬 ')&&this.run.soldActors.length>0
+    const shownInHud=this.run.world.adventure&&(event.kind==='phase'||discovery||chainFeedback)
     const label=event.text&&!shownInHud?this.text(event.x,event.y-66,event.text,critical?26:19,colors[event.kind]).setDepth(12):undefined
     let baseline=event.y-66
     if(label&&this.run.world.adventure){
       // Reserve a row for each nearby hit. Simultaneous parries, breaks and
       // damage are emitted from a single simulation tick, before the draw pass.
       const rows=[-76,-118,-160,17,-202].map(d=>event.y+d).filter(y=>y>=278&&y<=701)
-      const free=rows.find(y=>!this.fx.some(other=>other.label&&
+      const free=rows.find(y=>!this.soldArt.some(({name})=>name.visible&&
+        Math.abs(name.x-event.x)<(name.width+label.width)/2+8&&Math.abs(name.y-y)<40)
+        &&!this.fx.some(other=>other.label&&
         Math.abs(other.label.x-event.x)<(label.width+other.label.width)/2+8&&
         Math.abs(other.baseline-y)<39))
       if(free===undefined)label.setVisible(false)
       baseline=free??baseline
       label.setY(baseline)
     }
-    this.fx.push({event,age:0,label,baseline})
+    if(event.kind==='phase')this.phaseAt=this.time
+    const source=event as Event & Partial<Companion>
+    const partner=source.casting==='dna'?this.run.selected?.being:undefined
+    this.fx.push({event,age:0,label,baseline,element:partner&&appearance(partner.dna).element})
     if(event.kind==='defeat'||event.kind==='victory')this.finishedAt=this.time
     if(!this.reduced&&this.run.world.shake&&(critical||event.kind==='phase'))
       this.scene.cameras.main.shake(critical?130:260,critical?.0035:.006)
-    if(!this.reduced&&event.kind==='phase')this.scene.cameras.main.flash(350,255,175,111,true)
+    if(!this.reduced&&event.kind==='phase'&&!this.run.world.adventure)this.scene.cameras.main.flash(350,255,175,111,true)
+  }
+
+  private flourish(effect:Effect,t:number){
+    const {element}=effect
+    const e=effect.event as Event & Partial<Companion>
+    const a=e.angle??0,x=e.x,y=e.y-29
+    const hero=e.slot===-1
+    const skill=hero?e.casting:'attack'
+    const color=skill==='r'?0xffd584:skill==='q'?0x85dfff:skill==='e'?0xb1ffc3:e.hue??0xffd79e
+    const s=Math.min(1,t*1.65),opacity=(1-t*t)*(hero?.9:.64)
+    const g=this.overlay
+    if(skill==='q'||skill==='dna'){
+      const dx=Math.cos(a),dy=Math.sin(a)
+      const d=(skill==='q'?220:181)*(1-(1-s)**2)
+      const u=x+d*dx,v=y+d*dy
+      const length=Math.min(d,76)
+      for(const side of [-1,1]){
+        const width=side*12
+        g.fillStyle(color,.41*opacity).fillTriangle(u+dx*8,v+dy*8,u-dy*width-dx*18,v+dx*width-dy*18,u-dx*length,v-dy*length)
+      }
+      g.lineStyle(3,0xfffce5,opacity).lineBetween(u,v,u-dx*length,v-dy*length)
+      this.gem(g,u,v,13,color,opacity)
+      this.gem(g,u,v,8,0xfffeea,opacity)
+      if(element){
+        for(let i=0;i<8;i++){
+          const side=i%2?1:-1
+          const l=i*23+5
+          const xx=x+dx*l-dy*side*(16+30*s),yy=y+dy*l+dx*side*(16+30*s)
+          if(element==='ember'||element==='stone'){
+            const h=element==='stone'?16+26*s:42-33*s
+            const w=element==='stone'?10:5
+            g.fillStyle(color,opacity*.78).fillTriangle(xx-w,yy,xx+w,yy,xx+side*6,yy-h)
+            g.lineStyle(1.6,0xfffbea,opacity).lineBetween(xx-w,yy,xx+side*6,yy-h)
+          }else if(element==='tide'||element==='bloom'){
+            if(element==='tide')g.lineStyle(1.7,color,opacity).strokeEllipse(xx,yy,s*38,s*19)
+            else for(let n=0;n<4;n++)
+              this.gem(g,xx+Math.cos(n*1.57+s)*8,yy+Math.sin(n*1.57+s)*8,6,color,opacity)
+          }else if(element==='gale'){
+            g.lineStyle(2,color,opacity).beginPath().arc(xx,yy,27,a-1+s,a+1+s).strokePath()
+          }else{
+            this.gem(g,xx,yy,8,color,opacity)
+            g.lineStyle(1.3,color,opacity*.57).lineBetween(xx,yy,u,v)
+          }
+        }
+      }
+    }
+    if(skill==='r'||skill==='e'){
+      const radius=(skill==='r'?274:145)*(1-(1-s)**3)
+      this.layer.lineStyle(9,color,.22*opacity).strokeCircle(x,e.y,radius)
+      this.layer.lineStyle(2,color,opacity).strokeCircle(x,e.y,radius)
+      if(skill==='r'){
+        for(let i=0;i<14;i++){
+          const theta=i*tau/14+.14*s
+          const u=x+Math.cos(theta)*radius,v=e.y+Math.sin(theta)*radius
+          const len=104*Math.sin(t*Math.PI)
+          this.layer.lineStyle(2.3,color,opacity).lineBetween(u,v,u,v-len)
+          this.gem(this.layer,u,v-len,9,color,opacity)
+        }
+      }
+    }
+    // The return cut reverses the blade. The finisher adds a second edge.
+    const dir=hero&&e.combo===2?-1:1
+    const finishing=hero&&skill==='attack'&&!e.combo
+    const radius=(hero?finishing?124:100:61)+s*13
+    const reach=finishing?1.54:1.04
+    const head=a+dir*reach*(2*Math.min(1,s*1.53)-1)
+    for(let i=0;i<12;i++){
+      const trail=.13*i*dir,theta=head-trail
+      const width=(1-i/12)*(hero?9:6)
+      const stroke=(r:number,size:number,c:number,ink:number)=>{
+        const start=dir===1?theta-.147:theta
+        g.lineStyle(size,c,opacity*ink).beginPath().arc(x,y,r,start,start+.15).strokePath()
+      }
+      stroke(radius,width+6,color,.15)
+      stroke(radius,width,color,.85)
+      stroke(radius+width*.5,1.75,0xfffdea,.98)
+      if(finishing)stroke(radius-13,2.6,0xffd38e,.78)
+    }
+    this.gem(g,x+Math.cos(head)*radius,y+Math.sin(head)*radius,10,color,opacity)
   }
 
   private drawEffects(dt:number){
@@ -502,6 +730,10 @@ export class ActionStage {
       label?.setPosition(e.x,effect.baseline-(this.reduced?0:t*(this.run.world.adventure?12:40))).setAlpha(alpha)
       if(this.reduced)return true
       if(e.kind==='swing'){
+        if(this.run.world.adventure){
+          this.flourish(effect,t)
+          return true
+        }
         const angle=(e.angle??0)-.92+t*1.2
         const arc=(y:number,r:number,weight:number,color:number)=>{
           g.lineStyle(weight,color,alpha*.84).beginPath().arc(e.x,e.y-y,r,angle,angle+1.12).strokePath()
@@ -516,6 +748,30 @@ export class ActionStage {
         }
       }else{
         const color=e.kind==='heal'||e.kind==='node'||e.kind==='parry'?0xa6ffd4:e.kind==='guard'?0xa6deff:0xffd98f
+        if(this.run.world.adventure&&(e.kind==='critical'||e.kind==='parry'||e.kind==='guard'||e.kind==='hit')){
+          if(e.kind==='guard'&&e.text==='사슬 잠김'){
+            // A single ripple at the feet leaves the original silhouette clear.
+            g.lineStyle(2,color,alpha*.8).strokeEllipse(e.x,e.y,60+t*54,19+t*21)
+            return true
+          }
+          const x=e.x,y=e.y-45
+          const power=Math.max(0,1-elapsed/.36)
+          if(power>0){
+            const impact=e.kind==='critical'||e.kind==='parry'
+            if(e.kind==='parry'||e.kind==='guard'){
+              g.lineStyle(4*power,color,power).strokeCircle(x,y,36+28*(1-power))
+              g.lineStyle(1.4,0xfffbe9,power).strokeCircle(x,y,43+28*(1-power))
+            }
+            this.gem(g,x,y,(impact?44:27)*power,0xffffe5,power)
+            for(let i=0;i<(impact?14:7);i++){
+              const angle=i*2.399+(e.angle??0)
+              const dx=Math.cos(angle),dy=Math.sin(angle)
+              const d=19+(1-power)*(50+13*(i%4))
+              g.lineStyle(i%2?2:3,i%3?color:0xfffffa,power).lineBetween(x+dx*d,y+dy*d,x+dx*(d+25*power),y+dy*(d+25*power))
+            }
+          }
+          return true
+        }
         g.lineStyle(1.5,color,alpha*.62).strokeEllipse(e.x,e.y,24+t*205,12+t*94)
         for(let i=0;i<9;i++){
           const angle=(i*.97)+(e.angle??0)
@@ -537,7 +793,7 @@ export class ActionStage {
     this.scene.cameras.main.centerOn(this.cameraX,this.cameraY)
     this.layer.clear()
     this.overlay.clear()
-    const frame=Math.floor(this.time*24)
+    const frame=Math.floor(this.time*30)
     this.repaint=frame!==this.lastFrame
     this.lastFrame=frame
     this.drawProps()
@@ -549,7 +805,7 @@ export class ActionStage {
       const moving=Math.hypot(aura.x-c.x,aura.y-c.y)>dt*70
       const motion=this.reduced?0:Math.sin(this.time*(moving?15:4)+i*2)*(moving?4:1.8)
       if(run.world.adventure){
-        this.drawAnimal(this.actors[i],c.being,c.x,c.y,c.angle,moving,c.action>0,i)
+        this.drawAnimal(this.actors[i],c.being,c.x,c.y,c.angle,dt,c.action>0,i)
         if(c===run.selected){
           const color=colorOf(appearance(c.being.dna).auraColor)
           this.gem(this.overlay,c.x,c.y-body.displayHeight-10,4.6,color)
@@ -579,8 +835,7 @@ export class ActionStage {
       const {body,floor:aura,name}=result
       const y=sold.y-(sold.being.xp===0?27:7)
       if(run.world.adventure){
-        const moving=Math.hypot(aura.x-sold.x,aura.y-sold.y)>dt*70
-        this.drawAnimal(result,sold.being,sold.x,sold.y,sold.angle,moving,!!sold.tell,i)
+        this.drawAnimal(result,sold.being,sold.x,sold.y,sold.angle,dt,!!sold.tell,i)
         body.setAlpha(sold.resolved?.48:1)
         const line=sold.vulnerable>0?0xffeda6:0xff968a
         name.setText(sold.being.name+' · '+sold.label).setColor(sold.vulnerable>0?'#fff6ab':'#ffd3bc')
@@ -609,13 +864,18 @@ export class ActionStage {
       this.foes.delete(id)
     }
     if(!this.reduced){
+      if(this.sunset){
+        const day=run.world.core/100
+        this.sunset.setAlpha(.09+day*.27+Math.sin(this.time*.63)*.06)
+          .setPosition(480+Math.sin(this.time*.27)*63,242+29*Math.sin(this.time*.23))
+      }
       const center:Point=run.active
       this.fog.forEach((cloud,i)=>{
         cloud.x=((cloud.x+(6+i%8)*dt)%run.edge+run.edge)%run.edge
         cloud.alpha=.07+.035*Math.sin(this.time*.4+i)
       })
       for(let i=0;i<48;i++){
-        const x=Math.floor(center.x/240)*240-720+(i*107.41+this.time*(5+i%5))%1480
+        const x=(run.world.adventure?480:Math.floor(center.x/240)*240)-720+(i*107.41+this.time*(5+i%5))%1480
         const y=ceiling+((i*53.3-this.time*(7+i%7))%(floor-ceiling)+(floor-ceiling))%(floor-ceiling)
         this.gem(this.overlay,x,y,i%9===0?2.2:1.3,0xffddba,.17+.20*(1+Math.sin(this.time+i))*.5)
       }

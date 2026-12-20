@@ -3,6 +3,7 @@ import { type World, type Being, stage, randomStream } from './engine.ts'
 import { lineages, pictures } from './assets.ts'
 import { growthFrames } from './art/growth.ts'
 import { canvas, ellipse, glow, path, star } from './art/paint.ts'
+import { halo } from './art/figures.ts'
 import { appearance } from './dna-appearance.ts'
 import { dnaPortrait } from './dna-portrait.ts'
 import { ActionStage } from './action-stage.ts'
@@ -13,7 +14,7 @@ const motion = matchMedia('(prefers-reduced-motion: reduce)')
 type Sprite = GameObjects.Image
 
 export class Vista extends Scene {
-  private art:Sprite[]=[]
+  private art:(Sprite|GameObjects.Rectangle)[]=[]
   private actionStage?:ActionStage
   private actionRun?:ActionRun
   private actionTime?:number
@@ -29,6 +30,7 @@ export class Vista extends Scene {
   private urls=new Map<string,string>()
   private geneTextures=new Set<string>()
   private geneSeed?:number
+  private lastSale=0
   private readonly onReady:()=>void
   constructor(ready:()=>void) {
     super('Vista')
@@ -50,6 +52,20 @@ export class Vista extends Scene {
     star(spark,30,30,13,'#fff8cd')
     ellipse(spark,30,30,3,3,'#fffceb')
     this.textures.addCanvas('spark',spark.canvas)
+    for(const [key,color] of [['birth-wheel','#94fff2'],['contract-wheel','#ff8875']]){
+      const c=canvas(512,512)
+      glow(c,256,256,252,color+'43')
+      halo(c,256,256,221,color+'c2')
+      c.translate(256,256)
+      for(let i=0;i<12;i++){
+        c.rotate(Math.PI/6)
+        path(c,'M0 -204L8 -177 0 -154 -8 -177Z','#2c223b',color,1.8)
+        star(c,0,-181,9,'#fff2cb')
+        path(c,'M0 -161Q0 -128 80 -139',undefined,color+'bf',1.2)
+        if(i%2===0)path(c,'M0 -212L184 106',undefined,'#ffe1a484',1.6)
+      }
+      this.textures.addCanvas(key,c.canvas)
+    }
     for(const [key,color] of Object.entries({sun:'#ffe3a1',moon:'#93b5ff',ash:'#ff996e',ring:'#b3f9ff',gift:'#8ff7c4'})){
       const light=canvas(320,320)
       glow(light,160,160,160,color+'a0')
@@ -208,6 +224,18 @@ export class Vista extends Scene {
   }
   actionEffect(event:ActionEvent){this.actionStage?.effect(event)}
   actionPoint(x:number,y:number){return this.cameras.main.getWorldPoint(x,y)}
+  private ritual(x:number,y:number,size:number,contract=false){
+    const key=contract?'contract-wheel':'birth-wheel'
+    for(const direction of [-1,1]){
+      const scale=size*(direction===1?1:.84)
+      const seal=this.add.image(x,y,key).setScale(scale).setAlpha(direction===1?.82:.45).setDepth(2)
+      this.art.push(seal)
+      if(this.reduced)continue
+      this.tweens.add({targets:seal,angle:360*direction,duration:direction===1?41000:26000,repeat:-1})
+      this.tweens.add({targets:seal,scale:{from:scale*(contract?1.45:.5),to:scale},
+        alpha:{from:0,to:seal.alpha},duration:650,ease:'Cubic.out'})
+    }
+  }
   evolve(w:World){
     if(this.reduced)return
     for(const {being,gain} of w.results){
@@ -216,6 +244,7 @@ export class Vista extends Scene {
       if(!actor)continue
       const x=actor.x
       const y=actor.y-actor.displayHeight*.35
+      if(w.adventure)this.ritual(x,y,.87)
       this.pulse('ring',x,y,2.35,170)
       this.pulse('gift',x,y,2.06,300)
       this.burst('spark',x,y+55,285)
@@ -248,6 +277,11 @@ export class Vista extends Scene {
       p==='battle'||p==='eve'||p==='merchant'||w.ending==='defeat'?'battle':'field'
     this.sky=this.picture(key,800,450,1642,924)
     const night=p==='battle'||p==='merchant'||p==='eve'||w.ending==='defeat'
+    if(w.adventure&&p==='dusk'){
+      const dusk=this.add.rectangle(800,450,W,H,0x181a55,.57).setDepth(.5)
+      this.art.push(dusk)
+      if(!this.reduced)this.tweens.add({targets:dusk,alpha:{from:0,to:.57},duration:1250,ease:'Sine.inOut'})
+    }
     this.lighting=this.add.image(night?1140:700,night?380:233,night?'ash':p==='dusk'?'moon':'sun')
       .setDisplaySize(night?885:1220,night?800:864).setAlpha(night?.35:.27).setDepth(1)
     this.art.push(this.lighting,this.add.image(800,450,'edges').setDepth(6))
@@ -258,7 +292,15 @@ export class Vista extends Scene {
     if(p==='title'||p==='choice'){
       this.picture('creator',1182,498,660,460)
     }else if(p==='birth' && preview){
-      this.being(preview,431,645,1.52,true)
+      const {body}=this.being(preview,431,645,1.52,true)
+      if(w.adventure){
+        const y=body.y-body.displayHeight*.5
+        this.ritual(body.x,y,.89)
+        if(!this.reduced){
+          this.pulse('sun',body.x,y,1.52,84)
+          this.burst('spark',body.x,y+72,120)
+        }
+      }
     }else if(p==='field'||p==='dusk'){
       w.beings.forEach((b,i)=>{
         if(b.sold)return
@@ -280,6 +322,19 @@ export class Vista extends Scene {
       this.bob(this.boss,12)
       if(battle) w.allies.forEach((b,i)=>this.being(b, w.allies.length===2?299+i*236:[207,430,640][i],i===1?556:505,.68))
       ;(battle?w.hostile:w.sold).forEach((b,i)=>this.being(b,(battle?1390:658)-i*154,572,.60))
+      if(w.adventure&&p==='merchant'){
+        const latest=w.sold.at(-1)
+        const actor=latest&&this.actors.get(latest)
+        if(actor){
+          const {x,y}=actor
+          this.ritual(x,y-52,.37,true)
+          if(!this.reduced&&this.lastSale<w.sold.length){
+            this.pulse('ash',x,y-52,1.5,130)
+            this.tweens.add({targets:actor,alpha:{from:.23,to:1},duration:680,ease:'Quad.in'})
+          }
+        }
+        this.lastSale=w.sold.length
+      }
     }else if(p==='ending'){
       w.party.forEach((b,i)=>this.being(b,246+186*i,615,i===0?.93:.71))
     }

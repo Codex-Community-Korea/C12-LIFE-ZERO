@@ -15,6 +15,7 @@ async function walk(page:Page, key:string, axis:'x'|'y', arrived:(value:number)=
 test('keyboard combat parries a real attack and opens a passage without clicking',async({page})=>{
   const errors:string[]=[]
   page.on('pageerror',error=>errors.push(error.message))
+  await page.clock.install()
   await page.goto('/?seed=12&mode=legacy')
   const start=page.locator('[data-act="start"]')
   await start.focus()
@@ -61,26 +62,52 @@ test('keyboard combat parries a real attack and opens a passage without clicking
   // Wait for the final fraction of an enemy's actual windup. Reading the
   // rendered indicator keeps the press aligned with the simulation clock
   // without replacing the countdown or invoking in-game functions.
-  await page.waitForFunction(()=>{
-    const time=Number(document.querySelector('.map-foe')?.getAttribute('data-tell'))
-    return Number.isFinite(time)&&time>0&&time<=.155
-  },undefined,{timeout:6500})
+  // Advance frame by frame across the parry window. On a busy CI worker
+  // the browser can otherwise run an entire windup between two IPC calls.
+  await page.clock.pauseAt(new Date(Date.now()+80))
+  let remaining=0
+  for(let i=0;i<200;i++){
+    remaining=Number(await stalker.getAttribute('data-tell'))
+    if(remaining>0&&remaining<=.155)break
+    await page.clock.runFor(32)
+  }
+  expect(remaining).toBeGreaterThan(0)
+  expect(remaining).toBeLessThanOrEqual(.155)
   await page.keyboard.down('l')
   try {
+    await page.clock.runFor(235)
     await expect(state(page)).toHaveAttribute('data-guard','true')
     await expect(state(page)).toHaveAttribute('data-parries','1')
   } finally {
     await page.keyboard.up('l')
   }
+  await page.clock.runFor(144)
   await expect(state(page)).toHaveAttribute('data-guard','false')
 
   const dna=page.locator('.action-skills .skill').filter({has:page.locator('kbd').getByText('K',{exact:true})})
   await page.keyboard.press('k')
+  await page.clock.runFor(192)
   await expect(dna).not.toHaveClass(/ready/)
   await expect(dna.locator('small')).toContainText('초')
 
   await page.keyboard.down('j')
   try{
+    // A parry covers a wider arc than a sword swing. Follow the minimap
+    // after knockback instead of assuming the foe stays due east.
+    for(let i=0;i<40;i++){
+      const delta=await state(page).evaluate(el=>{
+        const foe=el.querySelector<HTMLElement>('.map-foe')
+        return foe?[Number(foe.dataset.x)-Number(el.dataset.x),Number(foe.dataset.y)-Number(el.dataset.y)]:null
+      })
+      if(!delta)break
+      const [dx,dy]=delta
+      const key=Math.abs(dx)>Math.abs(dy)?(dx>0?'d':'a'):(dy>0?'s':'w')
+      await page.keyboard.down(key)
+      await page.clock.runFor(Math.hypot(dx,dy)>105?80:16)
+      await page.keyboard.up(key)
+      await page.clock.runFor(80)
+    }
+    await page.clock.resume()
     await expect(page.locator('.action-objective')).toContainText('봉인석 0 / 1')
   } finally {
     await page.keyboard.up('j')

@@ -134,6 +134,25 @@ export class World {
   resolve = 0
   journal: string[] = []
   discoveries: number[] = []
+  roaming = false
+  visiting = 0
+  echoes:number[]=[]
+  homeField?: World['fieldSave']
+  get region(){return this.phase==='battle'?7:this.visiting||this.day}
+  canTravel(region:number){
+    return this.adventure&&this.phase==='field'&&region!==this.region&&
+      (region===this.day||(region>=1&&region<this.day&&this.discoveries.includes(region)))
+  }
+  travel(region:number){
+    if(!this.canTravel(region))return false
+    if(!this.visiting)this.homeField=this.fieldSave
+    const selected=this.fieldSave?.selected
+    this.visiting=region===this.day?0:region
+    this.fieldSave=this.visiting?{x:112,y:518,nodes:[],selected,cleared:true}:this.homeField
+    if(this.fieldSave)this.fieldSave.selected=selected
+    if(!this.visiting)this.homeField=undefined
+    return true
+  }
   fieldSave?: {x:number;y:number;nodes:number[];cleared:boolean;selected?:number;simulation?:import('./action.ts').SimulationSnapshot}
   actionSoldGroup?: SoldSnapshot[]
   readonly seed: number
@@ -225,6 +244,7 @@ export class World {
     return this.adventure ? slots.filter(i=>this.beings[i]&&stage(this.beings[i])<3).length*4 : 0
   }
   work(slots: number[]) {
+    if(this.visiting)return
     if (this.phase !== 'field' || (!this.adventure && slots.length < 1) || slots.length > 2 || new Set(slots).size !== slots.length) return
     if (slots.some(i => !this.beings[i] || this.beings[i].sold)) return
     const cost=this.growthCost(slots)
@@ -258,6 +278,9 @@ export class World {
   }
   private tomorrow() {
     this.fieldSave=undefined
+    this.roaming=false
+    this.visiting=0
+    this.homeField=undefined
     this.expeditionRoom = 0
     this.expeditionLife = undefined
     this.expeditionTraining = undefined

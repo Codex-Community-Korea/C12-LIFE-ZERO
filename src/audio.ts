@@ -1,4 +1,6 @@
 import { cueFile } from './assets.ts'
+import { appearance } from './dna-appearance.ts'
+import type { DNA } from './engine.ts'
 
 const tones = {
   step:[], select:[659], birth:[294,440,587,880], work:[330,494,659], forge:[185,740],
@@ -6,6 +8,7 @@ const tones = {
   danger:[110,117,55], defeat:[196,165,110,73], ending:[294,370,440,587], signal:[523,392,784],
   dash:[390], critical:[85,165,1175], impact:[104,50], skill:[262,392,698],
   phase:[73,98,147,208], evolve:[196,294,392,587,784], interact:[440,660],
+  parry:[], q:[], dna:[], e:[], r:[], chains:[],
 }
 export type Cue = keyof typeof tones
 export type MusicMode = 'idle'|'title'|'birth'|'camp'|'merchant'|'ending'|'explore'|'combat'|'boss'
@@ -29,6 +32,13 @@ const scores: Record<MusicMode,{ pulse:number; chords:number[][]; floor:number; 
 }
 const freq = (midi:number) => 440*2**((midi-69)/12)
 
+// Clustered area hits land on the same frame. One transient carries each cluster.
+const spacing:Partial<Record<Cue,number>>={attack:.075,impact:.06,critical:.08,defend:.095,heal:.1,interact:.09}
+const resonance = {
+  ember:[196,392,587], tide:[494,392,294], stone:[110,147,220],
+  gale:[587,880,988], bloom:[330,494,659], astral:[440,659,1175],
+}
+
 export class Sound {
   enabled=true
   private mode:MusicMode='idle'
@@ -37,6 +47,10 @@ export class Sound {
   private sample?:HTMLAudioElement
   private sampleSequence=0
   private volume=1
+  private musicVolume=1
+  private musicLevel?:GainNode
+  private lastSound:Partial<Record<Cue,number>>={}
+  private stride=0
   private master?:GainNode
   private fx?:GainNode
   private music?:GainNode
@@ -51,6 +65,12 @@ export class Sound {
     this.volume=Math.max(0,Math.min(1,percent/100))
     if(this.master&&this.context)this.master.gain.setTargetAtTime(this.volume,this.context.currentTime,.026)
     if(this.sample)this.sample.volume=.64*this.volume
+  }
+
+  setMusicVolume(percent:number){
+    if(!Number.isFinite(percent))return
+    this.musicVolume=Math.max(0,Math.min(1,percent/100))
+    if(this.musicLevel&&this.context)this.musicLevel.gain.setTargetAtTime(this.musicVolume,this.context.currentTime,.026)
   }
 
   setMode(mode:MusicMode,intensity=.45){
@@ -69,17 +89,22 @@ export class Sound {
     else this.sync()
   }
 
-  play(name:Cue){
+  play(name:Cue,dna?:DNA){
     if(!this.enabled||document.hidden)return
     this.start()
+    if(this.context&&spacing[name]){
+      const time=this.context.currentTime
+      if(time-(this.lastSound[name]??-1)<spacing[name])return
+      this.lastSound[name]=time
+    }
     const url=cueFile(name)
-    if(!url){this.synth(name);return}
+    if(!url){this.synth(name,dna);return}
     const id=++this.sampleSequence
     this.sample?.pause()
     this.sample=new Audio(url)
     this.sample.volume=.64*this.volume
     this.sample.play().catch(()=>{
-      if(id===this.sampleSequence&&this.enabled&&!document.hidden)this.synth(name)
+      if(id===this.sampleSequence&&this.enabled&&!document.hidden)this.synth(name,dna)
     })
   }
 
@@ -97,7 +122,9 @@ export class Sound {
       this.fx.connect(bus)
       this.music=ctx.createGain()
       this.music.gain.value=0
-      this.music.connect(bus)
+      this.musicLevel=ctx.createGain()
+      this.musicLevel.gain.value=this.musicVolume
+      this.music.connect(this.musicLevel).connect(bus)
       const noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate)
       const samples=noise.getChannelData(0)
       let n=237667
@@ -189,7 +216,7 @@ export class Sound {
     env.gain.exponentialRampToValueAtTime(gain,time+.014)
     env.gain.exponentialRampToValueAtTime(.0001,time+length)
     noise.connect(filter).connect(env).connect(destination)
-    noise.start(time,.31)
+    noise.start(time,time%1.7)
     noise.stop(time+length+.02)
   }
 
@@ -247,9 +274,28 @@ export class Sound {
       if(step===2||step===6)this.texture(this.music,time,3480,.038,.24)
       if(step%3)return
     }
-    if(this.mode==='boss'&&this.intensity>.6&&step%2===1){
-      this.note(this.music,'triangle',bass*4,time,.34,.037,.87)
-      if(this.intensity>.9)this.texture(this.music,time,2500,.052,.15)
+    if(this.mode==='explore'){
+      // Leave room between phrases for footsteps and the call of a distant bird.
+      if(this.step%40===19){
+        this.note(this.music,'sine',1150,time,.19,.013,1.32,.04)
+        this.note(this.music,'sine',1420,time+.21,.22,.010,.81,.032)
+      }
+      if((this.step%32>=28)||(this.step%16===7))return
+    }
+    if(this.mode==='boss'){
+      // Merchant's slow, interrupted bell becomes a pulse, then a broken crown motif.
+      if(this.step%16===0){
+        this.note(this.music,'sine',freq(chord[2]),time,2.7,.044)
+        this.note(this.music,'sine',freq(chord[2])*2.71,time,1.5,.016)
+      }
+      if(this.intensity>.6&&step%2===1){
+        this.note(this.music,'triangle',bass*4,time,.34,.037,.87)
+        if(this.intensity>.9)this.texture(this.music,time,2500,.052,.15)
+      }
+      if(this.intensity>.9&&(step===0||step===3||step===6)){
+        this.note(this.music,'triangle',freq(chord[step===3?2:3]+12),time,.82,.028,1,.08)
+        this.note(this.music,'sine',122,time,.23,.092,.37,.006)
+      }
     }
     const melody=danger?[2,1,3,1,2,4,3,1]:[2,3,4,2,1,3,4,3]
     if(this.mode!=='idle'||step%2===0){
@@ -260,13 +306,79 @@ export class Sound {
     }
   }
 
-  private synth(name:Cue){
+  private synth(name:Cue,dna?:DNA){
     const ctx=this.context
     if(!ctx||!this.enabled)return
     const transient=percussion[name]
     const time=ctx.currentTime+.006
     if(transient)this.texture(this.fx,time,transient.hz,transient.gain,transient.length)
-    const compact=name==='dash'||name==='attack'||name==='impact'||name==='critical'
+    const strike=(hz:number,delay:number,length:number,gain:number,drop=1,type:OscillatorType='sine')=>
+      this.note(this.fx,type,hz,time+delay,length,gain,drop,.006)
+    switch(name){
+      case 'step':
+        strike(this.stride++%2?122:105,0,.115,.036,.46)
+        return
+      case 'parry':
+        this.texture(this.fx,time,3950,.24,.075)
+        strike(193,0,.17,.115,.55)
+        strike(1175,0,.48,.072)
+        strike(1770,.024,.42,.027)
+        strike(1568,.06,.73,.042)
+        return
+      case 'defend':
+        strike(145,0,.2,.081,.71,'triangle')
+        strike(392,.008,.23,.039,.95)
+        return
+      case 'critical':
+        strike(159,0,.33,.18,.24)
+        strike(780,0,.11,.055,.33,'triangle')
+        strike(91,.068,.31,.088,.61,'triangle')
+        return
+      case 'q':
+        this.texture(this.fx,time,3200,.16,.24)
+        strike(290,0,.22,.078,2.25,'triangle')
+        strike(143,.08,.24,.106,.31)
+        return
+      case 'e':
+        strike(147,0,.57,.083,1.01,'triangle')
+        strike(293,.02,.75,.061)
+        strike(296,.02,.75,.054)
+        this.texture(this.fx,time,630,.19,.54)
+        return
+      case 'r':
+        this.texture(this.fx,time,2700,.27,.72)
+        strike(182,0,.88,.157,.25)
+        ;[294,440,587,880].forEach((hz,i)=>strike(hz,.05*i,.97,.059,1,'triangle'))
+        strike(99,.182,.62,.13,.35)
+        return
+      case 'dna':{
+        const element=dna?appearance(dna).element:undefined
+        const notes=element?resonance[element]:[220,330,440]
+        this.texture(this.fx,time,notes[0]*3,.10,.49)
+        notes.forEach((hz,i)=>strike(hz,i*.058,.74,.068,1,element==='stone'||element==='ember'?'triangle':'sine'))
+        return
+      }
+      case 'deal':
+      case 'chains':
+        for(let i=0;i<(name==='chains'?3:1);i++){
+          this.texture(this.fx,time+i*.24,3250,.21,.12)
+          strike(1020-i*137,i*.24,.25,.05,.92,'triangle')
+          strike(1513-i*83,i*.24+.052,.28,.024)
+        }
+        strike(128,.09,.84,.112,.42)
+        break
+      case 'birth':
+      case 'evolve':
+        strike(147,0,1.2,.065,2)
+        strike(1175,.4,1.07,.022)
+        strike(1175,.64,.91,.011)
+        break
+      case 'phase':
+        strike(124,0,1.2,.143,.28)
+        this.texture(this.fx,time+.29,1950,.11,.84)
+        break
+    }
+    const compact=name==='dash'||name==='attack'||name==='impact'
     tones[name].forEach((hz,i)=>this.note(this.fx,transient?'triangle':'sine',hz,time+i*(compact?.036:.103),
       compact?.26:name==='select'?.26:.92,transient?.091:.069,compact?.48:1))
   }

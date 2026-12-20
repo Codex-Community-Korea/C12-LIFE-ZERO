@@ -20,7 +20,20 @@ export function findRoute(start:Point,goal:Point,rocks:Obstacle[],radius:number,
     x:clamp(x,left+23+radius,right-14-radius),
     y:clamp(y,ceiling+radius,floor-radius),
   })
-  const end=inside(goal.x,goal.y)
+  let end=inside(goal.x,goal.y)
+  // A click on the painted surface of a rock should approach its near face.
+  // Project along the incoming ray, keeping the footprint just outside.
+  for(const rock of rocks){
+    const r=rock.r+radius
+    if(distance(end,rock)>=r)continue
+    const length=distance(start,end)
+    if(!length)return []
+    const dx=(end.x-start.x)/length,dy=(end.y-start.y)/length
+    const ahead=(rock.x-start.x)*dx+(rock.y-start.y)*dy
+    const side=(rock.x-start.x)*dy-(rock.y-start.y)*dx
+    const stop=Math.max(0,ahead-Math.sqrt(Math.max(0,r*r-side*side))-.25)
+    end=inside(start.x+dx*stop,start.y+dy*stop)
+  }
   if(clearLine(start,end,rocks,radius))return [end]
   const points=[start]
   const reachable=clearLine(end,end,rocks,radius)

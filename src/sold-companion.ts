@@ -1,5 +1,6 @@
 import { bond, stage, stats, type Being, type World } from './engine.ts'
 import { response } from '../life-zero-dna/engine.ts'
+import { appearance, appearanceNames } from './dna-appearance.ts'
 import { ceiling, floor, span, type Point } from './expeditions.ts'
 
 export type SoldState = 'revenge' | 'hesitate' | 'bound' | 'resisted' | 'rescued'
@@ -53,6 +54,7 @@ export class SoldCompanion {
   private appealDelay = 0
   private openings = 0
   private pause = 0
+  #peers:SoldCompanion[]=[]
 
   constructor(being: Being, slot: number, kind: 'revenge'|'hesitate', boss: Point, restore?: SoldSnapshot, duelIndex?:number) {
     this.duel=duelIndex!==undefined
@@ -91,6 +93,9 @@ export class SoldCompanion {
   }
 
   get resolved(){return this.state==='rescued'||this.state==='resisted'}
+  // A duel shares one attack lane. Link actors after constructing them so
+  // checkpoints only need the original tell and cooldown of each combatant.
+  faceTogether(group:SoldCompanion[]){this.#peers=group}
   get label() {
     if(this.duel){
       if(this.state==='rescued')return '구출 · 자유'
@@ -224,18 +229,20 @@ export class SoldCompanion {
       this.cooldown = 8
       return {kind:'boss-heal',amount:3+stage(this.being)}
     }
-    const reach = this.being.job==='farmer'?226:106
+    const species=this.duel?appearance(this.being.dna).species:undefined
+    const reach = this.being.job==='farmer'?226:species==='celestial'?178:species==='manta'?141:106
     if (distance(this,player)>reach*.88) {
       // Fan out by original slot so a crowd stays readable in a solo confrontation.
       const angle=(this.slot-1)*Math.PI*.62
       const destination=this.duel?{x:player.x+Math.cos(angle)*61,y:player.y+Math.sin(angle)*61}:player
-      this.advance(destination,pace[this.being.job],dt,move)
+      this.advance(destination,pace[this.being.job]+(species==='fox'?26:species==='manta'?18:0),dt,move)
     }
-    if (this.cooldown<=0&&distance(this,player)<=reach) this.beginAttack(player)
+    if (this.cooldown<=0&&distance(this,player)<=reach&&
+      !this.#peers.some(other=>other!==this&&!other.resolved&&other.tell))this.beginAttack(player)
   }
 
   private relationship(player: SoldPlayer) {
-    const remembers = this.being.memories.some(m=>m.event==='work'&&m.companion===player.slot)
+    const remembers = this.being.memories.some(m=>this.duel?m.event==='talk':m.event==='work'&&m.companion===player.slot)
     const betrayal = this.being.memories.some(m=>m.event==='sold') ? 8 : 0
     const shared=this.duel?bond(this.being):bond(this.being,player.slot)
     return this.being.trust+shared*.75+(remembers?9:0)-
@@ -250,13 +257,17 @@ export class SoldCompanion {
 
   private beginAttack(player: SoldPlayer) {
     const job = this.being.job
+    const {species,element}=appearance(this.being.dna)
+    const ray=job==='farmer'||(this.duel&&(species==='celestial'||species==='manta'))
+    const heavy=this.duel&&species==='dragon'
+    const name=job==='farmer'?'묶인 별씨':job==='miner'?'사슬 결정':'빼앗긴 칼날'
     this.angle = heading(this,player)
     this.tell = {
-      x:this.x,y:this.y,angle:this.angle,shape:job==='farmer'?'ray':'circle',
-      range:job==='farmer'?240:job==='miner'?122:117,
-      time:this.being.dna.personality===2?.91:.72,
-      damage:9+Math.floor(stats(this.being).attack*.71),
-      name:job==='farmer'?'묶인 별씨':job==='miner'?'사슬 결정':'빼앗긴 칼날',parryable:true,
+      x:this.x,y:this.y,angle:this.angle,shape:ray?'ray':'circle',
+      range:job==='farmer'?240:ray?198:job==='miner'?122:117,
+      time:heavy?.98:this.being.dna.personality===2?.91:.72,
+      damage:9+Math.floor(stats(this.being).attack*.71)+(heavy?3:0),
+      name:this.duel?appearanceNames.element[element]+' · '+name:name,parryable:true,
     }
   }
 
@@ -281,11 +292,13 @@ export function createSoldCompanion(world: World, boss: Point, restore?: SoldSna
 }
 
 export function createConfrontation(world:World,boss:Point) {
-  return world.sold.map((being,i)=>{
+  const group=world.sold.map((being,i)=>{
     const slot=world.beings.indexOf(being)
     const reaction=response({sold:true,trust:being.trust,bond:bond(being),dna:being.dna.genes})
     const save=world.actionSoldGroup?.find(actor=>actor.slot===slot)
     // Even a high-bond "return" starts here in person. The player must act.
     return new SoldCompanion(being,slot,reaction.kind==='revenge'?'revenge':'hesitate',boss,save,i)
   })
+  for(const actor of group)actor.faceTogether(group)
+  return group
 }

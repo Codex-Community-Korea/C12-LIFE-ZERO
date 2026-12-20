@@ -1,0 +1,124 @@
+/* Keep the seals on the 1600 × 900 stage with the actors. Two masked plates
+   rotate on independent axes, leaving the face and the ground shadow clear. */
+.adventure .birth-left::before,
+.adventure .birth-left::after,
+.adventure .merchant-screen::before,
+.adventure.contract-seal::before {
+  content:"";
+  position:absolute;
+  width:465px;
+  aspect-ratio:1;
+  top:470px;
+  left:50%;
+  translate:-50% -50%;
+  scale:1 .32;
+  border-radius:50%;
+  color:var(--tint);
+  background:
+    repeating-conic-gradient(currentColor 0 1deg,transparent 1deg 15deg),
+    repeating-conic-gradient(transparent 0 4deg,currentColor 4deg 11deg,transparent 11deg 30deg);
+  mask-image:radial-gradient(closest-side,
+    transparent 73%,black 74% 87%,transparent 88% 94%,black 94% 99%,transparent);
+  opacity:.68;
+  pointer-events:none;
+}
+.adventure .birth-left::after {
+  width:435px;
+  border:3px solid currentColor;
+  background:
+    radial-gradient(closest-side,transparent 68%,currentColor 69%,transparent 70%),
+    repeating-conic-gradient(currentColor 0 1deg,transparent 1deg 60deg);
+  mask-image:radial-gradient(closest-side,transparent 53%,black 65%);
+  box-shadow:0 0 28px currentColor,inset 0 0 36px currentColor;
+}
+.adventure .merchant-screen::before {
+  --tint:#ec9561;
+  width:690px;
+  top:682px;
+  left:424px;
+  opacity:.39;
+}
+.adventure :is(.narrative,.choice,.harvest)>button.primary {
+  color:#24182a;
+  padding:3px;
+}
+.adventure .merchant-screen .offers button:disabled {
+  background:linear-gradient(114deg,#2c1e2e,#24121e);
+  border-color:#ba5b54;
+  filter:none;
+  color:#ad99ad;
+}
+.adventure .merchant-screen .offers button:disabled em {color:#ffa17d}
+.adventure .merchant-screen .offers button:disabled b {text-decoration:line-through}
+.adventure .modal:has([data-act="sell"]) {
+  background:linear-gradient(135deg,#2d1f37,#140e23 61%,#301520);
+  border-color:#d9906888;
+}
+.adventure .modal:has([data-act="sell"]) h2 {color:#ffce96}
+@media (prefers-reduced-motion:no-preference) {
+  .adventure .birth-left::before,
+  .adventure .birth-left::after,
+  .adventure .merchant-screen::before {
+    animation:seal-orbit 32s linear infinite, seal-open .82s ease-out both;
+  }
+  .adventure .birth-left::after {animation-direction:reverse,normal;animation-duration:21s,.58s}
+  .adventure .merchant-screen::before {animation-duration:63s,1.3s}
+  .adventure .birth-left .siblings span:last-child {animation:first-spark 1.25s ease-out both}
+  .adventure .fire-portraits .chosen .echo-face {animation:companion-breath 3s ease-in-out infinite alternate}
+  .adventure .evolution .night-echo::before,
+  .adventure .evolution .night-echo::after {
+    content:"";
+    position:absolute;
+    pointer-events:none;
+    inset:22% 14% 21%;
+    background:radial-gradient(ellipse at center,#fff9c76e,transparent 69%);
+    animation:echo-bloom 1.36s ease-out both;
+  }
+  .adventure .evolution .night-echo::after {
+    background:radial-gradient(ellipse at center,#ffdf8799,transparent 70%);
+    animation-delay:.24s;
+  }
+  .adventure.contract-seal::before {
+    --tint:#ffa16e;
+    width:520px;
+    left:433px;
+    top:471px;
+    z-index:3;
+    scale:1;
+    animation:seal-shut 1s ease-in both;
+  }
+  .adventure.contract-seal::after {
+    content:"";
+    position:absolute;
+    pointer-events:none;
+    inset:0;
+    z-index:4;
+    background:radial-gradient(ellipse at 27% 52%,#ffbd74a8,transparent 40%,#55102240);
+    animation:contract-flare .91s ease-out both;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .adventure.contract-seal::before {display:none}
+}
+@keyframes seal-orbit {to{transform:rotate(360deg)}}
+@keyframes seal-open {from{opacity:0;scale:.33 .12}}
+@keyframes first-spark {
+  from{translate:0 -16px;opacity:0}
+  35%{text-shadow:0 0 16px currentColor}
+}
+@keyframes companion-breath {to{translate:0 -5px}}
+@keyframes echo-bloom {
+  0%{scale:.12 .08;opacity:0}
+  24%{opacity:.82}
+  100%{scale:1.25 .8;opacity:0}
+}
+@keyframes seal-shut {
+  from{scale:1.1;opacity:0}
+  30%{opacity:.8}
+  73%{scale:.2;opacity:.97}
+  to{scale:.03;transform:rotate(81deg);opacity:0}
+}
+@keyframes contract-flare {
+  from,42%,to{opacity:0}
+  72%{opacity:.65}
+}

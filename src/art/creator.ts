@@ -123,41 +123,56 @@ export function creatorPortrait(gender:Form) {
   return url
 }
 
-export function drawCreator(c:Pen, gender:Form, hero:Companion, time:number, speed:number, result:'victory'|'defeat'|undefined, elapsed:number) {
+// Two-link legs solve for planted ankles. Each half stride has a planted
+// phase and a rounded recovery phase. Feet are drawn parallel to the ground.
+function leg(c:Pen,side:number,hipY:number,step:number,lift:number,vertical:number) {
+  const hip=side*7
+  const ankle=side*12+step*(1-.65*Math.abs(vertical))
+  const sole=step*vertical*.19-lift
+  const dx=ankle-hip,dy=sole-9-hipY
+  const stretch=Math.hypot(dx,dy)
+  const bend=Math.sqrt(Math.max(0,27**2-(stretch*.5)**2))/Math.max(1,stretch)
+  const knee=hip+dx/2+dy*bend,kneeY=hipY+dy/2-dx*bend
+  c.save()
+  c.lineCap='round'
+  for(const [color,width] of [[ink,14],[side<0?'#443b58':'#261e40',11]] as const)
+    poly(c,[hip,hipY,knee,kneeY,ankle,sole-8],undefined,color,width)
+  poly(c,[knee-6,kneeY-5,knee+6,kneeY-1,ankle+4,sole-7,ankle-5,sole-10],'#573c54',gold,1)
+  c.translate(ankle,sole)
+  c.rotate(lift*.016)
+  path(c,'M-6 -11L4 -10Q6 -5 14 -5L16 0 -6 0Z','#23162e',ink,1.4)
+  path(c,'M-6 -1L15 -1M-6 -9L5 -7',undefined,gold,1)
+  c.restore()
+}
+
+export function drawCreator(c:Pen, gender:Form, hero:Companion, time:number, speed:number, result:'victory'|'defeat'|undefined, elapsed:number, stride=0) {
   const back=Math.sin(hero.angle)<-.62
   const wind=Math.sin(time*3)
   const pace=Math.min(speed/180,1)
-  const scissor=Math.sin(time*14)
+  const scissor=Math.sin(stride)
   const step=pace*scissor
   const attack=hero.action>0&&!hero.guarding&&hero.dash<=0
   const interacting=attack&&hero.casting==='interact'
   const casting=attack&&hero.casting!=='attack'
   const combo=hero.combo
   const strike=1-Math.min(1,hero.action/.22)
+  const swing=boundStrike(strike)
   const hit=hero.flash>0?hero.flash*4:0
   const fall=result==='defeat'?Math.min(elapsed*2.4,1):0
   const victory=result==='victory'?Math.min(elapsed*2.8,1):0
-  const lean=hero.dash>0?.57:hero.guarding?.18:attack?.28*Math.sin(strike*Math.PI):pace*.135
+  const lean=hero.dash>0?.57:hero.guarding?.18:attack?.31*Math.sin(strike*Math.PI)-.13*(1-swing):pace*.2
+  const waist=-46+wind*1.2+Math.cos(stride*2)*pace*3+(hero.guarding?7:0)+(hero.dash>0?9:0)+fall*35
   c.save()
-  c.translate(0,-51+Math.abs(step)*5+wind*1.26+(hero.guarding?5:0))
-  c.rotate(-fall*1.38)
-  for(const side of [-1,1]){
-    c.save()
-    c.translate(8*side,-7)
-    c.rotate(-side*(.17+step*.57)-pace*.07)
-    const dy=Math.max(0,side*pace*Math.cos(time*14))*10
-    c.translate(0,-dy)
-    path(c,'M-7 -2L7 0 5 30 6 49Q20 52 15 57L-5 57 -6 30Z','#151229',ink,1.3)
-    path(c,'M-8 21L6 26 3 41 -6 31Z','#80605a',gold,1)
-    poly(c,[6,45,-6,41],undefined,gold,1)
-    c.restore()
-  }
+  for(const side of [1,-1])
+    leg(c,side,waist-3,side*step*23,Math.max(0,side*Math.cos(stride))*pace*17,Math.sin(hero.angle))
+  c.translate(0,waist)
+  c.rotate(-fall*1.16)
   c.rotate(lean-hit*.28)
-  const tilt=hero.guarding?-1.38:casting?-.68:attack?-1.4*Math.sin(strike*2.8):.31*step+.05
+  const tilt=hero.guarding?-1.38:casting?-.68:attack?.24-1.82*Math.sin(strike*2.6):.52*step+.05
   const blade=hero.guarding?.15:victory>0?1.9-2.1*victory:attack&&!casting?
-    (combo===2?2.9-strike*3:-.56+strike*3.5):2.05+wind*.085
-  arm(c,15,interacting?-1.1:casting?-2.2:-.45-.28*step,false)
-  mantle(c,gender==='female',back,wind+pace*1.65)
+    (combo===2?2.8-swing*3:combo===0?-.85+swing*3.54:-.56+swing*2.9):1.98+wind*.085-.42*step
+  arm(c,15,interacting?-1.1:casting?-2.2:-.45-.52*step,false)
+  mantle(c,gender==='female',back,wind+pace*2.75+step*1.25)
   arm(c,-14,tilt,true)
   sword(c,tilt,blade,attack||hero.guarding||victory>0)
   if(casting){
@@ -166,4 +181,9 @@ export function drawCreator(c:Pen, gender:Form, hero:Companion, time:number, spe
     star(c,x,y,13,rim)
   }
   c.restore()
+}
+
+function boundStrike(t:number) {
+  const u=Math.min(1,Math.max(0,(t-.13)/.61))
+  return u*u*(3-2*u)
 }

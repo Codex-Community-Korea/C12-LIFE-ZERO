@@ -187,7 +187,7 @@
   color: #ffdfae;
   font-weight: normal;
 }
-.origin-settings #volume { width: 380px; margin-left: auto; accent-color: #f3cc92; }
+.origin-settings input[type=range] { width: 380px; margin-left: auto; accent-color: #f3cc92; }
 .origin-settings output { min-width: 75px; text-align: right; font-variant-numeric: tabular-nums; }
 .origin-settings .modal>div button:first-child { margin-left: auto; }
 .origin-settings .modal>div button { width: 213px; height: 60px; color: #d5d3ee; }

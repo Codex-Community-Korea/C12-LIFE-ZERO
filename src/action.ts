@@ -2,7 +2,8 @@ import { bond, genomes, stage, stats, terms, type Being, type World } from './en
 import { appearance } from './dna-appearance.ts'
 import { bossNames, bossPattern, bossTitles } from './boss-patterns.ts'
 import { createConfrontation, createSoldCompanion, type SoldCompanion } from './sold-companion.ts'
-import { companionInstinct } from './companion.ts'
+import { companionInstinct, formationAround } from './companion.ts'
+import { echoSite } from './echoes.ts'
 import { clearLine, findRoute } from './navigation.ts'
 import { adventureExpeditions, camp, ceiling, expeditions, floor, obstacles, span, throne, type Foe, type Point } from './expeditions.ts'
 
@@ -46,6 +47,9 @@ export type SimulationSnapshot={
   recall:number
   discoveries:number[]
   shield:boolean
+  sealSlot?:number
+  fieldTime?:number
+  lastPulse?:number
 }
 
 function member(being:Being,slot:number):Companion {
@@ -88,6 +92,7 @@ export class ActionRun {
   soldActors:SoldCompanion[]=[]
   private chosen?: Companion
   private route:Point[]=[]
+  private requested?: Point
   private recallTime=0
   private scoutMarks=new Set<number>()
   private followRoutes=new Map<Companion,Point[]>()
@@ -97,6 +102,40 @@ export class ActionRun {
   roomMessage = ''
   messageTime=0
   private nextId = 0
+  private lastPulse=-1
+  // The paired seal is optional. Solo Creators leave a projection on the
+  // first plate. A summoned partner has to physically walk there and stay.
+  private sealSlot?:number
+  get seal(){
+    if(this.region!==4||this.lastBattle||this.sealSlot===undefined||!this.optionalSite?.available)return
+    const keeper=this.roster.find(b=>b.slot===this.sealSlot)
+    const scout=keeper&&(keeper.being.dna.personality===2||keeper.being.dna.personality===3)
+    const ready=!keeper||distance(keeper,this.optionalSite)<45
+    const destination=scout?{x:344,y:372}:{x:812,y:648}
+    return {...destination,keeper,ready,scout}
+  }
+  anchor(){
+    if(this.region!==4||this.interactable?.kind!=='echo'||this.seal)return false
+    this.sealSlot=this.selected?.slot??-1
+    this.recallTime=0
+    this.followRoutes.clear()
+    this.event({...this.active,kind:'node',text:this.selected?'첫 번째 별':'빛의 분신'})
+    return true
+  }
+  get witness(){return this.seal?.keeper??this.selected}
+  releaseSeal(){this.sealSlot=undefined}
+  get region(){return this.lastBattle?7:this.world.region}
+  get optionalSite(){
+    if(!this.world.adventure||this.lastBattle)return
+    return echoSite(this.world)
+  }
+  get hazard(){
+    const site=this.optionalSite
+    if(!site?.available||this.region===1)return
+    const pulse=this.seal??site
+    const phase=this.clock%4.5
+    return {x:pulse.x,y:pulse.y,r:64,warning:phase>=2.87&&phase<4.02,danger:phase>=4.02}
+  }
   private supportCooldown = 0
   private roomFood: number
   private roomLife: number
@@ -108,7 +147,7 @@ export class ActionRun {
   constructor(world: World, notify: (event: Event) => void) {
     this.world = world
     this.lastBattle = world.phase==='battle'
-    this.chapter = this.lastBattle ? throne : (world.adventure?adventureExpeditions:expeditions)[world.day-1]
+    this.chapter = this.lastBattle ? throne : (world.adventure?adventureExpeditions[world.region-1]:expeditions[world.day-1])
     this.event = notify
     this.roomIndex = this.lastBattle ? 0 : Math.min(world.expeditionRoom,this.chapter.rooms.length-1)
     this.maxLife = world.power.life
@@ -145,6 +184,10 @@ export class ActionRun {
       this.nodes=new Set(field.nodes.filter(index=>!!this.room.nodes[index]))
       if(field.cleared)this.enemies=[]
       if(field.selected!==undefined)this.select(field.selected)
+    }
+    if(world.visiting&&!this.lastBattle){
+      this.nodes=new Set(this.room.nodes.map((_,i)=>i))
+      this.enemies=[]
     }
     const boss=this.boss
     if(boss){
@@ -195,6 +238,7 @@ export class ActionRun {
       bodies:this.bodies.map(combatState),
       extras:this.enemies.filter(e=>e.type!=='sovereign'&&e.hp>0)
         .map(e=>({...e,tell:e.tell?{...e.tell}:undefined})),
+      sealSlot:this.sealSlot,fieldTime:this.clock,lastPulse:this.lastPulse,
       charge:this.charge,parries:this.parries,support:this.supportCooldown,
       intercept:this.interceptTime,recall:this.recallTime,discoveries:[...this.scoutMarks],shield:this.shield,
     }
@@ -217,6 +261,11 @@ export class ActionRun {
         this.nextId=Math.max(this.nextId,e.id+1)
       }
     }
+    if(!this.lastBattle){
+      if(Number.isFinite(data.fieldTime))this.clock=Math.max(0,data.fieldTime!)
+      if(Number.isInteger(data.lastPulse))this.lastPulse=data.lastPulse!
+      if(data.sealSlot===-1||this.roster.some(b=>b.slot===data.sealSlot))this.sealSlot=data.sealSlot
+    }
     this.charge=data.charge
     this.parries=data.parries
     this.supportCooldown=data.support
@@ -233,12 +282,17 @@ export class ActionRun {
   }
   navigate(goal:Point){
     if(this.finished||!this.world.adventure)return
-    const current=this.targetPoint
-    if(current&&distance(current,goal)<3)return
+    // Retain a planned detour while dragging across the same projected wall.
+    // Replan when an impulse displaces the Creator, even for a stationary aim.
+    if(this.requested&&distance(this.requested,goal)<1.5&&
+       (this.route.length||distance(this.active,this.requested)<1.5))return
+    this.requested={...goal}
     this.route=this.path(this.active,goal)
+    if(this.route.length===1&&distance(this.active,this.route[0])<.1)this.route=[]
   }
-  stop(){this.route=[]}
+  stop(){this.route=[];this.requested=undefined}
   recall(){
+    this.releaseSeal()
     if(this.finished||!this.world.adventure||!this.roster.length)return
     this.recallTime=2.8
     this.followRoutes.clear()
@@ -247,7 +301,7 @@ export class ActionRun {
   get bossTitle(){return bossTitles[this.bossPhase-1]}
   get bossName(){return bossNames[this.bossPhase-1]}
   checkpoint(){
-    if(this.world.adventure&&this.world.phase==='field'&&!this.finished&&this.chapter===adventureExpeditions[this.world.day-1]){
+    if(this.world.adventure&&this.world.phase==='field'&&!this.finished&&this.chapter===adventureExpeditions[this.region-1]){
       this.world.fieldSave={x:this.active.x,y:this.active.y,nodes:[...this.nodes],cleared:!this.enemiesLeft,selected:this.selected?.slot,simulation:this.simulation()}
       this.world.expeditionLife=this.hp
       return
@@ -284,6 +338,10 @@ export class ActionRun {
         ? {kind:'appeal',label:sold.state==='resisted'?sold.being.name+'의 사슬 끊기':sold.being.name+' 부르기'} as const : null
     }
     if(this.world.adventure){
+      const site=this.optionalSite
+      const seal=this.seal
+      if(seal&&distance(this.active,seal)<65)return {kind:'echo',label:seal.ready?'두 별 잇기':'동료가 이동 중입니다'} as const
+      if(!seal&&site?.available&&distance(this.active,site)<77)return {kind:'echo',label:site.label} as const
       const index=this.markerPositions.findIndex((p,i)=>!this.nodes.has(i)&&distance(this.active,p)<88)
       return index<0?null:{kind:'node',index,label:this.room.labels![index]} as const
     }
@@ -799,7 +857,7 @@ export class ActionRun {
     }
     if(e.cooldown<=0&&(d<spec.range||e.type==='sovereign')){
       const boss=e.type==='sovereign'
-      const pattern=boss?bossPattern(this.bossPhase,e.pattern++,d):undefined
+      const pattern=boss?bossPattern(this.bossPhase,e.pattern++,d,this.world.adventure?this.world.sold.length:undefined):undefined
       const source=pattern?.origin==='target'?target:e
       const ray=e.type==='archer'
       e.state='예고'
@@ -816,10 +874,11 @@ export class ActionRun {
   }
   private follow(b:Companion,goal:Point,rate:number,dt:number){
     let path=this.followRoutes.get(b)
-    if(!path?.length||distance(path.at(-1)!,goal)>58||!clearLine(b,path[0],this.solids,b.radius)){
+    if(!path?.length||distance(path.at(-1)!,goal)>22||!clearLine(b,path[0],this.solids,b.radius)){
       path=this.path(b,goal)
       this.followRoutes.set(b,path)
     }
+    if(path.length===1&&clearLine(b,goal,this.solids,b.radius))path[0]=goal
     this.walkPath(b,path,rate*dt)
   }
   private walkPath(b:Companion,path:Point[],step:number){
@@ -833,21 +892,46 @@ export class ActionRun {
       path.shift()
     }else this.move(b,Math.cos(angle)*step,Math.sin(angle)*step)
   }
+  private formation?:{center:Point;seats:Point[]}
+  private placeInParty(slot:number){
+    if(!this.formation||distance(this.active,this.formation.center)>7){
+      const {x,y}=this.active
+      this.formation={center:{x,y},seats:formationAround(this.active,this.solids)}
+    }
+    return this.formation.seats[slot]
+  }
   private allyTurn(b: Companion,dt:number){
     const a=this.active
     const trust=b.being.trust
-    const {bold,protective,protectiveRange,leash,grief,healing,followSpeed,assistInterval,curious}=companionInstinct(b.being,a.being)
-    const formation={
-      x:clamp(a.x-(b.slot===1?97:54),47,span-36),
-      y:clamp(a.y+(b.slot-1)*86,ceiling+27,floor-27),
+    const {bold,protective,protectiveRange,leash,grief,healing,followSpeed,assistInterval,curious,
+      scoutRange,reachBonus,powerBonus,attuned}=companionInstinct(b.being,a.being)
+    if(this.world.adventure){
+      // The player always has right-of-way. A companion yields in small steps
+      // through the ordinary collision resolver, even at a narrow passage.
+      for(const other of this.bodies){
+        if(other===b)continue
+        const overlap=53-distance(b,other)
+        if(overlap<=0)continue
+        const angle=overlap>52?heading(b,this.placeInParty(b.slot)):heading(other,b)
+        const step=Math.min(overlap,dt*(other===a?220:116))
+        this.move(b,Math.cos(angle)*step,Math.sin(angle)*step)
+      }
+    }
+    if(this.sealSlot===b.slot&&this.seal){
+      const origin=this.optionalSite!
+      b.behavior='별 지키기'
+      if(distance(b,origin)>16)this.follow(b,origin,followSpeed+78,dt)
+      else b.angle=heading(b,a)
+      return
     }
     if(this.recallTime>0){
+      const formation=this.placeInParty(b.slot)
       b.behavior='재집결'
-      if(distance(b,formation)>16)this.follow(b,formation,397,dt)
+      if(distance(b,formation)>6)this.follow(b,formation,397,dt)
       return
     }
     if(this.world.adventure&&b.action>0&&b.behavior==='치유')return
-    if(healing&&this.hp<this.maxLife*.58&&this.supportCooldown<=0){
+    if(healing&&this.hp<this.maxLife*(attuned?.67:.58)&&this.supportCooldown<=0){
       this.heal(9+Math.floor(stats(b.being).recovery*.43))
       this.supportCooldown=16
       b.behavior='치유'
@@ -859,8 +943,19 @@ export class ActionRun {
     }
     if(this.world.adventure&&!this.lastBattle&&this.enemiesLeft===0){
       const nodes=this.markerPositions
-      const search=curious?325:bold?237:grief?0:158
-      const index=nodes.findIndex((n,i)=>!this.nodes.has(i)&&!this.scoutMarks.has(i)&&distance(n,a)<search)
+      // One scout per discovery. A curious companion takes the lead, freeing
+      // the others to cover the Creator rather than piling onto one object.
+      const site=this.optionalSite
+      const optional=nodes.length
+      if(site?.available)nodes.push(site)
+      const index=nodes.findIndex((n,i)=>{
+        if(this.nodes.has(i)||this.scoutMarks.has(i)||distance(n,a)>=scoutRange)return false
+        return this.roster.every(other=>{
+          if(other===b)return true
+          const range=companionInstinct(other.being,a.being).scoutRange
+          return range<scoutRange||(range===scoutRange&&(other.slot+i)%3>(b.slot+i)%3)
+        })
+      })
       if(index!==-1){
         const node=nodes[index]
         b.behavior='탐색'
@@ -869,8 +964,8 @@ export class ActionRun {
           this.scoutMarks.add(index)
           this.charge=Math.min(100,this.charge+(curious?15:8))
           if(healing)this.heal(5)
-          this.event({...node,kind:'node',text:this.room.labels?.[index]})
-          this.roomMessage=b.being.name+(grief?'  “우리끼리만 이 길을 가는 거야?”':curious?'  “여기, 뭔가 아직 숨 쉬고 있어요!”':'  “이쪽이에요. 발밑을 조심해요.”')
+          this.event({...node,kind:'node',text:index===optional?site?.label:this.room.labels?.[index]})
+          this.roomMessage=b.being.name+(index===optional?'  “숨은 길이에요! 함께 살펴봐요.”':curious?'  “여기, 뭔가 아직 숨 쉬고 있어요!”':'  “이쪽이에요. 발밑을 조심해요.”')
           this.messageTime=2.4
         }
         return
@@ -879,26 +974,47 @@ export class ActionRun {
     const nearby=this.confronting?this.soldActors.find(s=>!s.resolved&&distance(a,s)<226):
       this.enemies.find(e=>e.hp>0&&distance(a,e)<226)
     const guarded=this.world.adventure&&this.roster.some(other=>other!==b&&other.behavior==='엄호')
-    if(protective&&!guarded&&nearby&&trust>=50&&distance(a,b)<protectiveRange){
+    if(protective&&!guarded&&nearby&&trust>=50&&distance(a,b)<protectiveRange&&
+      (!this.world.adventure||(nearby.tell&&nearby.tell.parryable!==false&&this.interceptTime<=0))){
       b.behavior='엄호'
       const threat=heading(a,nearby)
-      this.steer(b,heading(b,{x:a.x+Math.cos(threat)*67,y:a.y+Math.sin(threat)*67}),distance(a,b)>83?147:48,dt)
+      const screen={x:a.x+Math.cos(threat)*67,y:a.y+Math.sin(threat)*67}
+      if(this.world.adventure){
+        b.angle=threat
+        if(distance(b,screen)>12)this.steer(b,heading(b,screen),attuned?295:221,dt)
+      }else this.steer(b,heading(b,screen),distance(a,b)>83?147:48,dt)
       return
     }
+    const priority=(e:Enemy)=>distance(b,e)+(this.world.adventure&&e.type==='sovereign'&&e.exposed<=0?260:0)
     const target=this.confronting?undefined:this.enemies.filter(e=>e.hp>0&&e.state!=='순찰'&&distance(e,a)<leash)
-      .sort((left,right)=>distance(b,left)-distance(b,right))[0]
+      .sort((left,right)=>priority(left)-priority(right))[0]
     if(target&&distance(a,b)<leash+42){
       const d=distance(b,target)
       b.angle=heading(b,target)
-      if(target.tell&&!bold&&(this.rayHit(b,target.tell,target.tell.angle,240,63)||
-        (this.world.adventure&&target.tell.shape!=='ray'&&distance(b,target.tell)<target.tell.range))){
+      const tell=target.tell
+      if(tell&&!bold&&(this.world.adventure&&tell.shape!=='ray'
+        ?distance(b,tell)<tell.range&&distance(b,tell)>=(tell.inner??0)
+        :this.rayHit(b,tell,tell.angle,240,63))){
         b.behavior='회피'
-        this.steer(b,b.angle+1.65,185,dt)
+        const away=tell.shape==='ray'?b.angle+1.65:heading(tell,b)+(tell.inner&&distance(tell,b)<(tell.inner+tell.range)*.5?Math.PI:0)
+        this.steer(b,this.world.adventure?away:b.angle+1.65,185,dt)
         return
       }
       b.behavior='협공'
       if(this.world.adventure&&!clearLine(b,target,this.solids,1))this.follow(b,target,193,dt)
-      else if(d>ranges[b.being.job]*.8)this.steer(b,b.angle,160,dt)
+      else if(d>ranges[b.being.job]*.8+reachBonus)this.steer(b,b.angle,160,dt)
+      else if(this.world.adventure&&target.type==='sovereign'&&target.exposed<=0){
+        // Only a trusted, bonded partner knows to time a mark with the
+        // Creator's counter. It never breaks armour or consumes an opening.
+        b.behavior='대기'
+        if(attuned&&tell&&tell.time<.31&&b.cooldown<=0&&target.marked<=0){
+          target.marked=1.1
+          b.action=.27
+          b.cooldown=assistInterval*2
+          b.behavior='공명'
+          this.event({...b,kind:'node',text:'유대 표식'})
+        }
+      }
       else if(b.cooldown<=0){
         b.cooldown=assistInterval
         b.action=.26
@@ -906,14 +1022,15 @@ export class ActionRun {
           b.casting='attack'
           this.event({...b,kind:'swing',angle:b.angle,hue:parseInt(appearance(b.being.dna).auraColor.slice(1),16)})
         }
-        this.damage(target,Math.round(3+stats(b.being).attack*.27+stage(b.being)+trust/35+(target.marked>0?6:0)),b,false,false)
+        this.damage(target,Math.round(3+powerBonus+stats(b.being).attack*.27+stage(b.being)+trust/35+(target.marked>0?6:0)),b,false,false)
       }
       return
     }
     b.behavior=grief?'경계':'동행'
     if(this.world.adventure){
+      const formation=this.placeInParty(b.slot)
       if(this.confronting&&nearby)b.behavior=grief?'두려움':'망설임'
-      if(distance(b,formation)>28)this.follow(b,formation,distance(a,b)>210?followSpeed+119:followSpeed+47,dt)
+      if(distance(b,formation)>10)this.follow(b,formation,distance(a,b)>210?followSpeed+119:followSpeed+47,dt)
       return
     }
     const offset=b.slot%2?94:-94
@@ -958,7 +1075,8 @@ export class ActionRun {
     b.guarding=(guard||b.parry>0)&&b.dash<=0&&b.guardBreak<=0
     if(b.dash>0){
       b.dash-=dt
-      this.steer(b,b.angle,710,dt)
+      if(this.world.adventure)this.move(b,Math.cos(b.angle)*710*dt,Math.sin(b.angle)*710*dt)
+      else this.steer(b,b.angle,710,dt)
     }else{
       const moving=Math.hypot(axis.x,axis.y)
       if((b.guarding||b.action<=0)&&aim&&distance(b,aim)>20)b.angle=heading(b,aim)
@@ -971,6 +1089,16 @@ export class ActionRun {
         if(!clearLine(b,this.route[0],this.solids,b.radius))this.route=this.path(b,this.route.at(-1)!)
         this.walkPath(b,this.route,speed[b.being.job]*dt*(b.guarding?.46:1))
       }
+    }
+    const zone=this.hazard
+    if(zone?.danger&&this.lastPulse!==Math.floor(this.clock/4.5)&&distance(zone,b)<zone.r){
+      this.lastPulse=Math.floor(this.clock/4.5)
+      const evade=b.invuln>0||b.guarding
+      const loss=evade?0:Math.max(0,Math.min(9,this.hp-1))
+      this.hp-=loss
+      if(loss)b.flash=.24
+      if(evade)this.charge=Math.min(100,this.charge+8)
+      this.event({...b,kind:evade?'guard':'hit',text:evade?'맥동 흡수 +8':'침식 −'+loss})
     }
     if(this.completedRoom&&b.x>=(this.roomIndex+1)*span+34){
       this.roomIndex++

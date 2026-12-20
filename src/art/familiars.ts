@@ -7,12 +7,13 @@ import { stage, type Being } from '../engine.ts'
 // Every growth stage keeps the inherited profile. Light is the translucent embryo.
 export const familiarWidth=230
 export const familiarHeight=180
-export function drawFamiliar(c:Pen, b:Being, t=0, pace=0, cast=0) {
+export function drawFamiliar(c:Pen, b:Being, t=0, pace=0, cast=0,stride=0) {
   const {species, eyes, skin, hair, hairAccent, outfitColor, outfitTrim, auraColor:accent, silhouette, auraHue, aura}=appearance(b.dna)
   const age=stage(b)
   const dragon=species==='dragon', stag=species==='stag'
   const wave=Math.sin(t*4)
-  const beat=Math.sin(t*7)
+  const beat=Math.sin(t*7+Math.sin(t*1.3)*.34)
+  const trot=Math.sin(stride)
   const ink='#160f29', white='#fff8db'
   const fur=gradient(c,-80,5,[accent,skin,hairAccent,hair,outfitColor])
   const trim=gradient(c,-105,-25,[white,accent,hairAccent,ink])
@@ -20,7 +21,8 @@ export function drawFamiliar(c:Pen, b:Being, t=0, pace=0, cast=0) {
   const edge=age===0?accent:ink
 
   c.save()
-  c.translate(0,-20-Math.max(0,Math.abs(beat)*pace*5))
+  const lift=pace*Math.abs(trot)*5
+  c.translate(0,-20-lift)
   c.scale(silhouette==='stout'?1.08:silhouette==='slender'?.91:1,silhouette==='towering'?1.09:1)
   if(age===3)halo(c,0,-58,65,accent+'8f')
   glow(c,0,-52,108,accent+(age===0?'f3':'69'),82)
@@ -29,14 +31,14 @@ export function drawFamiliar(c:Pen, b:Being, t=0, pace=0, cast=0) {
     ellipse(c,0,-52,77,71,undefined,white,.7)
     c.globalAlpha=.78
   }
-  if(cast)c.rotate(.16*cast)
+  if(cast){c.translate(6*cast,-5*cast);c.rotate(.14*cast)}
   c.lineCap='round'
   c.lineJoin='round'
 
   if(species==='celestial'){
     for(const side of [-1,1]){
       c.save(); c.scale(side,1); c.translate(17,-54)
-      c.rotate(.23*beat)
+      c.rotate((.23+.14*pace)*beat-.32*cast)
       for(let i=0;i<5;i++){
         c.rotate(.22)
         const end=78-i*7
@@ -79,7 +81,7 @@ export function drawFamiliar(c:Pen, b:Being, t=0, pace=0, cast=0) {
     }
     for(const side of [-1,1]){
       c.save(); c.translate(0,-62); c.scale(side,1)
-      c.rotate((manta?.32:.11)*beat-.16)
+      c.rotate((manta?.32:.11)*(1+pace*.4)*beat-.16-cast*.13)
       if(manta){
         path(c,'M-5 6Q40 -36 96 -48Q53 -27 79 26Q50 7 19 37L5 5Z',gradient(c,-55,25,[white,accent,outfitColor,ink]),accent,2.4)
         path(c,'M16 17Q57 -27 85 -41Q53 -11 55 7Q43 0 16 17',hairAccent)
@@ -103,7 +105,7 @@ export function drawFamiliar(c:Pen, b:Being, t=0, pace=0, cast=0) {
     }
   } else {
     // One shared skeleton for quadrupeds, with species-specific tails, wings and antlers.
-    c.save(); c.translate(-30,-40)
+    c.save(); c.translate(-30,-40); c.rotate(.12*trot*pace)
     if(dragon){
       path(c,`M0 -12C-57 -6 -24 ${-58+wave*11} -77 -39Q-54 -33 -53 -18Q-52 21 8 14Z`,
         gradient(c,-30,12,[accent,hair,outfitColor]),edge,2)
@@ -125,9 +127,14 @@ export function drawFamiliar(c:Pen, b:Being, t=0, pace=0, cast=0) {
       const back=i<2, side=i%2===0?-1:1
       c.save()
       c.translate((back?-22:16)+side*6,-37)
-      c.rotate((back?-1:1)*side*(.09+.49*beat*pace))
-      path(c,'M-9 1L-5 18 -6 26 -2 40 12 39 3 33 4 17 9 1Z',i%2===0?hair:fur,edge,2)
-      poly(c,[-4,28,4,31],undefined,accent,3)
+      const phase=(back?-1:1)*side
+      const step=trot*phase*pace*19
+      const tuck=Math.max(0,Math.cos(stride)*phase)*pace
+      const foot=39+lift-tuck*13
+      const knee=step*.5+(back?-1:1)*(3+7*tuck)
+      poly(c,[-9,0,knee-5,18,step-4,foot,step+10,foot,step+3,foot-6,knee+5,16,9,1],
+        i%2===0?hair:fur,edge,2)
+      poly(c,[step-3,foot-7,step+3,foot-5],undefined,accent,3)
       c.restore()
     }
     path(c,stag?'M-34 -49Q-9 -46 13 -57L25 -81 42 -76 26 -27Q2 -17 -24 -23Q-45 -27 -34 -49Z':
@@ -135,7 +142,7 @@ export function drawFamiliar(c:Pen, b:Being, t=0, pace=0, cast=0) {
     path(c,'M-29 -49Q-7 -50 10 -54L0 -28 -18 -35Z',outfitColor,outfitTrim,1.65)
     star(c,-9,-42,6,accent)
     if(dragon){
-      c.save(); c.translate(-4,-51); c.rotate(.28*beat)
+      c.save(); c.translate(-4,-51); c.rotate(.28*beat+.23*cast)
       path(c,'M14 5L-5 -56 -57 -75 -36 -51 -69 -31Q-47 -30 -41 -6Q-21 -12 -7 9Z',gradient(c,-75,4,[white,accent,hairAccent,outfitColor]),edge,2)
       path(c,'M14 5L-5 -56 -57 -75M-6 -54L-40 -6M-7 -53L-67 -31',undefined,accent,3)
       path(c,'M14 5L-5 -56 -57 -75',undefined,white,1)
@@ -143,6 +150,7 @@ export function drawFamiliar(c:Pen, b:Being, t=0, pace=0, cast=0) {
     }
     c.save()
     c.translate(stag?34:31,(stag?-79:-58)+wave*2)
+    c.rotate(.085*pace*trot-.16*cast)
     const head=age<2?1.18:1
     c.scale(head,head)
     if(stag){

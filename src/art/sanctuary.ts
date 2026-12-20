@@ -124,8 +124,8 @@ function monument(c:Pen,rnd:Dice,day:number,i:number) {
 }
 
 export function sanctuary(run:ActionRun, source:CanvasImageSource, field:HTMLCanvasElement|HTMLImageElement) {
-  const {day,core}=run.world
-  const index=run.lastBattle?7:day
+  const {core}=run.world
+  const index=run.lastBattle?7:run.region
   const life=core/100
   const rnd=randomStream(582+index)
   const c=canvas(1690,975)

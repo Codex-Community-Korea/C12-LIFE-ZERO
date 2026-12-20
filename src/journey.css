@@ -69,3 +69,34 @@
  .adventure .action-location {animation:arrival .75s ease-out both}
 }
 .birth-species {position:absolute;left:0;right:0;top:136px;color:#eae8ff;font-size:25px}
+
+/* Interactive constellation and unobtrusive field controls */
+.field-pointer {cursor:crosshair}
+.adventure .action-location,.adventure .action-objective,.adventure .action-keys,.adventure .action-vitals,.adventure .skill {cursor:default}
+.adventure .action-interact {cursor:pointer;pointer-events:auto}
+.adventure .camp-now {position:absolute;right:48px;bottom:137px;pointer-events:auto;background:linear-gradient(120deg,#171631e8,#422948ea);border:1px solid #dfb87190;padding:7px 18px;gap:12px;font-size:22px;color:#ffe2aa}
+.adventure .camp-now:hover,.adventure .action-interact:hover {border-color:#ffe2aa}
+.adventure.minimap .action-state:not(:has(.action-sold)) .action-map {display:block;pointer-events:auto;cursor:default;top:105px;width:185px;height:98px;background:radial-gradient(#13343acf,#0d1027e3);border-color:#978265;border-radius:14px 3px}
+.adventure .action-map i.map-echo {background:#ddadff;box-shadow:0 0 9px #ffafff}
+.adventure .action-map .map-player {box-shadow:0 0 8px #b1ffff;z-index:2}
+.adventure .skill {position:relative;overflow:hidden;padding:9px 10px 11px}
+.adventure .action-skills .skill {grid-template-columns:34px 103px;gap:1px 8px}
+.adventure .skill svg {grid-row:1;grid-column:1;width:28px;justify-self:center;stroke:var(--hue);stroke-width:1.8;fill:none;opacity:.45}
+.adventure .skill.ready svg {filter:drop-shadow(0 0 5px var(--hue));opacity:1}
+.adventure .skill kbd {grid-column:1;grid-row:2;padding:0;line-height:1;color:var(--hue);border:0;text-align:center;background:none;font-size:18px}
+.adventure .skill:after {content:"";position:absolute;bottom:0;left:0;width:var(--ready);height:3px;background:var(--hue);box-shadow:0 0 10px var(--hue)}
+.adventure .skill small {color:#eff1ff}
+.adventure .skill.ready small {color:var(--hue)}
+.adventure .fire-actions {gap:9px}
+.adventure .fire-actions button {font-size:21px;padding-inline:16px}
+.adventure-map {width:1010px}
+.constellation {position:relative;aspect-ratio:854/230;flex-shrink:0}
+.constellation .itinerary {position:absolute;inset:0;height:100%}
+.adventure-map .constellation button:not(.round) {position:absolute;transform:translate(-50%,-50%);padding:0;border:0;width:115px;height:65px;min-height:0;overflow:visible;background:none;opacity:1}
+.constellation button i {display:block;width:14px;height:14px;background:#7dd1e4;rotate:45deg;box-shadow:0 0 18px #71e8ff;border:1px solid white}
+.constellation button span {position:absolute;top:48px;font-size:20px;white-space:nowrap}
+.constellation button:nth-of-type(even) span {top:auto;bottom:48px}
+.constellation button small {font-size:16px;display:block;color:#9fcddc}
+.constellation button[aria-current=location] i,.constellation button:hover i {background:#ffe3a7;outline:1px solid #ffd48a;outline-offset:5px;box-shadow:0 0 20px #ffcc7d}
+.constellation button[aria-current=location] small,.constellation button:hover span {color:#ffe3a7}
+.adventure-map .journal {max-height:180px}

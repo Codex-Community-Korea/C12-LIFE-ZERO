@@ -28,7 +28,7 @@ export function firelight(w:World,ui:ViewState){
       return button('pick:'+i,`${portrait(w,b)}<b>${esc(b.name)}</b><small>${stages[stage(b)]} ${stage(b)<3?'→ '+stages[stage(b)+1]:'· 유대'} </small>`,!selected&&ui.active.length===2,selected)
     }).join('')}</div>
     <small>최대 두 명까지 함께 성장합니다. 성장마다 4%를 쓰며, 성년 이후엔 비용이 없습니다.<br>둘이 함께하면 유대 +15　·　아무도 고르지 않고 쉬어도 됩니다.</small>`:`<p>${['습관처럼 식기를 네 벌 꺼냈다. 세 벌은 포개서 품에 넣었다.','혼자 먹기엔 빵이 너무 많이 남았다.','세 이름을 모두 말할 때까지 문은 열리지 않았다.'][w.day-4]}</p>`}
-    <div class="fire-actions">${w.fireDay!==w.day?button('listen',visitor?esc(visitor.name)+'의 이야기':'남겨진 물건'):''}${ui.active.length?button('rest','쉬기'):''}${button('work',ui.active.length?'함께 보내는 밤'+(cost?'　−'+cost+'%':''):'혼자 밤을 보낸다',cost>w.core,true)}</div>
+    <div class="fire-actions">${button('close','더 둘러보기')}${w.fireDay!==w.day?button('listen',visitor?esc(visitor.name)+'의 이야기':'남겨진 물건'):''}${ui.active.length?button('rest','쉬기'):''}${button('work',ui.active.length?'함께 보내는 밤'+(cost?'　−'+cost+'%':''):'혼자 밤을 보낸다',cost>w.core,true)}</div>
   </section></div>`
 }
 export function night(w:World){
@@ -43,11 +43,15 @@ export function night(w:World){
     ${button('advance',['숲의 노래를 따라간다','등불을 찾아 나선다','상인과 마주 앉는다','비명 소리를 따라간다','별의 심장으로','문을 열 준비를 한다'][w.day-1]+'　 F')}</footer></div>`
 }
 export function starMap(w:World){
-  const known=[...adventureExpeditions.map(q=>q.name),'심판의 왕좌'].filter((_,i)=>w.discoveries.includes(i+1))
+  const known=[...adventureExpeditions.map(q=>q.name),'심판의 왕좌']
+    .map((name,i)=>({name,id:i+1})).filter(p=>w.discoveries.includes(p.id)||w.phase==='field'&&w.day===p.id)
   const xs=[77,194,314,432,553,669,782],ys=[135,85,152,74,139,80,162]
-  return `<h2>발자국</h2><small>직접 찾은 장소만 별자리에 남습니다.</small>
-    <svg viewBox="0 0 854 230" class="itinerary"><polyline points="${known.map((_,i)=>xs[i]+','+ys[i]).join(' ')}"/>
-    ${known.map((label,i)=>`<g transform="translate(${xs[i]} ${ys[i]})"><circle r="${i===known.length-1?11:6}"/><text y="${i%2?-27:43}">${label}</text></g>`).join('')}</svg>
+  return `<h2>별의 길</h2><small>${w.phase==='battle'?'심판이 끝날 때까지 길이 닫혀 있습니다.':'장소를 눌러 이동　·　✦ 남은 기억　·　N 미니맵'}</small>
+    <div class="constellation">
+      <svg viewBox="0 0 854 230" class="itinerary"><polyline points="${known.map((_,i)=>xs[i]+','+ys[i]).join(' ')}"/></svg>
+      ${known.map(({name,id},i)=>`<button data-act="travel:${id}" ${w.canTravel(id)?'':'disabled'} aria-current="${id===w.region?'location':'false'}"
+        style="left:${xs[i]*100/854}%;top:${ys[i]*100/230}%"><i></i><span>${name}<small>${id===w.region?'현 위치':id===w.day?'오늘의 여정':'다시 가기'} ${id<=6&&!w.echoes.includes(id)?'✦':''}</small></span></button>`).join('')}
+    </div>
     <h3>함께 남긴 기억</h3><div class="journal">${w.journal.map(s=>`<p>${esc(s)}</p>`).reverse().join('')||'이제 첫걸음을 내디딜 차례입니다.'}</div>
     ${button('close','돌아가기　M')}`
 }

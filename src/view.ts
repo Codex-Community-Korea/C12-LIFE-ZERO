@@ -208,7 +208,7 @@ function modal(w:World,ui:ViewState) {
     ${primary('close','돌아가기')}`
   if(ui.modal==='map')body=starMap(w)
   if(w.adventure&&(ui.modal==='help'||ui.modal==='pause'))body=`<h2>${ui.modal==='pause'?'일시정지':'창조주의 길'}</h2>
-    <p>${w.wasd?'WASD 이동 · J 공격 · L 방어 · C 집결 · X 정지':'우클릭 이동 · 좌클릭 공격 · D 방어 · A 집결 · S 정지'}<br>F 상호작용 · 1–3 공명 상대 · Tab DNA · M 지도 · I 소지품</p>
+    <p>${w.wasd?'WASD 이동 · J 공격 · L 방어 · C 집결 · X 정지':'우클릭 이동 · 좌클릭 공격 · D 방어 · A 집결 · S 정지'}<br>F 상호작용 · 1–3 공명 상대 · Tab DNA · I 소지품<br>M 지역 이동 · N 미니맵 · T 야영 · Space 회피</p>
     <p>Q 돌진 · ${w.wasd?'K':'W'} 동료의 DNA 기술 · E 반격 · R 공명<br>푸른 예고가 금빛이 될 때 방어해 쳐내세요. 붉은 공격은 Space로 피하세요. 궁극기는 에너지가 가득 차면 쓸 수 있습니다.</p>
     <p>생명을 성장시키거나 장비를 벼리면 행성의 힘이 줄어듭니다. 밤마다 두 동료가 함께 기억을 나누면 유대가 깊어집니다.</p>
     <div class="actions">${button('settings','설정','outline')}${button('home','타이틀로','outline')}${button('close','계속하기','outline')}</div>`

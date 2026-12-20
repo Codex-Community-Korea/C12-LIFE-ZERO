@@ -10,9 +10,11 @@ import { type Point } from './expeditions.ts'
 import { playCinema } from './cinematics.ts'
 import './style.css'
 import { titleScreen, settingsScreen, playOpening } from './prologue.ts'
-import { conversation, resolveChoice, growthParty, fireside, shareFire } from './journey.ts'
+import { canCamp, conversation, resolveChoice, growthParty, fireside, shareFire } from './journey.ts'
 import { dialogue, firelight } from './journey-view.ts'
 import './journey.css'
+import './rituals.css'
+import { echoChoice, collectEcho } from './echoes.ts'
 
 const root=document.querySelector<HTMLElement>('#interface')!
 const game=document.querySelector<HTMLElement>('#game')!
@@ -45,19 +47,23 @@ let footstep=0
 let tracking=false
 let queued:Skill='dna'
 let volume=70
+let music=100
+let sealTimeout=0
 const optionsKey='life-zero:settings'
 function readOptions(){
   if(!adventure)return
   try{
     const opts=JSON.parse(localStorage.getItem(optionsKey)??'{}')
     volume=Number.isFinite(opts.volume)?opts.volume:70
+    music=Number.isFinite(opts.music)?opts.music:100
     w.wasd=opts.wasd===true
     w.shake=opts.shake!==false
   }catch{/* Use defaults when the browser restricts storage. */}
   sound.setVolume(volume)
+  sound.setMusicVolume(music)
 }
 function writeOptions(){
-  try{localStorage.setItem(optionsKey,JSON.stringify({volume,wasd:w.wasd,shake:w.shake}))}catch{/* Session settings remain active. */}
+  try{localStorage.setItem(optionsKey,JSON.stringify({volume,music,wasd:w.wasd,shake:w.shake}))}catch{/* Session settings remain active. */}
 }
 function hasSave(){
   try{return !!localStorage.getItem(checkpoint)}catch{return false}
@@ -99,7 +105,7 @@ function clearInput(){
 }
 function actionEvent(event:ActionEvent){
   scene.actionEffect(event)
-  const cues={swing:'attack',dash:'dash',hit:'impact',critical:'critical',parry:'critical',guard:'defend',heal:'heal',node:'interact',phase:'phase',defeat:'defeat',victory:'ending'} as const
+  const cues={swing:'attack',dash:'dash',hit:'impact',critical:'critical',parry:'parry',guard:'defend',heal:'heal',node:'interact',phase:'phase',defeat:'defeat',victory:'ending'} as const
   sound.play(cues[event.kind])
   if(event.kind==='defeat'||event.kind==='victory'){
     completed=true
@@ -117,7 +123,9 @@ function prepareAction(){
   if(!actionRun){
     actionRun=new ActionRun(w,actionEvent)
     intro=!adventure&&actionRun.roomIndex===0
-    if(adventure&&!actionRun.lastBattle&&actionRun.nodes.size===actionRun.room.nodes.length){
+    footstep=0
+    if(actionRun.confronting)sound.play('chains')
+    if(adventure&&!actionRun.lastBattle&&!w.visiting&&!w.roaming&&actionRun.nodes.size===actionRun.room.nodes.length){
       ui.active=growthParty(w)
       ui.modal='camp'
     }
@@ -127,7 +135,11 @@ function prepareAction(){
   ui.training=!adventure&&ui.modal==='forge'&&!actionRun.lastBattle?[...actionRun.training]:undefined
 }
 function pointerWorld(){
-  return pointer&&scene.actionPoint(pointer.x,pointer.y)
+  if(!pointer)return
+  // Keep the pointer in client space until use. Camera follow, CSS letterboxing
+  // and fullscreen can all change with a stationary cursor.
+  const rect=game.getBoundingClientRect()
+  return scene.actionPoint((pointer.x-rect.left)*1600/rect.width,(pointer.y-rect.top)*900/rect.height)
 }
 const axis=():Point=>({
   x:Number(held.has('KeyD')||held.has('ArrowRight'))-Number(held.has('KeyA')||held.has('ArrowLeft')),
@@ -150,8 +162,8 @@ function syncHud(dt:number){
   if(ui.modal||document.hidden)return
   const steps=Math.max(1,Math.ceil(dt/.025))
   const direction=axis()
-  const aim=keepInput?pointerWorld():undefined
-  if(adventure&&tracking&&aim)run.navigate(aim)
+  const aim=keepInput||adventure&&!w.wasd?pointerWorld():undefined
+  if(adventure&&tracking&&aim&&run.active.dash<=0)run.navigate(aim)
   if(adventure&&run.clock>=footstep&&(direction.x||direction.y||run.targetPoint)){
     sound.play('step')
     footstep=run.clock+.31
@@ -160,11 +172,15 @@ function syncHud(dt:number){
   for(let i=0;i<steps&&!run.finished;i++){
     const keyboardGuard=held.has('KeyL')||held.has('Guard')
     if(direction.x||direction.y)run.face(direction)
-    if((held.has('KeyJ')||bufferedAttack>0)&&!keyboardGuard){
+    // A queued cast takes priority only if it can actually fire. Repeating
+    // an unavailable skill must never suppress the normal attack chain.
+    const castFirst=adventure&&bufferedSkill>0&&queued!=='attack'&&queued!=='dodge'&&
+      run.active.skills[queued]<=0&&(queued!=='r'||run.charge>=100)
+    if(!castFirst&&(held.has('KeyJ')||bufferedAttack>0)&&!keyboardGuard){
       const cooldown=run.active.cooldown
       run.command('attack',adventure?aim:undefined)
       if(run.active.cooldown>cooldown)bufferedAttack=0
-    }else if(attacking)run.command('attack',aim)
+    }else if(attacking&&!castFirst&&!keyboardGuard)run.command('attack',aim)
     if(bufferedSkill>0){
       const skill=adventure?queued:'dna'
       if(skill!=='attack'&&skill!=='dodge'){
@@ -172,7 +188,7 @@ function syncHud(dt:number){
         run.command(skill,adventure?aim:undefined)
         if(run.active.skills[skill]>remaining){
           bufferedSkill=0
-          if(adventure)sound.play('skill')
+          if(adventure)sound.play(skill,run.selected?.being.dna)
         }
       }
     }
@@ -185,7 +201,7 @@ function syncHud(dt:number){
     checkpointRoom=w.expeditionRoom
     save()
   }
-  const discovered=run.lastBattle?7:w.day
+  const discovered=run.region
   if(adventure&&run.active.x>170&&!w.discoveries.includes(discovered)){
     w.discoveries.push(discovered)
     save()
@@ -198,7 +214,7 @@ function syncHud(dt:number){
   if(hudClock<=0){
     hudClock=.075
     const live=root.querySelector<HTMLElement>('#action-live')
-    if(live&&!live.matches(':has(button:active)'))live.innerHTML=actionLive(run)
+    if(live&&!live.matches(':has([data-act]:active)'))live.innerHTML=actionLive(run)
     const mode=run.lastBattle?'boss':run.enemies.some(e=>e.hp>0&&e.state!=='순찰')?'combat':'explore'
     if(mode!==currentMode||mode==='boss'){
       sound.setMode(mode,run.lastBattle?run.bossPhase/3:undefined)
@@ -224,13 +240,14 @@ function refresh(redraw=true){
     }:undefined)
   }
   root.classList.toggle('adventure',adventure)
+  root.classList.toggle('field-pointer',!!actionRun&&adventure&&!ui.modal)
   const custom=['settings','talk','camp','listen'].includes(ui.modal??'')
   root.innerHTML=adventure&&w.phase==='title'?titleScreen(hasSave(),choosing):
     view(w,custom?{...ui,modal:null}:ui,w.phase,actionRun?actionHud(actionRun,intro):undefined)
   if(custom){
     root.firstElementChild?.setAttribute('inert','')
-    root.insertAdjacentHTML('beforeend',ui.modal==='settings'?settingsScreen(volume,w.wasd,w.shake):
-      ui.modal==='listen'?dialogue(w,fireside(w)):ui.modal==='camp'?firelight(w,ui):dialogue(w,conversation(w,actionRun!.nodes,talking,actionRun!.selected?.being)))
+    root.insertAdjacentHTML('beforeend',ui.modal==='settings'?settingsScreen(volume,w.wasd,w.shake,music):
+      ui.modal==='listen'?dialogue(w,fireside(w)):ui.modal==='camp'?firelight(w,ui):dialogue(w,talking===-1?echoChoice(w,actionRun!.witness?.being):conversation(w,actionRun!.nodes,talking,actionRun!.selected?.being)))
     root.querySelectorAll<HTMLCanvasElement>('.echo-face').forEach(el=>scene.portrait(w.beings[Number(el.dataset.slot)],el))
   }
   if(w.phase==='dusk'&&!classic&&w.results.some(r=>r.gain.grew)){
@@ -270,17 +287,21 @@ function fieldInteract(run:ActionRun){
   if(!target)return
   clearInput()
   if(target.kind==='appeal'){run.interact();save();return}
-  if(target.kind!=='node')return
-  if(!run.objectiveOpen){
+  if(target.kind!=='node'&&target.kind!=='echo')return
+  if(!run.objectiveOpen&&target.kind==='node'&&target.index!==1){
     run.roomMessage='둥지 곁의 그림자들을 먼저 막아야 합니다.'
     run.messageTime=2
     return
   }
-  talking=target.index
+  if(target.kind==='echo'&&run.region===4){
+    if(run.anchor()){save();return}
+    if(!run.seal?.ready)return
+  }
+  talking=target.kind==='echo'?-1:target.index
   run.active.action=.38
   run.active.casting='interact'
   ui.modal='talk'
-  actionEvent({...run.markerPositions[talking],kind:'node'})
+  actionEvent({...(talking===-1?run.optionalSite!:run.markerPositions[talking]),kind:'node'})
   refresh(false)
 }
 function activate(action:string){
@@ -316,6 +337,26 @@ function activate(action:string){
     case 'settings':clearInput();ui.modal='settings';break
     case 'preset':w.wasd=arg==='wasd';writeOptions();break
     case 'shake':w.shake=!w.shake;writeOptions();break
+    case 'interact':if(actionRun)fieldInteract(actionRun);return
+    case 'travel':{
+      if(ui.modal!=='map'||!actionRun||actionRun.finished||!w.canTravel(+arg))return
+      clearInput()
+      actionRun.checkpoint()
+      if(!w.travel(+arg))return
+      actionRun=undefined
+      ui.modal=null
+      cue='interact'
+      break
+    }
+    case 'camp':
+      if(!actionRun||actionRun.finished||!canCamp(w,actionRun.nodes))return
+      clearInput()
+      ui.active=growthParty(w)
+      ui.modal='camp'
+      w.roaming=false
+      sound.setMode('camp')
+      currentMode='camp'
+      break
     case 'listen':ui.modal='listen';break
     case 'reply':{
       if(ui.modal==='listen'){
@@ -325,11 +366,18 @@ function activate(action:string){
         break
       }
       const run=actionRun!
-      const changed=resolveChoice(w,run.nodes,talking,run.selected?.being,+arg)
+      const changed=talking===-1?collectEcho(w,run.witness?.being,+arg):resolveChoice(w,run.nodes,talking,run.selected?.being,+arg)
       ui.modal=null
       if(changed){
-        cue=w.day===2?(['interact','heal','birth'] as const)[talking]:'work'
-        if(run.nodes.size===run.room.nodes.length){
+        cue=talking===-1?'heal':w.day===2?(['interact','heal','birth'] as const)[talking]:'work'
+        if(talking===-1){
+          run.releaseSeal()
+          run.roomMessage=w.journal.at(-1)??''
+          run.messageTime=3.3
+          actionEvent({...run.active,kind:'heal',text:'기억 획득'})
+        }else if(canCamp(w,run.nodes)&&(run.nodes.size===run.room.nodes.length||w.day===4)){
+          w.roaming=false
+          currentMode='camp'
           ui.active=growthParty(w)
           ui.modal='camp'
           sound.setMode('camp')
@@ -350,7 +398,10 @@ function activate(action:string){
     case 'memory':case 'gene':
       if(!ui.modal)reopening=action
       ui.listener=+arg;ui.modal='memory';break
-    case 'close':if(ui.modal==='camp')return;ui.modal=ui.modal==='listen'?'camp':null;break
+    case 'close':
+      if(ui.modal==='camp')w.roaming=true
+      ui.modal=ui.modal==='listen'?'camp':null
+      break
     case 'job':ui.job=arg as Job;redraw=true;break
     case 'birth':
       if(!ui.name.trim())return
@@ -368,7 +419,7 @@ function activate(action:string){
       ui.active=[];ui.modal=null;cue=adventure&&w.results.some(r=>r.gain.grew)?'evolve':'work';redraw=true;break
     case 'advance':w.advance();cue=w.phase==='eve'||w.phase==='merchant'?'danger':'select';redraw=true;break
     case 'offer':ui.offer=+arg;ui.modal='sale';break
-    case 'refuse':case 'sell':w.bargain(key==='sell'?ui.offer:null);ui.modal=null;cue='deal';redraw=true;break
+    case 'refuse':case 'sell':w.bargain(key==='sell'?ui.offer:null);ui.modal=null;cue=key==='sell'?'deal':'work';redraw=true;break
     case 'gear':
       w.forge(arg as Gear);actionRun?.syncGear();cue='forge';break
     case 'battle':case 'retry':
@@ -405,6 +456,11 @@ function activate(action:string){
   sound.play(cue)
   save()
   refresh(redraw)
+  if(adventure&&key==='sell'){
+    clearTimeout(sealTimeout)
+    root.classList.add('contract-seal')
+    sealTimeout=window.setTimeout(()=>root.classList.remove('contract-seal'),1300)
+  }
   if(adventure&&key==='work')scene.evolve(w)
   if(key==='gene')root.querySelector<HTMLElement>(`[data-act="gene:${arg}"]`)?.focus({preventScroll:true})
   if(key==='close'&&reopening){
@@ -419,11 +475,17 @@ function activate(action:string){
   }
 }
 root.addEventListener('click',e=>{
-  const action=(e.target as Element).closest('button')?.dataset.act
+  const action=(e.target as Element).closest<HTMLElement>('button,[data-act=interact]')?.dataset.act
   if(action)activate(action)
 })
 root.addEventListener('input',e=>{
   const input=e.target as HTMLInputElement
+  if(input.id==='music'){
+    music=Number(input.value)
+    sound.setMusicVolume(music)
+    root.querySelector('#music-value')!.textContent=music+'%'
+    writeOptions()
+  }
   if(input.id==='volume'){
     volume=Number(input.value)
     sound.setVolume(volume)
@@ -455,11 +517,14 @@ document.addEventListener('keydown',e=>{
     const run=actionRun
     if(e.code!=='Escape'){
       const code=e.code
-      const moving=movementKeys.has(code)&&(w.wasd||code.startsWith('Arrow'))
+      const moving=w.wasd&&movementKeys.has(code)
+      if(!w.wasd&&code.startsWith('Arrow')){e.preventDefault();return}
       if(!moving&&e.repeat)return
       e.preventDefault()
       if(moving){held.add(code);keepInput=false;tracking=false;return}
       if(code==='KeyF'){fieldInteract(run);return}
+      if(code==='KeyT'&&canCamp(w,run.nodes)){activate('camp');return}
+      if(code==='KeyN'){root.classList.toggle('minimap');return}
       if(run.finished)return
       if(code==='Tab'||code==='KeyI'||code==='KeyM'){
         clearInput()
@@ -470,7 +535,7 @@ document.addEventListener('keydown',e=>{
       if(code===(w.wasd?'KeyC':'KeyA')){run.recall();return}
       if(code===(w.wasd?'KeyX':'KeyS')){clearInput();return}
       if(code==='KeyJ'){held.add(code);keepInput=false;bufferedAttack=.18;return}
-      const aim=keepInput?pointerWorld():undefined
+      const aim=keepInput||!w.wasd?pointerWorld():undefined
       if(code==='KeyL'||(!w.wasd&&code==='KeyD')){
         held.add('Guard')
         run.parry(aim?{x:aim.x-run.active.x,y:aim.y-run.active.y}:axis())
@@ -558,11 +623,10 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&(e.target as Element).id==='name')activate('birth')
 })
 const trackPointer=(event:PointerEvent)=>{
-  const rect=game.getBoundingClientRect()
-  pointer={x:(event.clientX-rect.left)*1600/rect.width,y:(event.clientY-rect.top)*900/rect.height}
+  pointer={x:event.clientX,y:event.clientY}
 }
 const overHud=(event:PointerEvent)=>(event.target as Element).closest(
-  'button,.tools,.action-location,.action-party,.action-vitals,.action-skills,.action-objective,.action-keys,.action-sold'
+  'button,.tools,.action-location,.action-party,.action-vitals,.action-skills,.action-objective,.action-keys,.action-sold,.action-interact,.action-map'
 )
 game.addEventListener('pointermove',event=>{
   if(adventure){
@@ -573,15 +637,18 @@ game.addEventListener('pointermove',event=>{
 })
 game.addEventListener('pointerdown',event=>{
   if(!actionRun||ui.modal||actionRun.finished||overHud(event))return
+  if(adventure)event.preventDefault()
   trackPointer(event)
   hideIntro()
   keepInput=true
   if(event.button===0){
     attacking=true
-    if(adventure){actionRun.stop();bufferedAttack=.17}
+    if(adventure){tracking=false;actionRun.stop();bufferedAttack=.17}
     actionRun.command('attack',pointerWorld())
   }else if(event.button===2){
     if(adventure){
+      attacking=false
+      bufferedAttack=0
       tracking=true
       const aim=pointerWorld()
       if(aim)actionRun.navigate(aim)

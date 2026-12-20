@@ -65,11 +65,32 @@ const cycles = [
   [collapse, decree, falseDawn, finalScythe, collapse, decree],
 ] as const
 
-export function bossPattern(phase: number, turn: number, distance: number): BossPattern {
+// On alternate passes, the Merchant remembers every contract. Fewer allies
+// means more room to dodge the blade but less room in the eye of the storm.
+// Use the persisted turn count so a reload cannot reroll an incoming attack.
+function reprise(phase:number, beat:number, sold:number):BossPattern {
+  const blade:BossPattern={
+    ...siphon, name:'영혼을 가르는 빛', width:65-10*sold, lunge:116,
+    windup:1.03, recovery:1.44, opening:1.16,
+  }
+  const vortex:BossPattern={
+    ...harvestRing, name:'계약의 소용돌이', inner:156-sold*22, range:320+sold*14,
+    windup:1.4, recovery:1.13, opening:1.09,
+  }
+  if(phase===1)return [chainLunge,brokenSeal,sealSlash,sealSlash][beat]
+  if(phase===2)return [vortex,scythe,blade,scythe,vortex,siphon][beat]
+  return [finalScythe,vortex,collapse,decree,finalScythe,blade][beat]
+}
+
+export function bossPattern(phase: number, turn: number, distance: number, sold?:number): BossPattern {
   const cycle = cycles[phase - 1] ?? cycles[0]
-  const attack = cycle[turn % cycle.length]
+  const beat=turn%cycle.length
+  const attack = sold!==undefined&&Math.floor(turn/cycle.length)%2===1
+    ?reprise(phase,beat,sold):cycle[beat]
   if (attack.shape === 'circle' && attack.origin === 'boss' && distance > attack.range + 72) {
     return phase === 1 ? chainLunge : phase === 2 ? siphon : decree
   }
+  // After dodging, allow a human time to turn and counter even on a short beat.
+  if(sold!==undefined&&attack.opening<.55)return {...attack,opening:.55,recovery:.56}
   return attack
 }

@@ -1,4 +1,4 @@
-import { guide } from './journey.ts'
+import { guide, canCamp } from './journey.ts'
 import { type ActionRun, foeName } from './action.ts'
 import { appearance, appearanceNames } from './dna-appearance.ts'
 import { companionInstinct } from './companion.ts'
@@ -7,6 +7,12 @@ import { bossStory, chapterStory } from './expedition-story.ts'
 import { escapeText } from './view.ts'
 import { ceiling, floor, span } from './expeditions.ts'
 
+const sigils={
+  q:'M4 18 15 7 12 4 26 3 23 17 20 13 9 24 M3 26 14 15',
+  dna:'M7 3C7 14 23 16 23 27M23 3C23 14 7 16 7 27M8 6H22M10 10H20M10 20H20M8 24H22',
+  e:'M15 2 26 7 24 18 15 28 6 18 4 7ZM15 6 19 14 15 22 11 14Z',
+  r:'M15 1 18 11 28 15 18 18 15 29 12 18 2 15 12 11ZM5 5 8 8M22 22 25 25M25 5 22 8M8 22 5 25',
+}
 const roleSkills = {
   warrior:['섬광 돌진','반격 자세','생명의 공명'],
   farmer:['별씨 사격','식량 치유','생명의 공명'],
@@ -22,7 +28,7 @@ export function actionHud(run:ActionRun, introductory:boolean){
   if(run.world.adventure)return `<div class="action-layout">
     <div class="action-location"><span>DAY 0${run.lastBattle?7:run.world.day}　·　LIFE CORE ${run.world.core}%</span><h2>${run.chapter.name}</h2></div>
     <div id="action-live">${actionLive(run)}</div>
-    ${!run.lastBattle&&run.world.day!==5?`<div class="action-keys"><kbd>F</kbd>조사　<kbd>Tab</kbd>DNA　<kbd>M</kbd>지도　<kbd>I</kbd>소지품</div>`:''}
+    ${!run.lastBattle&&(run.region!==5||run.world.visiting)?`<div class="action-keys"><kbd>F</kbd>조사　<kbd>Tab</kbd>DNA　<kbd>M</kbd>여행　<kbd>N</kbd>미니맵　<kbd>I</kbd>소지품</div>`:''}
     </div>`
   return `<div class="action-layout">
     <div class="action-location"><span>${run.lastBattle?'결전':run.world.day+'일차 / 6'}</span><h2>${run.chapter.name}</h2></div>
@@ -36,7 +42,7 @@ export function actionLive(run:ActionRun){
   const active=run.active
   const partner=run.selected
   const guard=adventure&&!wasd?'D':'L'
-  const fighting=run.lastBattle||day===5
+  const fighting=run.lastBattle||day===5&&!run.world.visiting
   const boss=run.boss
   const percent=(n:number,max:number)=>Math.max(0,Math.min(100,Math.floor(100*n/max)))
   const actionLabel=run.interactable
@@ -54,7 +60,10 @@ export function actionLive(run:ActionRun){
     const label=adventure?{q:'빛살 돌진',dna:partner?{loyal:'결속 치유',protective:'수호 맹세',fierce:'불꽃 폭발'}[partner.being.dna.genes.trait]:'고독의 파동',e:'반격 자세',r:run.world.awakened?'별의 각성':'생명 공명'}[key]:key==='dna'?traitLabel:roleSkills[active.being.job][i-1]
     const input=adventure?(key==='dna'?(wasd?'K':'W'):key.toUpperCase()):key==='dna'?'K':key==='e'?'H':key.toUpperCase()
     const detail=key==='r'&&run.charge<100?run.charge+'%':remaining>.05?remaining.toFixed(1)+'초':'준비'
-    return `<div data-key="${input}" class="skill ${detail==='준비'?'ready':''}"><kbd>${input}</kbd><span>${label}</span><small>${detail}</small></div>`
+    const length={q:4.2,dna:partner?.being.dna.genes.trait==='fierce'?5.5:7.4,e:8,r:10}[key]
+    const percentReady=Math.min(key==='r'?run.charge:100,Math.max(0,100-remaining*100/length))
+    const glyph=adventure?`<svg viewBox="0 0 30 30" aria-hidden="true"><path d="${sigils[key]}"/></svg>`:''
+    return `<div style="--ready:${percentReady}%;--hue:${key==='dna'?look.auraColor:key==='r'?'#ffe296':key==='e'?'#8df5eb':'#adc8ff'}" data-key="${input}" class="skill ${detail==='준비'?'ready':''}">${glyph}<kbd>${input}</kbd><span>${label}</span><small>${detail}</small></div>`
   }).join('')
   const status=!run.objectiveOpen?`수호령 ${run.enemiesLeft} · ${run.room.task}`:
     run.nodes.size<run.room.nodes.length?`봉인석 ${run.nodes.size} / ${run.room.nodes.length} · 가까이에서 E로 밝히세요.`:'동쪽 길을 따라 다음 구역으로 이동하세요.'
@@ -64,12 +73,16 @@ export function actionLive(run:ActionRun){
   const mark=(point:{x:number,y:number},kind:string,label:string,id='',meta='')=>
     `<i class="map-${kind}" style="left:${((point.x-run.roomIndex*span)/span)*94+3}%;top:${(point.y-ceiling)/(floor-ceiling)*86+7}%"
        data-x="${Math.round(point.x)}" data-y="${Math.round(point.y)}" data-id="${id}" title="${escapeText(label)}" ${meta}></i>`
-  const minimap=`<div class="action-map" aria-label="현재 구역 지도">${mark(active,'player','조작 중 동료')}
+  const seal=run.seal
+  const site=run.optionalSite
+  const hazard=run.hazard
+  const near=site?.available&&Math.hypot(active.x-(seal??site).x,active.y-(seal??site).y)<164
+  const minimap=`<div class="action-map" aria-label="현재 구역 지도">${mark(active,'player',adventure?'창조주':'조작 중 동료')}${seal?mark(seal,'echo','두 번째 별'):near?mark(site,'echo',site.label):''}
     ${run.enemies.filter(e=>e.hp>0).map(e=>mark(e,'foe',foeName(e.type),String(e.id),`data-tell="${e.tell?.time.toFixed(3)??''}"`)).join('')}
     ${run.soldActors.map(sold=>mark(sold,'sold',sold.being.name,String(sold.slot),`data-state="${sold.state}" data-tell-time="${sold.tell?.time.toFixed(3)??''}"
         data-tell-kind="${escapeText(sold.tell?.name??'')}"`)).join('')}
     ${run.markerPositions.map((p,i)=>run.nodes.has(i)?'':mark(p,'node','봉인석')).join('')}</div>`
-  return `<div class="action-state" data-room="${run.roomIndex}" data-clock="${run.clock.toFixed(2)}" data-x="${Math.round(active.x)}" data-y="${Math.round(active.y)}" data-guard="${active.guarding}" data-dash="${active.dash>0}" data-active="${partner?.slot??-1}" data-creator="${adventure?run.world.creator:''}" data-parry="${run.parries}" data-parries="${run.parries}"
+  return `<div class="action-state" data-region="${run.region}" data-room="${run.roomIndex}" data-clock="${run.clock.toFixed(2)}" data-x="${Math.round(active.x)}" data-y="${Math.round(active.y)}" data-guard="${active.guarding}" data-dash="${active.dash>0}" data-active="${partner?.slot??-1}" data-creator="${adventure?run.world.creator:''}" data-parry="${run.parries}" data-parries="${run.parries}"
     data-combo="${active.comboTime>0?(active.combo||3):0}" data-dna="${Math.max(0,active.skills.dna).toFixed(2)}">
     ${minimap}<div class="action-objective">${run.confronting?`<strong>사슬에 매인 이름　${run.soldActors.filter(s=>s.resolved).length} / ${run.soldActors.length}</strong><small>공격 직후 사슬을 치거나 ${guard} 패리 후 가까이서 F로 이름을 부르세요.</small>`:boss?`<div class="action-boss" data-phase="${run.bossPhase}" data-exposed="${Math.max(0,boss.exposed).toFixed(3)}">
       <strong>${run.bossTitle}<small class="boss-english">${run.bossName}</small></strong><span>${run.bossPhase}형태 · ${boss.hp} / ${boss.max}</span>
@@ -78,16 +91,17 @@ export function actionLive(run:ActionRun){
       ${boss.tell?`<small class="action-tell ${boss.tell.parryable===false?'evade':''}" data-until="${boss.tell.time.toFixed(3)}" data-shape="${boss.tell.shape}"
         data-x="${boss.tell.x}" data-y="${boss.tell.y}" data-angle="${boss.tell.angle}" data-range="${boss.tell.range}"
         data-inner="${boss.tell.inner??0}" data-blockable="${boss.tell.parryable!==false}">
-        ${boss.tell.name} · ${boss.tell.parryable===false?'Space 회피':guard+' 패리'}</small>`:
+        ${boss.tell.name} · ${boss.tell.parryable===false?(boss.tell.shape==='ring'?'중앙 안전 · Space 회피':'Space 회피'):guard+' 패리'}</small>`:
         `<small>${boss.exposed>0?(adventure?'갑주 개방 · 좌클릭 또는 Q로 반격하세요':'갑주 개방 · J / K로 반격하세요'):(adventure?(run.bossPhase>1?'두 번 연속 ':'')+guard+' 패리 또는 근접 회피 · 붉은 공격은 Space':'갑주 보호 · 패리하거나 가까이에서 피하세요')}</small>`}</div>`:
-      adventure?`<strong>${day===5&&run.objectiveOpen&&!run.nodes.size?'무너진 둥지에서 작은 울음이 들려옵니다':guide(run.world,run.nodes)??'밤을 준비하세요'}</strong>
-      <small>${fighting?'좌클릭 연격 · '+guard+' 패리 · Space 회피':(wasd?'WASD 이동':'우클릭 이동 · 길게 눌러 따라가기')+'　·　가까이에서 F'}</small>`:
+      adventure?`<strong>${seal?(seal.keeper?escapeText(seal.keeper.being.name)+(seal.scout?' · 지름길 발견':' · 첫 별을 지키는 중'):'분신이 첫 별을 지킵니다'):''}${seal?'':!run.world.visiting&&day===5&&run.objectiveOpen&&!run.nodes.size?'무너진 둥지에서 작은 울음이 들려옵니다':guide(run.world,run.nodes)??'밤을 준비하세요'}</strong>
+      <small>${seal?'빛을 따라 두 번째 별에서 F　·　'+(wasd?'C':'A')+' 해제':near&&hazard?(hazard.warning?'곧 맥동합니다':'붉은 맥동')+' · '+guard+' 방어로 흡수 · F 조사':fighting?'좌클릭 연격 · '+guard+' 패리 · Space 회피':(wasd?'WASD 이동':'우클릭 이동 · 길게 눌러 따라가기')+'　·　가까이에서 F'}</small>`:
       `<strong>${run.roomIndex+1} / ${run.chapter.rooms.length} · ${run.room.name}</strong><small>${status}</small>`}</div>
     ${adventure?(run.confronting?`<div class="action-sold">${run.soldActors.map(a=>`<div data-state="${a.state}">${escapeText(a.being.name)} · ${a.label}　${a.chains}/${a.maxChains}</div>`).join('')}</div>`:''):sold?`<div class="action-sold" data-state="${sold.state}"><b>${escapeText(sold.being.name)}</b> · ${sold.label}
       <small>${appearanceNames.race[appearance(sold.being.dna).race]} · ${appearanceNames.element[appearance(sold.being.dna).element]}</small></div>`:''}
     ${announcement&&result?`<div class="action-announcement"><strong>${escapeText(run.world.beings[result.slot].name)} · ${label}</strong><span>${result.reason}</span></div>`:''}
     ${run.messageTime>0?`<div class="action-message">${escapeText(run.roomMessage)}</div>`:''}
-    ${actionLabel?`<div class="action-interact">${actionLabel.kind==='locked'?'': adventure?'<kbd>F</kbd>':'<kbd>E</kbd>'}${escapeText(actionLabel.label)}</div>`:''}
+    ${adventure&&canCamp(run.world,run.nodes)&&!run.finished?'<button class="camp-now" data-act="camp"><kbd>T</kbd> 야영하기</button>':''}
+    ${actionLabel?`<div class="action-interact" ${adventure?'role="button" data-act="interact"':''}>${actionLabel.kind==='locked'?'': adventure?'<kbd>F</kbd>':'<kbd>E</kbd>'}${escapeText(actionLabel.label)}</div>`:''}
     <div class="action-vitals"><div><strong>${adventure?'창조주'+(run.shield?' · 방벽':''):'생명의 고리'}</strong><span>${run.hp} / ${run.maxLife}</span></div><i><b style="width:${percent(run.hp,run.maxLife)}%"></b></i>
     <small class="poise-line"><span>자세 ${Math.round(active.poise)}</span><i><b style="width:${active.poise}%"></b></i>
       <span style="color:${look.auraColor}">${adventure?'에너지 '+run.charge+'%':appearanceNames.element[look.element]}</span></small>

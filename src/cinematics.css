@@ -233,6 +233,28 @@
 }
 .first-life-film[data-shot="birth"] .cinema-sun i:first-child { --dx: -130px; --dy: 30px; color: #ffc167; }
 .first-life-film[data-shot="birth"] .cinema-sun i:last-child { --dx: 130px; --dy: 30px; color: #72eaff; }
+.first-life-film[data-shot="birth"] .cinema-sun i::before {
+  position:absolute;
+  content:"";
+  inset:-22px;
+  border-radius:50%;
+  border:1px solid currentColor;
+  box-shadow:0 0 14px currentColor;
+  opacity:.46;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .first-life-film[data-shot="birth"] .cinema-sun i::before {animation:cinema-heart 1.38s .3s ease-out 3 both}
+  .first-life-film[data-shot="birth"] .cinema-sun i:nth-child(2)::before {animation-delay:.55s}
+  .first-life-film[data-shot="birth"] .cinema-sun i:last-child::before {animation-delay:.8s}
+  .first-life-film[data-shot="planet"] .cinema-sun::after,
+  .first-life-film[data-tone="signal"] .cinema-sun::after {animation:cinema-horizon 86s linear infinite}
+}
+@keyframes cinema-heart {
+  from { scale:.4; opacity:0; }
+  15% { opacity:.88; }
+  to { scale:2.4; opacity:0; }
+}
+@keyframes cinema-horizon { to { rotate:360deg; } }
 .first-life-film[data-shot="zero"] .cinema-sun {
   animation-name: cinema-burnout;
   filter: saturate(.04) brightness(.38);
