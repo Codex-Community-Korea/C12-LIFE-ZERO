@@ -56,6 +56,7 @@ export class Sound {
   private sample?:HTMLAudioElement
   private sampleSequence=0
   private volume=1
+  private movieActive=false
   private musicVolume=1
   private musicLevel?:GainNode
   private lastSound:Partial<Record<Cue,number>>={}
@@ -69,6 +70,13 @@ export class Sound {
   private timer?:number
   private nextBeat=0
   private step=0
+
+  get narrationVolume(){return this.enabled?this.volume:0}
+
+  setMovieActive(active:boolean){
+    this.movieActive=active
+    this.sync()
+  }
 
   setVolume(percent:number){
     if(!Number.isFinite(percent))return
@@ -104,7 +112,7 @@ export class Sound {
   }
 
   play(name:Cue,dna?:DNA){
-    if(!this.enabled||document.hidden)return
+    if(this.movieActive||!this.enabled||document.hidden)return
     this.start()
     if(this.context&&spacing[name]){
       const time=this.context.currentTime
@@ -174,7 +182,7 @@ export class Sound {
 
   private sync(){
     const ctx=this.context
-    if(!this.enabled||document.hidden){
+    if(this.movieActive||!this.enabled||document.hidden){
       window.clearTimeout(this.timer)
       this.timer=undefined
       this.sampleSequence++
@@ -236,7 +244,7 @@ export class Sound {
 
   private schedule(){
     const ctx=this.context
-    if(!ctx||!this.enabled||document.hidden){
+    if(this.movieActive||!ctx||!this.enabled||document.hidden){
       this.timer=undefined
       return
     }

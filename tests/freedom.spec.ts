@@ -15,6 +15,9 @@ async function start(p:Page){
   await expect(p.locator('.birth-left')).toBeVisible()
   await shot(p,'first-light')
   for(let i=0;i<3;i++)await click(p,'birth')
+  await expect(p.locator('.chapter-card')).toBeVisible()
+  await shot(p,'birth-summary')
+  await click(p,'explore')
   await expect(p.locator('.action-state')).toBeVisible()
 }
 async function travel(p:Page,region:number){
@@ -112,7 +115,7 @@ test('mouse preset · animated camera and scaling, no direction keys, held path 
     const cx=480+Math.max(-20,Math.min(20,(at.x-480)*.055))
     const cy=473+Math.max(-12,Math.min(12,(at.y-485)*.056))
     const scale=Math.min(width/1600,height/900)
-    await p.mouse.click(width/2+(x-cx)*scale*1.3,height/2+(y-cy)*scale*1.3,{button:'right'})
+    await p.mouse.click(width/2+(x-cx)*scale*1.3,height/2+(y-cy)*scale*1.3)
     await expect.poll(async()=>{
       const me=await position(p)
       return Math.hypot(me.x-x,me.y-y)
@@ -123,7 +126,7 @@ test('mouse preset · animated camera and scaling, no direction keys, held path 
   await p.mouse.move(440,423)
   await p.mouse.down({button:'right'})
   try{
-    await press(p,'w')
+    await press(p,'e')
     await expect.poll(async()=>Number(await p.locator('.action-state').getAttribute('data-dna'))).toBeGreaterThan(1)
     await shot(p,'resonance')
     await expect.poll(async()=>(await position(p)).x).toBeLessThan(325)
@@ -172,17 +175,17 @@ test('two stars · summon holds first plate after reload, recall releases it, op
 test('repeating an unavailable skill cannot starve a held basic combo',async({page:p})=>{
   await start(p)
   await p.mouse.move(530,408)
-  await press(p,'w')
+  await press(p,'e')
   const hud=p.locator('.action-state')
   await expect.poll(async()=>Number(await hud.getAttribute('data-dna'))).toBeGreaterThan(2)
-  await p.mouse.down()
+  await p.keyboard.down('q')
   let chain=false
   try{
     for(let i=0;i<22&&!chain;i++){
-      await press(p,'w')
+      await press(p,'e')
       await p.waitForTimeout(72)
       chain=await hud.getAttribute('data-combo')==='3'
     }
-  }finally{await p.mouse.up()}
+  }finally{await p.keyboard.up('q')}
   expect(chain).toBe(true)
 })

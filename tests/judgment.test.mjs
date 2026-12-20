@@ -35,7 +35,7 @@ function cross(run,threshold){
 test('each transformation draws from the remaining planet once, including across saves and defeat',()=>{
   for(const core of [0,1,2,17,34,82]){
     let run=arena(core)
-    assert.ok(run.reveal>0)
+    assert.equal(run.reveal,1.1)
     let remaining=core
     for(const [threshold,cost,phase] of [[.65,4,2],[.3,2,3]]){
       tick(run,111)
@@ -43,6 +43,7 @@ test('each transformation draws from the remaining planet once, including across
       remaining-=Math.ceil(remaining/cost)
       assert.equal(run.world.core,remaining)
       assert.equal(run.bossPhase,phase)
+      assert.equal(run.reveal,.9)
       tick(run,25)
       assert.ok(run.reveal>0)
       assert.ok(run.enemies.every(e=>!e.tell))

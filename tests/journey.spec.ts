@@ -1,7 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { World, jobs } from '../src/engine.ts'
-import { adventureExpeditions, type Point } from '../src/expeditions.ts'
-import { melody } from '../src/journey.ts'
+import { type Point } from '../src/expeditions.ts'
 
 const click=(p:Page,id:string)=>p.locator(`[data-act="${id}"]`).click()
 const key='life-zero:first:v1:?seed=12'
@@ -18,83 +17,61 @@ async function playField(page:Page,mask:number){
   for(let i=0;i<3;i++)await click(page,'birth')
   const w=World.restore(await read(page))
   expect(w.core).toBe(82)
-  const order=melody(w)
-  for(let day=1;day<=6;day++){
-    const chapter=adventureExpeditions[day-1]
-    await expect(page.locator('.action-location h2')).toHaveText(chapter.name)
-    const room=chapter.rooms[0]
-    const nodes=day===2?order:room.nodes.map((_,i)=>i)
-    const state=page.locator('.action-state')
-    if(day===5){
-      const foe=page.locator('.map-foe').first()
-      for(let i=0;i<150&&await foe.count();i++){
-        const cur=await page.evaluate(()=>{
-          const extract=(q:string)=>{
-            const el=document.querySelector<HTMLElement>(q)
-            if(el)return {x:Number(el.dataset.x),y:Number(el.dataset.y)}
-          }
-          return {me:extract('.action-state')!,foe:extract('.map-foe')}
-        })
-        if(!cur.foe)break
-        const xy=coords(cur.foe)
-        if(distance(cur.me,cur.foe)>120)await page.mouse.click(...xy,{button:'right'})
-        else {
-          await page.mouse.click(...xy)
-          if(i%5===0)await page.keyboard.press('q')
-          if(i%7===0)await page.keyboard.press('w')
-        }
-        await page.waitForTimeout(145)
-      }
-      await expect(foe).toHaveCount(0)
-    }
-    for(let step=0;step<nodes.length;step++){
-      if(day===4&&step===1&&await page.locator('.action-objective').innerText().then(t=>t.includes('빛이 먼저')))nodes.splice(0,3,0,2,1)
-      const index=nodes[step]
-      const node=room.nodes[index]
-      const target={x:node.x,y:node.y+room.y}
-      await page.mouse.click(...coords(target),{button:'right'})
-      await expect(page.locator('.action-interact')).toContainText(room.labels![index],{timeout:5500})
-      await page.keyboard.press('f')
-      await expect(page.locator('.encounter-dialog')).toBeVisible()
-      if(day===1&&step===0)await shot(page,'spring')
-      await click(page,'reply:0')
-      if(day===1&&step===1){
-        const at=await state.getAttribute('data-x')
-        await page.reload()
-        await click(page,'continue')
-        await expect(state).toHaveAttribute('data-x',at!)
-        await expect(page.locator('.map-node')).toHaveCount(1)
-      }
-    }
-    await expect(page.locator('.firelight')).toBeVisible()
-    if(day===1||day===4){
-      await click(page,'listen')
-      await expect(page.locator('.encounter-dialog')).toBeVisible()
-      await click(page,day===1?'reply:0':'reply:1')
-      await expect(page.locator('[data-act=listen]')).toHaveCount(0)
-      expect((await read(page)).state.fireDay).toBe(day)
-    }
-    if(day===2||day===6)await shot(page,'camp'+day)
-    await click(page,'work')
-    await expect(page.locator('.night-echo')).toBeVisible()
-    if(day===2){await page.waitForTimeout(280);await shot(page,'growth')}
-    await page.keyboard.press('f')
-    if(day===3){
-      await expect(page.locator('[data-act="offer:0"]')).toBeEnabled()
-      for(let i=0;i<3;i++)if(mask&(1<<i)){
-        await click(page,'offer:'+i)
-        await click(page,'sell')
-      }
-      if(mask!==7)await click(page,'refuse')
-    }
+  expect(w.story).toBe(true)
+  const stage=page.locator('.chapter-shade')
+  await expect(stage).toHaveAttribute('data-day','1')
+  await expect(stage.locator('.chapter-life')).toHaveCount(3)
+  if(!mask)await shot(page,'births')
+  await click(page,'chapter:0')
+  await expect(page.locator('.map-foe')).toHaveCount(2)
+  await expect(page.locator('.action-objective')).toContainText('자동 공격')
+  const state=page.locator('.action-state')
+  const from=Number(await state.getAttribute('data-x'))
+  await page.mouse.click(...coords({x:310,y:530}))
+  await expect.poll(async()=>Number(await state.getAttribute('data-x'))).toBeGreaterThan(from+45)
+  if(!mask)await shot(page,'tutorial')
+  const first=await page.locator('.map-foe').first().evaluate(el=>({x:+el.getAttribute('data-x')!,y:+el.getAttribute('data-y')!-15}))
+  await page.mouse.click(...coords(first))
+  await expect(page.locator('.action-objective')).toContainText('자동 연격')
+  await expect(page.locator('.night-echo')).toBeVisible({timeout:12000})
+  await click(page,'advance')
+  await expect(stage).toHaveAttribute('data-day','3')
+  if(!mask)await shot(page,'merchant')
+  await click(page,'chapter:0')
+  for(const slot of saleSlots(mask)){
+    await click(page,'offer:'+slot)
+    await click(page,'sell')
   }
+  if(mask!==7)await click(page,'refuse')
+  await expect(stage).toHaveAttribute('data-day','4')
+  await expect(stage.locator('.chapter-go')).toHaveCount(2)
+  const before=await read(page)
+  if(!mask||mask===7){
+    await shot(page,'memory')
+    await page.reload()
+    await click(page,'continue')
+    await expect(stage).toHaveAttribute('data-day','4')
+    expect((await read(page)).beings).toEqual(before.beings)
+  }
+  await click(page,'chapter:'+mask%2)
+  await expect(stage).toHaveAttribute('data-day','5')
+  expect((await read(page)).state.journal.length).toBeGreaterThan(before.state.journal.length)
+  await click(page,'forge')
+  await click(page,'gear:blade')
+  await page.keyboard.press('Escape')
+  await expect(stage).toHaveAttribute('data-day','5')
+  await click(page,'chapter:0')
+  await expect(page.locator('.night-echo')).toBeVisible()
+  if(!mask)await shot(page,'growth')
+  await click(page,'advance')
+  await expect(stage).toHaveAttribute('data-day','6')
+  await click(page,'chapter:0')
   await expect(page.locator('.eve-screen')).toBeVisible()
   const ready=World.restore(await read(page))
   expect(ready.beings.flatMap((b,i)=>b.sold?[i]:[])).toEqual(saleSlots(mask))
   expect(ready.discoveries).toEqual([1,2,3,4,5,6])
   expect(ready.bonded).toBe(mask===0)
   await click(page,'forge')
-  await click(page,'gear:blade')
   const mail=page.locator('[data-act="gear:mail"]')
   for(let i=0;i<7&&await mail.isEnabled();i++)await mail.click()
   await page.keyboard.press('Escape')
@@ -111,7 +88,7 @@ async function readCombat(page:Page){
     }))
     const form=get('.action-boss'),tell=get('.action-tell')
     return {...point(a),time:Number(a.clock),parries:Number(a.parries),cast,
-      open:Number(form?.exposed),form:Number(form?.phase),
+      intro:!!get('.judgment-beat'),dash:!!get('.skill.ready[data-key=W]'),resonate:!!get('.skill.ready[data-key=E]'),open:Number(form?.exposed),form:Number(form?.phase),
       enemy:point(get('.map-foe')!),extra:get('.map-foe+.map-foe'),
       hp:document.querySelector('.action-vitals>div>span')!.textContent,
       canCall:!!get('.action-interact'),ready:!!get('.skill.ready[data-key=R]'),
@@ -122,7 +99,7 @@ async function readCombat(page:Page){
 async function judgment(page:Page,sold:number){
   const forms=new Set<number>()
   const acted=new Set<number>()
-  let parries=0,elapsed=0,started=0,dodges=0,trace=''
+  let parries=0,elapsed=0,started=0,dodges=0,trace='',lastTarget=-1
   for(let frame=0;frame<3350;frame++){
     const c=await readCombat(page)
     if(!c){await page.clock.runFor(180);break}
@@ -135,12 +112,12 @@ async function judgment(page:Page,sold:number){
       for(const a of pending)if(a.tell)acted.add(a.slot)
       if(!frame)await shot(page,'sold')
       const foe=pending.find(b=>b.tell>0&&b.tell<.19)??pending[0]
-      if(distance(c,foe)>109)await page.mouse.click(...coords(foe),{button:'right'})
+      if(lastTarget!==foe.slot){await page.mouse.click(...coords(foe));lastTarget=foe.slot}
       else if(c.canCall)await page.keyboard.press('f')
       else if(foe.tell>0&&foe.tell<.19){
         await page.mouse.move(...coords(foe))
         await page.keyboard.press('d')
-      }else await page.mouse.click(...coords(foe))
+      }
       await page.clock.fastForward(110)
       continue
     }
@@ -150,7 +127,7 @@ async function judgment(page:Page,sold:number){
       forms.add(c.form)
     }
     const xy=coords(c.enemy)
-    if(distance(c,c.enemy)>132)await page.mouse.click(...xy,{button:'right'})
+    if(lastTarget!==3){await page.mouse.click(...xy);lastTarget=3}
     else await page.mouse.move(...xy)
     const tell=c.tell
     if(tell&&tell.time<.18){
@@ -161,22 +138,22 @@ async function judgment(page:Page,sold:number){
       }
       await page.clock.fastForward(166)
     }else{
-      if(c.open>.05){
+      if(!c.intro&&distance(c,c.enemy)<180&&(!tell||tell.time>.28)){
         if(c.ready)await page.keyboard.press('r')
-        else await page.mouse.click(...xy)
-      }else if(c.extra&&!tell)await page.mouse.click(...coords({x:+c.extra.x!,y:+c.extra.y!}))
+        else if(c.dash)await page.keyboard.press('w')
+        else if(c.resonate)await page.keyboard.press('e')
+      }
       await page.clock.fastForward(tell&&tell.time<.44?85:142)
     }
   }
   console.log({sold,elapsed,started,parries,dodges,acted:[...acted],forms:[...forms]})
-  // The optional reunion duel has its own clock. Measure the three
-  // successive forms from the first unlocked frame of the Merchant.
-  expect(elapsed-started).toBeGreaterThanOrEqual(45)
-  expect(elapsed-started).toBeLessThanOrEqual(75)
+  // This simulation clock excludes hit-stop and victory. Wall time is checked separately.
+  expect(elapsed).toBeGreaterThan(20)
+  expect(elapsed).toBeLessThanOrEqual(60)
   expect(acted.size,trace).toBe(sold)
   expect([...forms],trace).toEqual([1,2,3])
-  expect(parries).toBeGreaterThanOrEqual(8)
-  expect(dodges).toBeGreaterThanOrEqual(3)
+  expect(parries).toBeGreaterThanOrEqual(4)
+  expect(dodges).toBeGreaterThanOrEqual(1)
   await expect(page.locator('.choice-screen'),trace).toBeVisible()
   await page.clock.resume()
 }
@@ -196,6 +173,7 @@ for(const mask of [0,1,2,3,4,5,6,7])test('New Game to final choice · sale mask 
   expect((await read(page)).state.core).toBe(0)
   await page.keyboard.press('Escape')
   await click(page,'signal')
+  await page.locator('[data-movie-skip]').click()
   await click(page,'restart')
   await expect(page.locator('.origin-logo')).toBeVisible()
   expect(errors).toEqual([])

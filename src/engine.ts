@@ -126,6 +126,9 @@ const phases: Phase[] = ['title','birth','field','dusk','merchant','eve','battle
 export class World {
   phase: Phase = 'title'
   adventure = false
+  // Older v1 checkpoints remain on their uninterrupted exploration route.
+  story = false
+  teaserSeen = false
   creator: 'male'|'female' = 'female'
   core = 100
   shake = true

@@ -598,7 +598,7 @@ export class ActionStage {
       }
     }
     if(this.reduced)return
-    const duration=phase===1?1.8:1.55
+    const duration=phase===1?1.1:.9
     const swell=run.reveal>0?Math.sin(Math.PI*run.reveal/duration):0
     const hit=run.world.shake?Math.max(0,1-(this.time-this.impactAt)/.17):0
     const camera=this.scene.cameras.main
@@ -645,7 +645,7 @@ export class ActionStage {
     g.fillStyle(0x040619,.48*fade).fillEllipse(e.x,e.y+3,190-wind*38,44-wind*9)
     g.lineStyle(1.8,open?0xaaffed:color,fade*(.44+wind*.47)).strokeEllipse(e.x,e.y,174+wind*52,53+wind*20)
     if(!won&&!this.reduced&&run.reveal>0){
-      const a=run.reveal/(phase===1?1.8:1.55)
+      const a=run.reveal/(phase===1?1.1:.9)
       for(let i=0;i<32;i++){
         const angle=i*2.4+t*1.6
         const radius=(42+250*a)*(.72+.1*(i%4))
@@ -1072,6 +1072,12 @@ export class ActionStage {
       }
       if(sold.tell)this.tell(sold.tell)
     })
+    const focus=run.lockedTarget
+    if(focus&&!run.finished){
+      const width=2*(focus.radius+14)+Math.sin(this.time*5)*4
+      this.layer.lineStyle(2.6,0xffef99,.97).strokeEllipse(focus.x,focus.y,width,width*.44)
+      this.gem(this.overlay,focus.x,focus.y+width*.22,5,0xffef99,.98)
+    }
     for(const e of run.enemies)this.drawFoe(e)
     for(const [id, sheet] of this.foes){
       if(run.enemies.some(e=>e.id===id))continue

@@ -45,7 +45,7 @@ export function night(w:World){
       return gain.length?`<span>${esc(b.name)}　${gain.join(' · ')}</span>`:''
     }).join('')}</div>
     <footer><p>${speaker?esc(speaker.name)+'　':''}“${text}”</p>
-    ${button('advance',['숲의 노래를 따라간다','상인을 찾아간다','상인과 마주 앉는다','비명 소리를 따라간다','별의 심장으로','문을 열 준비를 한다'][w.day-1]+'　 F')}</footer></div>`
+    ${button('advance',w.story?'계속하기　 F':['숲의 노래를 따라간다','상인을 찾아간다','상인과 마주 앉는다','비명 소리를 따라간다','별의 심장으로','문을 열 준비를 한다'][w.day-1]+'　 F')}</footer></div>`
 }
 export function starMap(w:World){
   const known=[...adventureExpeditions.map(q=>q.name),'심판의 왕좌']

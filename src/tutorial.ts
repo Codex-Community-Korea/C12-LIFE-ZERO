@@ -37,11 +37,11 @@ export class Lesson {
   get done(){return this.attacked&&this.dodged&&this.cast&&this.helped&&!this.run.enemiesLeft}
   get hint(){
     const keys=this.run.world.wasd
-    if(!this.moved)return [1,'앞으로 걸어 보세요',keys?'WASD로 이동':'바닥을 우클릭 · 길게 누르면 커서를 따라갑니다']
-    if(!this.attacked)return [2,'기본 공격',this.run.enemiesLeft?'그림자 곁에서 좌클릭 · 길게 눌러 연격':'동료가 먼저 막았어요 · 좌클릭으로 검 휘두르기']
+    if(!this.moved)return [1,'앞으로 걸어 보세요',keys?'WASD로 이동':'바닥을 클릭해 이동하세요']
+    if(!this.attacked)return [2,'기본 공격',this.run.enemiesLeft?'적을 클릭해 추적과 자동 연격':'동료가 먼저 막았어요 · ' + (keys?'J':'Q') + '로 검 휘두르기']
     if(!this.dodged)return [3,'회피로 거리 벌리기',keys?'이동 방향으로 Space':'피할 곳을 가리키고 Space']
-    if(!this.cast)return [4,'빛살 돌진',keys?'그림자를 향해 Q':'그림자를 가리키고 Q로 돌진하세요']
-    if(!this.helped)return [5,'동료에게 도움 청하기','1 · 2 · 3 중 한 명을 선택하고 '+(keys?'K':'W')+'로 함께 기술 쓰기']
+    if(!this.cast)return [4,'빛살 돌진',keys?'그림자를 향해 Q':'그림자를 가리키고 W로 돌진하세요']
+    if(!this.helped)return [5,'동료에게 도움 청하기','1 · 2 · 3 중 한 명을 선택하고 '+(keys?'K':'E')+'로 함께 기술 쓰기']
     return this.done?[6,'호흡이 맞았어요','F로 본편에 돌아가기']:[5,'그림자를 막아 주세요','가까이에서 좌클릭 · 동료가 함께 싸웁니다']
   }
 }

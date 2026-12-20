@@ -166,3 +166,6 @@
 .adventure .action-boss[data-open=true] i {border-color:#a2ffe0;box-shadow:0 0 10px #94ffe344}
 .adventure .action-boss[data-phase="2"] strong {color:#aaffee}
 .adventure .action-boss[data-phase="3"] strong {color:#ffbbaf}
+
+.story-return {position:absolute;top:24px;right:208px;color:#fff1bf;background:#181828cd;border:1px solid #f9d89c73;padding:9px 17px;border-radius:20px;font-size:17px;pointer-events:auto}
+.story-return:hover {background:#443658}

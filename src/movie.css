@@ -1,0 +1,30 @@
+.cinema.movie { background: #02040b; }
+.cinema.movie::before, .cinema.movie::after { display: none; }
+.movie video { position: absolute; width: 100%; height: 100%; inset: 0; object-fit: contain; pointer-events: none; }
+.movie header {
+  position: absolute;
+  inset: 0 0 auto;
+  height: auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 36px 65px;
+  background: linear-gradient(#040513cc, transparent);
+  font-size: 20px;
+  color: #faf4df;
+}
+.movie header span { margin-right: auto; text-shadow: 0 1px 4px #070919; }
+.movie button { height: 52px; padding: 0 22px; border-radius: 6px; }
+.movie kbd { font-size: .84em; color: var(--gold); }
+.movie #movie-question {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  text-align: center;
+  padding: 30px 24px 19px;
+  font-size: 21px;
+  line-height: 1.4;
+  color: #fff9e8;
+  text-shadow: 0 1px 6px black;
+  background: linear-gradient(transparent, #040513d4);
+}

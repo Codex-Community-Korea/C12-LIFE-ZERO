@@ -98,6 +98,8 @@ export class ActionRun {
   private chosen?: Companion
   private route:Point[]=[]
   private requested?: Point
+  private focus?: Enemy|SoldCompanion
+  get lockedTarget(){return this.focus}
   private recallTime=0
   private scoutMarks=new Set<number>()
   private followRoutes=new Map<Companion,Point[]>()
@@ -130,8 +132,9 @@ export class ActionRun {
   get witness(){return this.seal?.keeper??this.selected}
   releaseSeal(){this.sealSlot=undefined}
   get region(){return this.lastBattle?7:this.world.region}
+  private get forestBattle(){return this.world.adventure&&this.world.story&&this.region===2&&!this.world.visiting}
   get optionalSite(){
-    if(this.rehearsal||!this.world.adventure||this.lastBattle)return
+    if(this.rehearsal||this.forestBattle||!this.world.adventure||this.lastBattle)return
     return echoSite(this.world)
   }
   get hazard(){
@@ -226,7 +229,7 @@ export class ActionRun {
       if(world.adventure){
         this.soldActors=createConfrontation(world,boss)
         if(!this.confronting&&!restore){
-          this.reveal=1.8
+          this.reveal=1.1
           boss.cooldown=this.reveal
         }
         if(this.confronting&&!restore){
@@ -286,7 +289,7 @@ export class ActionRun {
     if(Array.isArray(data.discoveries))this.scoutMarks=new Set(data.discoveries)
     this.shield=data.shield
     if(this.boss&&!this.confronting){
-      if(Number.isFinite(data.reveal))this.reveal=clamp(data.reveal!,0,1.8)
+      if(Number.isFinite(data.reveal))this.reveal=clamp(data.reveal!,0,this.bossPhase===1?1.1:.9)
       if(Number.isFinite(data.drain))this.drain=clamp(data.drain!,0,100)
     }
     if(this.boss&&Number.isFinite(data.bossMark))this.boss.marked=clamp(data.bossMark!,0,3.1)
@@ -299,6 +302,7 @@ export class ActionRun {
   }
   navigate(goal:Point){
     if(this.finished||!this.world.adventure)return
+    this.cancelTarget()
     // Retain a planned detour while dragging across the same projected wall.
     // Replan when an impulse displaces the Creator, even for a stationary aim.
     if(this.requested&&distance(this.requested,goal)<1.5&&
@@ -307,7 +311,53 @@ export class ActionRun {
     this.route=this.path(this.active,goal)
     if(this.route.length===1&&distance(this.active,this.route[0])<.1)this.route=[]
   }
-  stop(){this.route=[];this.requested=undefined}
+  stop(){this.focus=undefined;this.route=[];this.requested=undefined}
+  cancelTarget(){if(this.focus)this.stop()}
+  private targets(): (Enemy|SoldCompanion)[]{
+    return this.confronting?this.soldActors.filter(s=>!s.resolved):this.enemies.filter(e=>e.hp>0)
+  }
+  attackTarget(aim:Point){
+    if(!this.world.adventure||this.finished)return false
+    // Aim at the sprite's body or its feet. Keep different-sized foes
+    // individually selectable even when the silhouettes overlap.
+    const score=(target:Enemy|SoldCompanion)=>{
+      const dx=aim.x-target.x,dy=aim.y-target.y
+      const body=Math.hypot(dx,dy-clamp(dy,-target.radius*2.8,0))
+      if('type' in target&&target.type==='sovereign'){
+        // The crown and the raised wings are wide above a narrow footprint.
+        const wings=Math.hypot(dx/116,(dy+120)/116)
+        if(wings<=1)return Math.min(body,wings*target.radius)
+      }
+      return body
+    }
+    const target=this.targets().filter(t=>score(t)<=t.radius+17)
+      .sort((a,b)=>score(a)-score(b)||distance(a,aim)-distance(b,aim))[0]
+    if(!target)return false
+    this.stop()
+    this.focus=target
+    this.pursue()
+    return true
+  }
+  private pursue(){
+    const b=this.active
+    const targets=this.targets()
+    if(!this.focus||!targets.includes(this.focus)){
+      this.stop()
+      this.focus=targets.sort((a,c)=>distance(b,a)-distance(b,c))[0]
+    }
+    const target=this.focus
+    if(!target||b.guarding||b.dash>0)return
+    const chain='chains' in target
+    const range=chain?108:ranges[b.being.job]+target.radius-8
+    if(distance(b,target)>range||!clearLine(b,target,this.solids,1)){
+      const end=this.targetPoint
+      if(!end||distance(end,target)>20)this.route=this.path(b,target)
+      return
+    }
+    this.route=[]
+    if(b.action<=0)b.angle=heading(b,target)
+    if(b.cooldown<=0&&this.reveal<=0&&(!chain||target.vulnerable>0))this.command('attack',target)
+  }
   recall(){
     this.releaseSeal()
     if(this.finished||!this.world.adventure||!this.roster.length)return
@@ -336,13 +386,14 @@ export class ActionRun {
   get edge(){return this.chapter.rooms.length*span}
   get enemiesLeft(){return this.enemies.filter(enemy=>enemy.hp>0).length}
   get objectiveOpen(){
+    if(this.forestBattle)return this.enemiesLeft===0
     if(this.room.objective==='relay')return true
     if(this.room.objective==='captain')return !this.enemies.some(e=>e.type==='warden'&&e.hp>0)
     return this.enemiesLeft===0
   }
   get boss(){return this.enemies.find(a=>a.type==='sovereign')}
   get training(){return this.selectedForWork}
-  get markerPositions(){return this.rehearsal?[]:this.room.nodes.map(n=>({x:n.x+this.roomIndex*span,y:n.y+this.room.y}))}
+  get markerPositions(){return this.rehearsal||this.forestBattle?[]:this.room.nodes.map(n=>({x:n.x+this.roomIndex*span,y:n.y+this.room.y}))}
   private get appealTarget(){
     return this.soldActors.filter(actor=>actor.canAppeal(this.active,this.bossPhase))
       .sort((a,b)=>distance(this.active,a)-distance(this.active,b))[0]
@@ -463,6 +514,13 @@ export class ActionRun {
       const pos=pattern[i]
       return this.spawnFoe(kind,offset+pos.x,clamp(this.room.y+pos.y,ceiling+34,floor-34))
     })
+    if(this.forestBattle&&!this.rehearsal){
+      for(const [x,y] of [[585,502],[776,418]]){
+        const foe=this.spawnFoe('shade',x,y)
+        foe.hp=foe.max=35
+        this.enemies.push(foe)
+      }
+    }
     this.roomFood=this.world.food
     this.roomLife=this.hp
     this.roomShield=this.shield
@@ -477,7 +535,7 @@ export class ActionRun {
     this.event({...foe,kind:'node'})
     return foe
   }
-  private spawnFoe(type:Foe,x:number,y:number):Enemy{
+  spawnFoe(type:Foe,x:number,y:number):Enemy{
     const spec=foes[type]
     const hp=type==='sovereign'?this.world.enemy:spec.hp+4*(this.world.day-1)
     const candidates=[0,-42,42,-84,84,-126,126].flatMap(dy=>[0,-48,48,-96,96].map(dx=>({
@@ -537,7 +595,9 @@ export class ActionRun {
     if(b.dash>0)return
     if(skill==='dodge'){
       if(b.dodgeLock>0)return
-      this.stop()
+      // Dodge interrupts the approach, then resumes the selected duel.
+      this.route=[]
+      this.requested=undefined
       b.casting='dodge'
       if(this.world.adventure&&aim)b.angle=heading(b,aim)
       if(axis&&Math.hypot(axis.x,axis.y)>.1)b.angle=Math.atan2(axis.y,axis.x)
@@ -549,14 +609,17 @@ export class ActionRun {
       this.event({...b,kind:'dash',angle:b.angle})
       return
     }
-    if(b.guarding||b.action>.13)return
+    if(b.guarding||(b.action>.13&&!(this.focus&&b.casting==='attack'&&skill!=='attack')))return
     if(this.world.adventure){
-      const targets=this.confronting?this.soldActors.filter(s=>!s.resolved):this.enemies.filter(e=>e.hp>0)
-      const near=targets.filter(e=>distance(b,e)<265)
-        .sort((a,c)=>distance(a,aim??b)-distance(c,aim??b))[0]
-      if(near&&(!aim||distance(aim,near)<near.radius+76))aim=near
+      const targets=this.targets()
+      if(this.focus&&targets.includes(this.focus))aim=this.focus
+      else{
+        const near=targets.filter(e=>distance(b,e)<265)
+          .sort((a,c)=>distance(a,aim??b)-distance(c,aim??b))[0]
+        if(near&&(!aim||distance(aim,near)<near.radius+76))aim=near
+      }
     }
-    if(aim&&distance(aim,b)>12)b.angle=heading(b,aim)
+    if(aim&&(aim===this.focus||distance(aim,b)>12))b.angle=heading(b,aim)
     if(skill==='attack'){
       if(b.cooldown>0)return
       b.cooldown=this.world.adventure?.35:.42
@@ -580,7 +643,7 @@ export class ActionRun {
           this.roomMessage=this.selected?.being.name+'  “싫어요. 또 누군가를 잃고 싶진 않아요.”'
           this.messageTime=2.8
         }
-        b.skills.dna=7.4
+        b.skills.dna=this.world.adventure?5:7.4
         b.action=.31
         this.heal(9)
         this.sweep(b,210,1.8,Math.PI,false,true)
@@ -593,7 +656,7 @@ export class ActionRun {
       if(element==='tide'||element==='bloom')this.heal(element==='bloom'?6:4)
       if(element==='stone')b.poise=Math.min(100,b.poise+18)
       if(element==='astral')this.charge=Math.min(100,this.charge+13)
-      b.skills.dna=trait==='fierce'?5.5:7.4
+      b.skills.dna=this.world.adventure?5:trait==='fierce'?5.5:7.4
       b.action=.31
       if(trait==='fierce')this.sweep(b,192+reach,element==='ember'?2.55:2.3,1.27,true,true)
       else if(trait==='protective'){
@@ -609,10 +672,10 @@ export class ActionRun {
       return
     }
     if(skill==='q'){
-      b.skills.q=4.2
+      b.skills.q=this.world.adventure?3:4.2
       b.action=.27
       const reach={warrior:226,farmer:325,miner:173}[job]
-      this.sweep(b,reach,1.9,job==='farmer'?.52:1.23,false,true)
+      this.sweep(b,reach,this.world.adventure?2.4:1.9,job==='farmer'?.52:1.23,false,true)
       if(job==='warrior'){
         const steps=this.world.adventure?8:1
         for(let i=0;i<steps;i++)this.move(b,Math.cos(b.angle)*56/steps,Math.sin(b.angle)*56/steps)
@@ -673,9 +736,11 @@ export class ActionRun {
     }
   }
   private damage(e:Enemy,amount:number,from:Point,critical=false,earn=true){
+    const glancing=e.type==='sovereign'&&e.exposed<=0
     if(e.type==='sovereign'){
       if(this.confronting)return
-      if(e.exposed<=0){
+      if(this.reveal>0)return
+      if(glancing&&(!this.world.adventure||!earn)){
         if(earn)this.event({...e,kind:'guard',text:'갑주'})
         return
       }
@@ -683,8 +748,9 @@ export class ActionRun {
       const reinforcement=e.marked>0?1:0
       // Only the Creator can spend this opening. Reward a timely riposte,
       // a spell or an ally's mark without bypassing a phase with stacked gear.
-      amount=this.world.adventure
-        ?Math.round(9+Math.sqrt(amount)*2)+Number(critical)*3+reinforcement*4
+      amount=glancing?Math.max(1,Math.round(amount/32))+Number(critical)
+        :this.world.adventure
+        ?Math.round(14+Math.sqrt(amount)*2)+Number(critical)*3+reinforcement*4
         :Math.max(3,Math.round(2+Math.sqrt(amount)*.48)+Number(critical)+reinforcement-Number(!!this.soldActor?.warding)*2)
       e.exposed=0
       const barrier=this.bossPhase===1?Math.floor(e.max*.65):this.bossPhase===2?Math.floor(e.max*.30):0
@@ -699,7 +765,7 @@ export class ActionRun {
     }
     if(earn)this.charge=Math.min(100,this.charge+(critical?16:9)+(this.world.awakened?7:0))
     this.event({...e,kind:critical?'critical':'hit',text:String(amount),angle})
-    this.hitstop=e.type==='sovereign'&&this.world.adventure?(critical?.098:.058):critical?.070:.033
+    this.hitstop=glancing?.015:e.type==='sovereign'&&this.world.adventure?(critical?.098:.058):critical?.070:.033
     if(e.type!=='sovereign')return
     this.world.enemy=e.hp
     if(e.hp===0){
@@ -715,7 +781,7 @@ export class ActionRun {
       // drained planet and remaining reveal so a reload can't repeat the cost.
       this.drain=Math.ceil(this.world.core/(phase===2?4:2))
       this.world.core-=this.drain
-      this.reveal=1.55
+      this.reveal=.9
     }
     e.tell=undefined
     e.cooldown=this.reveal||1.36
@@ -743,6 +809,7 @@ export class ActionRun {
     this.event({...this.active,kind:'heal',text:'+'+gained})
   }
   private finish(win:boolean){
+    this.cancelTarget()
     this.finished=true
     this.event({...this.active,kind:win?'victory':'defeat'})
   }
@@ -814,8 +881,8 @@ export class ActionRun {
     this.event({...sold,kind:rescue?'heal':'node',text:sold.label})
     if(rescue)this.heal(12)
     if(!this.confronting&&this.boss){
-      this.reveal=1.8
-      this.boss.cooldown=2.2
+      this.reveal=1.1
+      this.boss.cooldown=this.reveal
       this.event({...this.boss,kind:'phase',text:this.bossTitle})
     }
     this.checkpoint()
@@ -1146,12 +1213,16 @@ export class ActionRun {
     }else{
       const moving=Math.hypot(axis.x,axis.y)
       if((b.guarding||b.action<=0)&&aim&&distance(b,aim)>20)b.angle=heading(b,aim)
+      if(moving<=.1&&this.focus){
+        this.pursue()
+        if(this.finished)return
+      }
       if(moving>.1){
         this.stop()
         const angle=Math.atan2(axis.y,axis.x)
         if(!aim&&b.action<=0)b.angle=angle
         this.move(b,Math.cos(angle)*speed[b.being.job]*dt*(b.guarding?.46:1),Math.sin(angle)*speed[b.being.job]*dt*(b.guarding?.46:1))
-      }else if(this.route.length){
+      }else if(this.route.length&&!(this.focus&&b.guarding)){
         if(!clearLine(b,this.route[0],this.solids,b.radius))this.route=this.path(b,this.route.at(-1)!)
         this.walkPath(b,this.route,speed[b.being.job]*dt*(b.guarding?.46:1))
       }

@@ -8,7 +8,7 @@ import { arrivalStory } from './expedition-story.ts'
 import { appearance, appearanceNames } from './dna-appearance.ts'
 import { companionInstinct } from './companion.ts'
 
-export type Overlay = 'help'|'forge'|'sale'|'memory'|'pause'|'map'|'settings'|'talk'|'listen'|'camp'|null
+export type Overlay = 'chapter'|'help'|'forge'|'sale'|'memory'|'pause'|'map'|'settings'|'talk'|'listen'|'camp'|null
 export interface ViewState {
   job:Job
   name:string
@@ -216,10 +216,11 @@ function modal(w:World,ui:ViewState) {
   if(ui.modal==='map')body=starMap(w)
   if(w.adventure&&(ui.modal==='help'||ui.modal==='pause')){
     const keys=[
-      [w.wasd?'WASD':'우클릭','이동'],[w.wasd?'J':'좌클릭','기본 공격'],
+      [w.wasd?'WASD':'바닥 클릭','이동'],['적 클릭','추적 · 자동 연격'],
       [w.wasd?'L':'D','방어 · 패리'],['Space','회피'],
-      ['Q','돌진 공격'],[w.wasd?'K':'W',w.party.length?'동료 기술':'고독의 파동'],
-      ['E','반격 자세'],['R','궁극기 · 충전 100%'],
+      [w.wasd?'J':'Q','기본 공격'],[w.wasd?'Q':'W','빛살 돌진'],
+      [w.wasd?'K':'E',w.party.length?'동료 기술':'고독의 파동'],
+      [w.wasd?'E':'C','반격 자세'],['R','궁극기 · 충전 100%'],
       ['1 / 2 / 3','동료 선택'],[w.wasd?'C / X':'A / S','집결 / 정지'],
       ['F / T','조사 / 야영'],['M / N','지도 / 미니맵'],
       ['Tab','동료 정보'],['I','소지품 · 강화'],

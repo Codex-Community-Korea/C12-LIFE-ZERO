@@ -10,11 +10,14 @@ import { actionHud, actionLive } from './action-hud.ts'
 import { type Point } from './expeditions.ts'
 import { playCinema } from './cinematics.ts'
 import './style.css'
-import { titleScreen, settingsScreen, playOpening } from './prologue.ts'
+import { titleScreen, settingsScreen } from './prologue.ts'
 import { canCamp, conversation, resolveChoice, growthParty, fireside, shareFire } from './journey.ts'
 import { dialogue, firelight } from './journey-view.ts'
 import './journey.css'
 import './rituals.css'
+import './chapters.css'
+import { chapterCard, resolveChapter } from './chapters.ts'
+import { playMovie } from './movie.ts'
 import './dna-panel.css'
 import { receipt } from './workshop.ts'
 import { echoChoice, collectEcho } from './echoes.ts'
@@ -142,6 +145,10 @@ function prepareAction(){
       ui.active=growthParty(w)
       ui.modal='camp'
     }
+    if(w.story&&w.phase==='field'&&!w.visiting){
+      if(!w.discoveries.includes(w.day))w.discoveries.push(w.day)
+      if(w.day!==2&&!w.roaming&&!ui.modal)ui.modal='chapter'
+    }
     checkpointRoom=w.expeditionRoom
     checkpointClock=actionRun.clock
   }
@@ -189,7 +196,7 @@ function syncHud(dt:number){
     // an unavailable skill must never suppress the normal attack chain.
     const castFirst=adventure&&bufferedSkill>0&&queued!=='attack'&&queued!=='dodge'&&
       run.active.skills[queued]<=0&&(queued!=='r'||run.charge>=100)
-    if(!castFirst&&(held.has('KeyJ')||bufferedAttack>0)&&!keyboardGuard){
+    if(!castFirst&&(held.has('KeyJ')||adventure&&!w.wasd&&held.has('KeyQ')||bufferedAttack>0)&&!keyboardGuard){
       const cooldown=run.active.cooldown
       run.command('attack',adventure?aim:undefined)
       if(run.active.cooldown>cooldown)bufferedAttack=0
@@ -208,6 +215,12 @@ function syncHud(dt:number){
     bufferedAttack-=step
     bufferedSkill-=step
     run.tick(step,direction,keyboardGuard||guarding,guarding||keyboardGuard&&adventure?aim:undefined)
+  }
+  // Day two is the actual field simulation. Resolve it once, even if the
+  // last blow came from a summon or the last checkpoint was mid-fight.
+  if(w.story&&w.phase==='field'&&w.day===2&&!w.visiting&&!run.finished&&!run.enemiesLeft){
+    finishChapter()
+    return
   }
   lesson?.update()
   if(lesson&&run.finished){activate('lesson-end');return}
@@ -263,12 +276,12 @@ function refresh(redraw=true){
   }
   root.classList.toggle('adventure',adventure)
   root.classList.toggle('field-pointer',!!actionRun&&adventure&&!ui.modal)
-  const custom=['settings','talk','camp','listen'].includes(ui.modal??'')
+  const custom=['chapter','settings','talk','camp','listen'].includes(ui.modal??'')
   root.innerHTML=adventure&&w.phase==='title'?titleScreen(hasSave(),choosing):
     view(w,custom?{...ui,modal:null}:ui,w.phase,actionRun?actionHud(actionRun,intro,lesson):undefined)
   if(custom){
     root.firstElementChild?.setAttribute('inert','')
-    root.insertAdjacentHTML('beforeend',ui.modal==='settings'?settingsScreen(volume,w.wasd,w.shake,music):
+    root.insertAdjacentHTML('beforeend',ui.modal==='chapter'?chapterCard(w):ui.modal==='settings'?settingsScreen(volume,w.wasd,w.shake,music):
       ui.modal==='listen'?dialogue(w,fireside(w)):ui.modal==='camp'?firelight(w,ui):dialogue(w,talking===-1?echoChoice(w,actionRun!.witness?.being):conversation(w,actionRun!.nodes,talking,actionRun!.selected?.being)))
     root.querySelectorAll<HTMLCanvasElement>('.echo-face').forEach(el=>scene.portrait(w.beings[Number(el.dataset.slot)],el))
   }
@@ -286,7 +299,9 @@ function refresh(redraw=true){
 function startCinema(){
   clearInput()
   closeCinema?.()
+  let lastBeat=0
   closeCinema=playCinema(root,w,(being,canvas)=>scene.portrait(being,canvas),beat=>{
+    lastBeat=beat
     if(beat===0)sound.play('ending')
     else if(beat===(adventure?7:6))sound.play('signal')
     else if(beat===2||beat===4)sound.play('evolve')
@@ -294,8 +309,18 @@ function startCinema(){
     closeCinema=undefined
     w.cinemaSeen=true
     save()
-    refresh(false)
-    root.querySelector<HTMLElement>('[data-act=signal]')?.focus()
+    const credits=()=>{
+      refresh(false)
+      root.querySelector<HTMLElement>('[data-act=signal]')?.focus()
+    }
+    if(adventure&&lastBeat===9&&!w.teaserSeen){
+      closeCinema=playMovie('ending',sound,()=>{
+        closeCinema=undefined
+        w.teaserSeen=true
+        save()
+        credits()
+      })
+    }else credits()
   })
 }
 function save(){
@@ -306,6 +331,7 @@ function save(){
 }
 function fieldInteract(run:ActionRun){
   if(run.finished){if(!run.hp&&!run.lastBattle)activate('room-retry');return}
+  if(w.story&&w.day===2&&!w.visiting&&!run.lastBattle)return
   const target=run.interactable
   if(!target)return
   clearInput()
@@ -327,6 +353,23 @@ function fieldInteract(run:ActionRun){
   actionEvent({...(talking===-1?run.optionalSite!:run.markerPositions[talking]),kind:'node'})
   refresh(false)
 }
+function finishChapter(){
+  clearInput()
+  if(!w.discoveries.includes(w.day))w.discoveries.push(w.day)
+  w.work(growthParty(w))
+  if(w.phase!=='dusk')return
+  // Keep the tutorial and equipment reward summaries. Other chapters show
+  // their exact preview on the choice itself, so no second confirmation.
+  const showGrowth=w.day===2||w.day===5
+  if(!showGrowth)w.advance()
+  actionRun=undefined
+  ui.modal=null
+  ui.active=[]
+  sound.play(w.results.some(r=>r.gain.grew)?'evolve':'work')
+  save()
+  refresh()
+  if(showGrowth)scene.evolve(w)
+}
 function activate(action:string){
   if(completed&&adventure)return
   const [key,arg]=action.split(':')
@@ -335,6 +378,23 @@ function activate(action:string){
   let cue:Cue='select'
   let redraw=false
   switch(key){
+    case 'chapter':
+      if(ui.modal!=='chapter'||!w.story||!resolveChapter(w,+arg))return
+      finishChapter()
+      return
+    case 'explore':
+      if(ui.modal!=='chapter')return
+      if(w.day===1)w.story=false
+      w.roaming=true
+      ui.modal=null
+      break
+    case 'story':
+      if(!actionRun||w.visiting||w.phase!=='field'||lesson||w.day===2)return
+      clearInput()
+      w.story=true
+      w.roaming=false
+      ui.modal='chapter'
+      break
     case 'tutorial':
       if(!adventure||w.day!==1||!actionRun||w.visiting||w.phase!=='field')return
       clearInput()
@@ -368,13 +428,13 @@ function activate(action:string){
       w=freshWorld(resume().seed)
       readOptions()
       choosing=false
+      w.story=true
       w.creator=arg==='male'?'male':'female'
       w.start()
       ui.job=jobs[0];ui.name=names[0];ui.listener=0
       sound.setMode('birth')
-      sound.play('birth')
       save()
-      closeCinema=playOpening(root,w.creator,c=>sound.play(c),()=>{closeCinema=undefined;refresh()})
+      closeCinema=playMovie('opening',sound,()=>{closeCinema=undefined;refresh();sound.play('birth')})
       return
     case 'home':
       save()
@@ -445,6 +505,11 @@ function activate(action:string){
       if(!ui.modal)reopening=action
       ui.listener=+arg;ui.modal='memory';break
     case 'close':
+      if(ui.modal==='chapter'){activate('explore');return}
+      if(ui.modal==='forge'&&w.story&&w.phase==='field'&&w.day!==2&&!w.visiting&&!w.roaming){
+        ui.modal='chapter'
+        break
+      }
       if(ui.modal==='camp')w.roaming=true
       ui.modal=ui.modal==='listen'?'camp':null
       break
@@ -496,7 +561,20 @@ function activate(action:string){
       break
     case 'control':case 'free':w.choose(key==='control');cue='ending';redraw=true;break
     case 'cinema':startCinema();return
-    case 'signal':w.signal();cue='signal';redraw=true;break
+    case 'signal':
+      if(adventure&&w.phase==='ending'&&w.cinemaSeen&&!w.teaserSeen){
+        clearInput()
+        closeCinema=playMovie('ending',sound,()=>{
+          closeCinema=undefined
+          w.teaserSeen=true
+          w.signal()
+          save()
+          refresh()
+          sound.play('signal')
+        })
+        return
+      }
+      w.signal();cue='signal';redraw=true;break
     case 'restart':
       clearTimeout(resolution);root.classList.remove('resolving')
       actionRun=undefined;clearInput();ui.modal=null;w=freshWorld(w.seed);readOptions();ui.active=[];ui.offer=0;ui.job=jobs[0];ui.name=names[0];redraw=true;break
@@ -554,6 +632,11 @@ document.addEventListener('keydown',e=>{
     return
   }
   if(adventure&&ui.modal&&!e.repeat){
+    if(ui.modal==='chapter'&&['KeyF','Digit1','Digit2'].includes(e.code)){
+      e.preventDefault()
+      root.querySelector<HTMLButtonElement>(e.code==='Digit2'?'[data-act="chapter:1"]':'[data-act="chapter:0"]')?.click()
+      return
+    }
     if(e.code==='KeyF'&&(ui.modal==='talk'||ui.modal==='camp')){
       const buttons=root.querySelectorAll<HTMLButtonElement>(ui.modal==='talk'?'[data-act^="reply:"]':'[data-act=work]')
       if(buttons.length===1){e.preventDefault();buttons[0].click()}
@@ -606,7 +689,12 @@ document.addEventListener('keydown',e=>{
       if(/^Digit[123]$/.test(code)){activate('switch:'+(Number(code.at(-1))-1));return}
       if(code===(w.wasd?'KeyC':'KeyA')){run.recall();return}
       if(code===(w.wasd?'KeyX':'KeyS')){clearInput();return}
-      if(code==='KeyJ'){held.add(code);keepInput=false;bufferedAttack=.18;return}
+      if(code==='KeyJ'||(!w.wasd&&code==='KeyQ')){
+        held.add(code)
+        if(code==='KeyJ')keepInput=false
+        bufferedAttack=.18
+        return
+      }
       const aim=keepInput||!w.wasd?pointerWorld():undefined
       if(code==='KeyL'||(!w.wasd&&code==='KeyD')){
         held.add('Guard')
@@ -614,11 +702,13 @@ document.addEventListener('keydown',e=>{
         return
       }
       if(code==='Space'){
-        run.stop()
         run.command('dodge',aim,aim?undefined:axis())
         return
       }
-      const skill=({KeyQ:'q',KeyW:'dna',KeyK:'dna',KeyE:'e',KeyR:'r'} as const)[code]
+      const mapping:Record<string,Skill>=w.wasd
+        ?{KeyQ:'q',KeyK:'dna',KeyE:'e',KeyR:'r'}
+        :{KeyW:'q',KeyK:'dna',KeyE:'dna',KeyC:'e',KeyR:'r'}
+      const skill=mapping[code]
       if(skill){queued=skill;bufferedSkill=.21}
       return
     }
@@ -715,9 +805,15 @@ game.addEventListener('pointerdown',event=>{
   hideIntro()
   keepInput=true
   if(event.button===0){
-    attacking=true
-    if(adventure){tracking=false;actionRun.stop();bufferedAttack=.17}
-    actionRun.command('attack',pointerWorld())
+    const aim=pointerWorld()
+    if(adventure){
+      tracking=false
+      bufferedAttack=0
+      if(aim&&!actionRun.attackTarget(aim))actionRun.navigate(aim)
+    }else{
+      attacking=true
+      actionRun.command('attack',aim)
+    }
   }else if(event.button===2){
     if(adventure){
       attacking=false

@@ -53,11 +53,11 @@ async function birth(seed,opening=false){
   await click(page,'creator:female')
   await page.locator('.cinema.opening').waitFor()
   if(opening){
-    await page.keyboard.press('Enter')
     await shot(page,'opening',1450)
   }
   await page.keyboard.press('Escape')
   for(let i=0;i<3;i++)await click(page,'birth')
+  await click(page,'explore')
   await page.locator('.action-state').waitFor()
   const w=await read(page)
   if(seed!==undefined)assert.equal(w.seed,seed)

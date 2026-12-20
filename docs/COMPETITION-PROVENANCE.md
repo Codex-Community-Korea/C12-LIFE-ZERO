@@ -55,3 +55,17 @@ AI를 사용하는 작업은 **OpenAI ChatGPT, OpenAI Codex, OpenAI 생성 모�
 
 - OpenAI Codex로 타락한 상인의 저울과 거짓 창조주의 날개에 관절 움직임을 더하고, 생명을 거두는 자의 두 낫과 유리 심장을 Canvas 코드로 그렸다. 입자와 조명은 기존 Phaser 렌더러로 구현했다. 사슬전과 세 형태의 음악, 공격·패리·승리 효과음은 Web Audio로 직접 합성했다.
 - [결전 자료](JUDGMENT.md)의 JPG는 팀의 프로덕션 웹 게임을 Chromium에서 실행해 얻었다. 외부 음원, 영상, 생성 서비스와 의존성 추가는 없다. 개인 AI 기록과 테스트 저장본은 공개 자료에 포함하지 않는다.
+
+## 2026-12-20 · 한국어 내레이션과 시즌 2 영상
+
+- 팀이 대회 현장에서 제작한 `LIFE_ZERO_CINEMATICS_PACK`의 `INTEGRATE.md`와 `docs/LIFE_ZERO_Cinematic_Production_Notes.txt`에 따라 게임용 파일만 복사했다. 원본 자료와 AI 작업 기록은 로컬에 보존한다. 편집용 장문 음성과 시연용 타임라인, 개인 로그는 배포하거나 커밋하지 않는다.
+- [오프닝](../public/cinematics/opening.mp4)과 [시즌 2 티저](../public/cinematics/ending-teaser.mp4)는 각각 9초, H.264 1920×1080 30fps 무음이다. 팀의 OpenAI ImageGen 원화와 ChatGPT가 작성한 모션 그래픽을 제작 단계에서 FFmpeg로 합성했다. 티저는 후속작의 콘셉트 영상이다. FFmpeg 실행 파일과 라이브러리는 게임에 포함하지 않았다.
+- [오프닝 질문](../public/cinematics/opening-narration.mp3)과 [결말 질문](../public/cinematics/ending-narration.mp3)은 [OpenAI.fm](https://www.openai.fm/)의 GPT-4o mini TTS, Cedar로 만든 OpenAI AI 생성 음성에서 분리한 한국어 클립이다. 각각 약 7.3초, 5.6초다. 재생 화면과 README에 AI 생성을 표시한다. 별도 외부 음원이나 제3자 허가 조건은 팀의 제공 기록에 기재되지 않았다.
+- Codex가 기존 Phaser 게임과 HTML 미디어 재생을 연결했다. 외부 런타임, 음악, 폰트, 패키지 추가는 없다. 원본과 `public`, `dist`에서 네 파일을 각각 `cmp`로 대조했다.
+
+| 게임용 파일 | SHA-256 |
+|---|---|
+| opening.mp4 | `32e6c7fda6a43b79c12edcbbc78fb5cd4aaeddf51c31d53669e2e5fe4f98b778` |
+| opening-narration.mp3 | `a49f811c018289f1596f1e6c63265e25b8136e0c4e8516ff0b6f7ef45b0b25cd` |
+| ending-teaser.mp4 | `6fb709de9b88789448f266522ebbe6dc6449b56cf12cee0e581dd3c6f29ad2b9` |
+| ending-narration.mp3 | `34fad0cfb6e6c6402889e00c714c392655925b9e80d5b5e9cd6780416d7c236e` |

@@ -22,6 +22,8 @@ async function start(p:Page){
     await expect(p.locator('.birth-left .kicker')).toContainText(i+' / 3')
     await act(p,'birth').click()
   }
+  await expect(p.locator('.chapter-card .echo-face')).toHaveCount(3)
+  await act(p,'explore').click()
   await expect(state(p)).toHaveAttribute('data-creator','male')
   await expect(p.locator('.actor-card')).toHaveCount(3)
   await elapse(p,.1)
@@ -91,7 +93,7 @@ test('Creator navigates around a rock, follows a held pointer, stops, recalls an
   await expect(page.locator('.action-objective')).toContainText('이름나무')
 })
 
-test('HUD isolates pointer events, DNA and inventory pause play, mouse attack and Q W E D Space respond',async({page})=>{
+test('HUD isolates pointer events, DNA and inventory pause play, Q combo and W E C D Space respond',async({page})=>{
   await page.goto('/?seed=297')
   await start(page)
   const before=await position(page)
@@ -127,18 +129,19 @@ test('HUD isolates pointer events, DNA and inventory pause play, mouse attack an
     expect(await position(page)).toEqual(before)
   }
   await target(page,360,518)
-  await page.mouse.down()
+  await page.keyboard.down('q')
   try{
-    await expect(state(page)).toHaveAttribute('data-combo','3')
-  }finally{await page.mouse.up()}
+    // The third swing lasts 350 ms, shorter than Playwright's default 500 ms retry.
+    await expect.poll(()=>state(page).getAttribute('data-combo'),poll).toBe('3')
+  }finally{await page.keyboard.up('q')}
   await elapse(page,.3)
-  await page.keyboard.press('q')
+  await page.keyboard.press('w')
   await expect.poll(async()=>(await position(page)).x,poll).toBeGreaterThan(before.x+42)
   await elapse(page,.28)
-  await page.keyboard.press('w')
+  await page.keyboard.press('e')
   await expect.poll(async()=>Number(await state(page).getAttribute('data-dna')),poll).toBeGreaterThan(1)
   await elapse(page,.36)
-  await page.keyboard.press('e')
+  await page.keyboard.press('c')
   await elapse(page,.24)
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toBeVisible()

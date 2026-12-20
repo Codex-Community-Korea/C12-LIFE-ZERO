@@ -30,7 +30,7 @@ function ability(w:World, b:Being) {
     element==='gale'&&'사거리 +29'].filter(Boolean)
   const symbol=trait==='loyal'?'heal':trait==='fierce'?'warrior':'defend'
   return `<div class="dna-skill">
-    <strong>${icon(symbol)} ${title}${b.sold?'':`<kbd>${w.wasd?'K':'W'}</kbd><small>${bonus.join(' · ')}</small>`}</strong>
+    <strong>${icon(symbol)} ${title}${b.sold?'':`<kbd>${w.wasd?'K':'E'}</kbd><small>${bonus.join(' · ')}</small>`}</strong>
     <p>${b.sold?'상인에게 보낸 뒤에는 함께 기술을 쓸 수 없어요.':effect}</p>
   </div>`
 }

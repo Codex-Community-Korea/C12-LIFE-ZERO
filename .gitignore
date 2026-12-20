@@ -21,3 +21,6 @@ blob-report/
 
 # Private exports for competition submission
 /submission-private/
+
+# Event delivery package. Only the four licensed runtime files are shipped.
+/LIFE_ZERO_CINEMATICS_PACK/
