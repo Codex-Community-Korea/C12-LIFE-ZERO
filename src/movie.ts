@@ -20,12 +20,17 @@ export function playMovie(kind:'opening'|'ending', sound:Sound, onDone:()=>void)
     <audio preload="auto"></audio>
     <header>
       <span>OpenAI AI 생성 내레이션</span>
+      <label>전체 음량
+        <input id="volume" type="range" min="0" max="100" aria-label="전체 음량">
+        <output id="volume-value" for="volume"></output>
+      </label>
       <button type="button" data-movie-mute aria-label="내레이션 음소거"></button>
       <button type="button" data-movie-skip>건너뛰기 <kbd>Esc</kbd></button>
     </header>
     <p id="movie-question">${question}</p>`
   const video=dialog.querySelector('video')!
   const voice=dialog.querySelector('audio')!
+  const volume=dialog.querySelector<HTMLInputElement>('#volume')!
   const mute=dialog.querySelector<HTMLButtonElement>('[data-movie-mute]')!
   const skip=dialog.querySelector<HTMLButtonElement>('[data-movie-skip]')!
   const controller=new AbortController()
@@ -80,23 +85,35 @@ export function playMovie(kind:'opening'|'ending', sound:Sound, onDone:()=>void)
     if(!document.hidden)void video.play().catch(()=>{if(!document.hidden)finish()})
   }
 
-  voice.volume=sound.narrationVolume
-  mute.disabled=voice.volume===0
-  setMute(mute.disabled)
+  // The existing settings listener persists the master volume. Mute is local to this clip.
+  let muted=false
+  function updateVolume(){
+    voice.volume=volume.valueAsNumber/100
+    mute.disabled=voice.volume===0
+    setMute(muted||mute.disabled)
+    if(voice.muted)voice.pause()
+    else if(voice.paused&&video.readyState>=3)narrate()
+  }
+  volume.value=String(Math.round(sound.narrationVolume*100))
+  volume.disabled=!sound.enabled
+  dialog.querySelector('output')!.value=volume.value+'%'
+  volume.addEventListener('input',updateVolume,{signal})
+  updateVolume()
   mute.addEventListener('click',()=>{
-    setMute(!voice.muted)
-    if(!voice.muted)narrate()
+    muted=!voice.muted
+    updateVolume()
   },{signal})
   skip.addEventListener('click',finish,{signal})
   window.addEventListener('keydown',event=>{
-    if(event.key==='Escape'||(event.key==='Enter'&&document.activeElement!==mute)){
+    if(event.key==='Escape'||(event.key==='Enter'&&document.activeElement===skip)){
       event.preventDefault()
       event.stopImmediatePropagation()
       if(!event.repeat)finish()
     }else if(event.key==='Tab'){
       event.preventDefault()
-      if(document.activeElement===skip&&!mute.disabled)mute.focus()
-      else skip.focus()
+      const controls=[volume,mute,skip].filter(el=>!el.disabled)
+      const index=controls.findIndex(el=>el===document.activeElement)
+      controls[(index+controls.length+(event.shiftKey?-1:1))%controls.length].focus()
     }
   },{capture:true,signal})
   document.addEventListener('visibilitychange',()=>{
@@ -108,6 +125,7 @@ export function playMovie(kind:'opening'|'ending', sound:Sound, onDone:()=>void)
   },{signal})
   voice.addEventListener('error',()=>{
     setMute(true)
+    volume.disabled=true
     mute.disabled=true
   },{signal})
   video.addEventListener('playing',narrate,{signal})

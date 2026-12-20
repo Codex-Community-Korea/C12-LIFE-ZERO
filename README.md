@@ -119,7 +119,9 @@ LIFE_ZERO_PREVIEW=1 npm run test:e2e
 
 팀이 2026년 12월 20일 제공한 LIFE ZERO Cinematics Pack의 게임용 파일 네 개를 [public/cinematics](public/cinematics)에 배치했습니다. 영상 둘은 현장 OpenAI ImageGen 원화와 ChatGPT가 작성한 모션 그래픽을 FFmpeg로 합성한 9초짜리 H.264 영상입니다. 한국어 음성은 [OpenAI.fm](https://www.openai.fm/)에서 GPT-4o mini TTS의 Cedar로 만든 **OpenAI AI 생성 내레이션**입니다. 시연용 장문 음성은 배포하지 않습니다.
 
-영상 중에는 합성 음악과 효과음을 멈춥니다. 설정의 전체 음량을 따르며 영상에서도 음소거 또는 Esc로 건너뛰기가 가능합니다. 지원하지 않는 코덱이나 재생 오류가 있으면 다음 화면으로 넘어갑니다. 시즌 2 영상은 콘셉트 예고편입니다.
+원화는 LIFE_ZERO_Art_Pack_01의 `main-field`와 violet·amber·cyan 성장 시트 첫 단계에서 가져왔습니다. 팩의 게임용 영상은 `opening.mp4`와 `ending-teaser.mp4`입니다. 각각 한국어 질문을 담은 `opening-narration.mp3`(약 7.3초), `ending-narration.mp3`(약 5.6초)를 함께 재생합니다. 시즌 2 영상은 콘셉트 예고편입니다.
+
+새 게임에서 창조주를 고르면 오프닝이 시작됩니다. 이어하기에서는 재생하지 않습니다. 영상 중에는 게임 음악과 효과음이 멈춥니다. **전체 음량** 슬라이더는 게임 설정에도 저장되고, **음성 켜짐/꺼짐** 버튼은 현재 영상에만 적용됩니다. Tab으로 조작 항목을 옮기고 방향키로 음량을 바꿀 수 있습니다. 건너뛰기 버튼이나 Esc를 누르면 즉시 다음 화면으로 갑니다. 영상이 재생되지 않아도 게임을 계속할 수 있습니다.
 
 ## 삽화와 음원 교체
 

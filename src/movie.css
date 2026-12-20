@@ -14,6 +14,9 @@
   color: #faf4df;
 }
 .movie header span { margin-right: auto; text-shadow: 0 1px 4px #070919; }
+.movie header label { display: flex; align-items: center; gap: 12px; }
+.movie header input { width: 160px; height: 42px; padding: 0; accent-color: var(--gold); cursor: pointer; }
+.movie header output { min-width: 5ch; font-variant-numeric: tabular-nums; }
 .movie button { height: 52px; padding: 0 22px; border-radius: 6px; }
 .movie kbd { font-size: .84em; color: var(--gold); }
 .movie #movie-question {
