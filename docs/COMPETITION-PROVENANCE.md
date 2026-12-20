@@ -1,0 +1,34 @@
+# LIFE ZERO · 대회 제출 출처 기록
+
+Campus War: AI Game Build · C12 LIFE ZERO · 2026년 12월 20일
+
+## AI 사용과 제작 범위
+
+AI를 사용하는 작업은 **OpenAI ChatGPT, OpenAI Codex, OpenAI 생성 모델**로 한정한다. Claude Code, Gemini, Cursor AI, GitHub Copilot, PixelLab 및 기타 외부 LLM은 이 프로젝트의 AI 보조 작업에 사용하지 않는다. 게임 코드와 커스텀 자산은 대회 중 제작한 결과를 사용한다. 공개 라이브러리는 버전과 라이선스를 기록한다.
+
+| 도구 | 이 저장소에서 확인할 수 있는 용도와 기록 |
+|---|---|
+| OpenAI ChatGPT | 대회 중 DNA 참조 규칙과 검사 모듈 작성. [통합 어댑터 지침](../life-zero-dna/INTEGRATE.md) · [참조 모듈](../life-zero-dna/engine.ts) |
+| OpenAI Codex | 게임 구현, 서사, DNA·전투·외형·엔딩 통합, 코드 기반 그래픽·음향 제작, 회귀 테스트와 제출 문서 작성. [개발 기록](DEVLOG.md) |
+| OpenAI ImageGen | 팀 C12의 필드 원화 1장과 성장 시트 3장 제작. [원화 제작 기록](../art-pack-01/LIFE_ZERO_Art_Pack_01/ASSET_NOTES.txt) |
+| AI를 호출하지 않는 도구 | Phaser, Node.js, npm, TypeScript, Vite, Playwright, Chromium, Git 및 GitHub CLI. 빌드·실행·검증·버전 관리에 사용. [의존성 및 라이선스](../README.md#제작-출처-및-라이선스) |
+
+## 자산과 라이선스
+
+- [LIFE ZERO Art Pack 01](../art-pack-01/LIFE_ZERO_Art_Pack_01)은 팀이 공급한 OpenAI ImageGen 원화다. 별도 제3자 이용허락은 명시되어 있지 않다.
+- [성장 프레임 처리](../src/art/growth.ts)와 [DNA 초상 합성](../src/dna-portrait.ts)은 대회 중 작성한 코드다. 원본 PNG를 그대로 두고 게임 화면에서 성장 프레임과 DNA 레이어를 합성한다.
+- 대체 배경·캐릭터·아이콘과 음향은 저장소의 Canvas 드로잉, SVG 아이콘, Web Audio 합성 코드에서 생성한다. 게임 캡처는 Chromium에서 직접 실행한 화면이다.
+- 배포되는 런타임 고지는 [THIRD-PARTY-NOTICES.txt](../public/THIRD-PARTY-NOTICES.txt)에 있다. 간접 의존성의 버전·출처는 [package-lock.json](../package-lock.json)에 있다.
+
+| 원본 파일 | SHA-256 |
+|---|---|
+| `characters/dna-amber-growth.png` | `cdb00e5d1ef3c4b08ce9eecef7d1b4ff56866470b5eb4c37bab76435d46b6432` |
+| `characters/dna-cyan-growth.png` | `8c7f0978999fb89b2d4dd88baa2e5f6e2b53f32426f51f43b7409cc08d047bf5` |
+| `characters/dna-violet-growth.png` | `7f183a7f44beb1b53810f8c881eff90465f412441ca3ce522de541c317c64734` |
+| `environment/main-field.png` | `4df7b325c5636a7b776989f6fe45038b6eee6506e44c4597664f7078485173c6` |
+
+## 원본 AI 기록과 개발 이력
+
+- 프로젝트의 ChatGPT 대화, Codex 세션과 병렬 작업 기록, ImageGen 생성 기록은 원본이 기록된 위치에서 그대로 보존한다. 제출용으로 내보낸 원본 사본은 공개 Git 기록 밖에 둔다. 저장소 안에 잠시 보관할 경우 Git에서 제외된 `submission-private/`를 사용하고, 제출이 필요한 경우 팀이 관리하는 비공개 제출 경로를 사용한다.
+- 공개 개발 이력은 [개발 로그](DEVLOG.md)와 Git 커밋에서 확인한다. `937c34a`는 팀 정보, `05ca5d7`은 실시간 액션 마일스톤, `03356c0`은 키보드 전투·DNA 외형·엔딩 마일스톤이다. 기존 이력을 유지하고 후속 작업은 새 커밋에 남긴다.
+- 이 문서는 공개 출처 요약이다. 프로젝트 외부의 AI 원본 기록을 모두 열람하거나 내보내기 완료 여부를 확인할 수 없었다. 제출 시 원본의 범위와 첨부 여부는 팀이 보유한 기록과 대조한다.
